@@ -31,8 +31,33 @@ public:
 	/** Unregister this type from FPyWrapperTypeRegistry */
 	void UnregisterGeneratedType();
 
+#if WITH_EDITOR
+	/** Discard this enum, which a hot reload added before the reload of its module was rejected or failed: free its name and unregister its Python type */
+	void DiscardForReload();
+#endif
+
+	/** Python type this enum was generated from */
+	PyTypeObject* GetPythonType() const
+	{
+		return PyType.GetPtr();
+	}
+
 	/** Generate an Unreal enum from the given Python type */
 	static UUPyGeneratedEnum* GenerateEnum(PyTypeObject* InPyType);
+
+#if WITH_EDITOR
+	/**
+	 * Keep the enum that a hot reload re-created as InPyType, or reject the reload when its values changed: a hot reload never regenerates
+	 * an enum that is in use. Returns null with a Python error set when the definition is invalid or the reload is rejected.
+	 */
+	static UUPyGeneratedEnum* RetainEnumForReload(PyTypeObject* InPyType, PyTypeObject* InReloadPreviousPyType);
+
+	/**
+	 * Whether a hot reload can add the enum for InPyType: it cannot when a generated enum already has its name, since generating it would
+	 * replace that enum. Rejects the reload, with a Python error set, when it cannot.
+	 */
+	static bool CanAddEnumForReload(PyTypeObject* InPyType);
+#endif
 
 private:
 	/** Definition data for an Unreal enum value generated from a Python type */
@@ -49,6 +74,11 @@ private:
 
 		/** Documentation string of the enum value */
 		FString DocString;
+
+#if WITH_EDITOR
+		/** Meta-data of the enum value, as it was defined in Python */
+		TMap<FString, FString> MetaData;
+#endif
 	};
 
 	/** Python type this enum was generated from */

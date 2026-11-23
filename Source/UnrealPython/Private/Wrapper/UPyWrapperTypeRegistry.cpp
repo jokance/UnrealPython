@@ -17,6 +17,8 @@
 #include "Core/UPyModuleInitializer.h"
 #if WITH_EDITOR
 #include "Kismet2/ReloadUtilities.h"
+#include "Subclassing/UPyGeneratedEnum.h"
+#include "Utils/UPyGenUtil.h"
 #endif
 
 FUPyWrapperTypeRegistry::FUPyWrapperTypeRegistry()
@@ -814,9 +816,13 @@ void FUPyWrapperTypeReinstancer::ProcessPending()
 			}
 		}
 
-		Reload->Reinstance();
+		{
+			TGuardValue<bool> ReinstancingGuard(bIsReinstancing, true);
+			Reload->Reinstance();
+		}
 
 		CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+		bHasDiscardedTypes = false;
 	}
 #endif
 
@@ -824,8 +830,66 @@ void FUPyWrapperTypeReinstancer::ProcessPending()
 	StructsToReinstance.Reset();
 }
 
+void FUPyWrapperTypeReinstancer::FlushDiscardedTypes()
+{
+	// Garbage collection does not run during the initial load; discarded types are collected later in that case
+	if (bHasDiscardedTypes && !GIsInitialLoad)
+	{
+		bHasDiscardedTypes = false;
+		CollectGarbage(GARBAGE_COLLECTION_KEEPFLAGS);
+	}
+}
+
+void FUPyWrapperTypeReinstancer::FlushReloadAddedTypes()
+{
+#if WITH_EDITOR
+	const TArray<TObjectPtr<UField>> AddedTypes = MoveTemp(ReloadAddedTypes);
+	ReloadAddedTypes.Reset();
+	for (UField* AddedType : AddedTypes)
+	{
+		UUPyGeneratedClass* AddedClass = Cast<UUPyGeneratedClass>(AddedType);
+		UUPyGeneratedStruct* AddedStruct = Cast<UUPyGeneratedStruct>(AddedType);
+		UUPyGeneratedEnum* AddedEnum = Cast<UUPyGeneratedEnum>(AddedType);
+		PyTypeObject* PyType = AddedClass ? AddedClass->GetPythonType() : AddedStruct ? AddedStruct->GetPythonType() : AddedEnum ? AddedEnum->GetPythonType() : nullptr;
+		if (!PyType)
+		{
+			continue;
+		}
+
+		// The reload of the type's module is still running (a flush requested by the module itself, for example)
+		const TOptional<bool> Discard = UPyGenUtil::TakeReloadDiscard(PyType);
+		if (!Discard.IsSet())
+		{
+			ReloadAddedTypes.Add(AddedType);
+			continue;
+		}
+
+		if (!Discard.GetValue())
+		{
+			continue;
+		}
+
+		if (AddedClass)
+		{
+			AddedClass->DiscardForReload();
+		}
+		else if (AddedStruct)
+		{
+			AddedStruct->DiscardForReload();
+		}
+		else
+		{
+			AddedEnum->DiscardForReload();
+		}
+		bHasDiscardedTypes = true;
+	}
+#endif
+}
+
 void FUPyWrapperTypeReinstancer::AddReferencedObjects(FReferenceCollector& InCollector)
 {
+	InCollector.AddReferencedObjects(ReloadAddedTypes);
+
 	for (auto& ClassToReinstancePair : ClassesToReinstance)
 	{
 		InCollector.AddReferencedObject(ClassToReinstancePair.Key);

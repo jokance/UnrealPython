@@ -164,7 +164,35 @@ public:
 	/** Process any pending re-instance requests */
 	void ProcessPending();
 
+	/** Whether objects of pending classes are being re-instanced right now */
+	bool IsReinstancing() const
+	{
+		return bIsReinstancing;
+	}
+
+	/** Collect the types that FlushReloadAddedTypes discarded, which remain visible to code that iterates types until garbage collection runs */
+	void FlushDiscardedTypes();
+
+	/** Note a generated class, struct, or enum that a hot reload added; FlushReloadAddedTypes discards it if the reload of its module does not apply */
+	void AddReloadAddedType(UField* InType)
+	{
+		ReloadAddedTypes.Add(InType);
+	}
+
+	/**
+	 * Discard the types that hot reloads added and whose Python types the hot reloader flagged because the reload of their module was rejected
+	 * or failed (see UPyGenUtil::ReloadDiscardAttrName), forget the types whose reload applied, and keep tracking the types whose module is still
+	 * reloading. Requires the GIL.
+	 */
+	void FlushReloadAddedTypes();
+
 private:
+	bool bIsReinstancing = false;
+	bool bHasDiscardedTypes = false;
+
+	/** Types added by hot reloads whose module's reload had not ended at the last FlushReloadAddedTypes */
+	TArray<TObjectPtr<UField>> ReloadAddedTypes;
+
 	/** Pending pairs of classes that to be re-instanced */
 	TArray<TPair<TObjectPtr<UUPyGeneratedClass>, TObjectPtr<UUPyGeneratedClass>>> ClassesToReinstance;
 

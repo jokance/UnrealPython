@@ -59,6 +59,11 @@ public:
 	/** Unregister this type from FPyWrapperTypeRegistry */
 	void UnregisterGeneratedType();
 
+#if WITH_EDITOR
+	/** Discard this class, which a hot reload added before the reload of its module was rejected or failed: free its name and unregister its Python type */
+	void DiscardForReload();
+#endif
+
 	/** Python type this class was generated from; still set after the class was replaced by a newer version */
 	PyTypeObject* GetPythonType() const
 	{

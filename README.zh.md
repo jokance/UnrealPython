@@ -486,11 +486,12 @@ UUPyTimerManager::ClearAllTimers();
 
 ### 热重载
 
-在编辑器构建中（Editor、PIE，以及使用编辑器二进制启动的 `-game` 会话），UnrealPython 会监听脚本目录和 **Additional Paths**。已加载模块的 `.py` 文件变化后，该模块会重新执行，已有的函数、实例、子类以及 `from module import Name` 引用都会切换到新定义。`@ue.uclass` / `@ue.ustruct` / `@ue.uenum` 类型会被重新实例化。
+在编辑器构建中（Editor、PIE，以及使用编辑器二进制启动的 `-game` 会话），UnrealPython 会监听脚本目录和 **Additional Paths**。已加载模块的 `.py` 文件变化后，该模块会被原地更新：其中的函数和类保持原有对象身份并执行新代码，实例、子类、enum 成员以及 `from module import Name` 引用都继续有效。`@ue.uclass` / `@ue.ustruct` / `@ue.uenum` 类型保留原有的 Unreal 类型。无法保持已有定义身份的修改（例如基类变化或 Unreal 类型定义变化）会被拒绝：模块继续运行旧版本，UnrealPython 会提示重启。
 
 - 关闭 **Project Settings -> Plugins -> Unreal Python -> Auto Reload Scripts** 后只按需重载。
-- `UnrealPython.Reload` 重载已收集的变化；`UnrealPython.Reload game.player` 重载指定模块。
-- 保存状态的模块全局变量（类、函数和模块以外的值）会保留原值。把名称列入 `__reload_use_new__ = ("MAX_HP",)` 可使用文件中的新值，也可以使用 `__before_reload__()` / `__after_reload__(state)` 钩子。
+- `UnrealPython.Reload` 重载文件有变化的所有已加载脚本；`UnrealPython.Reload game.player` 重载指定模块。脚本中的 `ue.ReloadModule(module)` 执行同样的重载，模块保留旧版本时会抛出异常。
+- 保存数据的模块全局变量和类属性（类、函数和模块以外的值）会使用文件中被修改过的语句的值，其余保留原有状态。把名称列入 `__reload_use_new__ = ("_spawned",)` 可在每次重载时使用文件中的值，也可以使用 `__before_reload__()` / `__after_reload__(state)` 钩子。
+- 模块保留旧版本时，其重新执行的代码所做的注册（注册表条目、路由、新增的 Unreal 类型）会被还原。重载失败或被拒绝时，编辑器会弹出通知。
 
 完整行为与限制见 [Docs/HotReload.zh.md](Docs/HotReload.zh.md)。
 

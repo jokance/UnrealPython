@@ -92,29 +92,36 @@ PyObject* PyCallGenerateStruct(PyObject* InSelf, PyObject* InArgs, PyObject* InK
 	// We only need to generate structs for types that are not already registered.
 	const bool bNeedsGeneration = !FUPyWrapperTypeRegistry::Get().FindStruct(PyType);
 	const FUPyUStructDefinitionOptions* DefinitionOptions = PyObject_TypeCheck(InSelf, &UPyUStructDecoratorType) ? &((FUPyUStructDecorator*)InSelf)->Options : nullptr;
-	if (bNeedsGeneration && !UUPyGeneratedStruct::GenerateStruct(PyType, DefinitionOptions))
-	{
-		UPyUtil::SetPythonError(PyExc_Exception, TEXT("GenerateStruct "), *FString::Printf(TEXT("Failed to generate an Unreal struct for the Python type '%s'"), *UPyUtil::GetFriendlyTypename(PyType)));
-		return nullptr;
-	}
+	PyTypeObject* ResultPyType = PyType;
 	if (bNeedsGeneration)
 	{
+		const UUPyGeneratedStruct* GeneratedStruct = UUPyGeneratedStruct::GenerateStruct(PyType, DefinitionOptions);
+		if (!GeneratedStruct)
+		{
+			UPyUtil::SetPythonError(PyExc_Exception, TEXT("GenerateStruct "), *FString::Printf(TEXT("Failed to generate an Unreal struct for the Python type '%s'"), *UPyUtil::GetFriendlyTypename(PyType)));
+			return nullptr;
+		}
+
+		// A hot reload keeps the existing struct, and with it the existing Python type, when the definition did not change
+		ResultPyType = GeneratedStruct->GetPythonType();
+
 		Py_BEGIN_ALLOW_THREADS
 		FUPyWrapperTypeReinstancer::Get().ProcessPending();
 		Py_END_ALLOW_THREADS
 	}
 
-	Py_INCREF(PyType);
-	return (PyObject*)PyType;
+	Py_INCREF(ResultPyType);
+	return (PyObject*)ResultPyType;
 }
 
 class FUPythonGeneratedStructBuilder
 {
 public:
-	FUPythonGeneratedStructBuilder(UScriptStruct* InSuperStruct, PyTypeObject* InPyType, const FUPyUStructDefinitionOptions* InOptions = nullptr)
+	FUPythonGeneratedStructBuilder(UScriptStruct* InSuperStruct, PyTypeObject* InPyType, const FUPyUStructDefinitionOptions* InOptions = nullptr, PyTypeObject* InReloadPreviousPyType = nullptr)
 		: StructName()
 		, PyType(InPyType)
 		, Options(InOptions)
+		, ReloadPreviousPyType(InReloadPreviousPyType)
 		, OldStruct(nullptr)
 		, NewStruct(nullptr)
 	{
@@ -214,6 +221,74 @@ public:
 		return FinalizedStruct;
 	}
 
+#if WITH_EDITOR
+	/**
+	 * Keep the struct that a hot reload re-created as a new Python type, or reject the reload when that is not possible: a hot reload never
+	 * regenerates a struct that is in use. The kept struct keeps its Python type, its instances, and its _post_init callable; that is published
+	 * on the new Python type for the hot reloader, which makes it run the reloaded code only once the whole module ran.
+	 * The struct built for the comparison is discarded either way, and collected by the next regular garbage collection.
+	 * Returns null with a Python error set when the reload is rejected.
+	 */
+	UUPyGeneratedStruct* RetainOldStruct(const FUPyObjectPtr& InPyPostInitFunction)
+	{
+		const bool bWasGenerated = OldStruct && OldStruct->PyType.GetPtr() == ReloadPreviousPyType && !OldStruct->HasAnyFlags(RF_NewerVersionExists);
+		const FString Difference = bWasGenerated ? DescribeDifferenceFromOldStruct(InPyPostInitFunction) : FString(TEXT("it was not declared with ue.ustruct before"));
+
+		// The struct built for the comparison stays visible to code that iterates types until garbage collection runs.
+		// Leave it as complete as a struct replaced by a newer version.
+		NewStruct->Bind();
+		NewStruct->StaticLink(true);
+
+		if (!Difference.IsEmpty())
+		{
+			UPyGenUtil::RejectReload(PyType, FString::Printf(TEXT("the definition of Unreal struct '%s' changed: %s"), *StructName, *Difference));
+			return nullptr;
+		}
+
+		TArray<TPair<PyObject*, PyObject*>> FunctionPairs;
+		if (OldStruct->PyPostInitFunction)
+		{
+			FunctionPairs.Emplace(OldStruct->PyPostInitFunction.GetPtr(), InPyPostInitFunction.GetPtr());
+		}
+		if (!UPyGenUtil::SetReloadFunctions(PyType, FunctionPairs) || !UPyGenUtil::SetReloadKeptType(PyType, ReloadPreviousPyType))
+		{
+			return nullptr;
+		}
+
+		UE_LOG(LogUnrealPython, Verbose, TEXT("Kept the Unreal struct '%s' because its definition did not change."), *StructName);
+		return OldStruct;
+	}
+
+	/**
+	 * Re-create the generated struct that has this struct's name, if any: a type of a module that is not reloading, made while another module
+	 * reloads, has no other previous version. Returns the Python type of that struct, or null.
+	 */
+	PyTypeObject* MatchOldStructByName()
+	{
+		ReloadPreviousPyType = OldStruct && !OldStruct->HasAnyFlags(RF_NewerVersionExists) ? OldStruct->PyType.GetPtr() : nullptr;
+		return ReloadPreviousPyType;
+	}
+
+	/**
+	 * Whether a hot reload can add this struct: it cannot when a generated struct already has its name, since generating it would replace
+	 * that struct. Rejects the reload, with a Python error set, when it cannot.
+	 */
+	bool CanAddStructForReload()
+	{
+		if (!OldStruct && !UPyGenUtil::IsLegacyTypeNameInUse(PyType, FTopLevelAssetPath(NewStruct->GetOuter()->GetFName(), *StructName)))
+		{
+			return true;
+		}
+
+		// Leave the discarded struct as complete as a struct replaced by a newer version (see RetainOldStruct)
+		NewStruct->Bind();
+		NewStruct->StaticLink(true);
+
+		UPyGenUtil::RejectReloadNameInUse(PyType, TEXT("struct"), StructName);
+		return false;
+	}
+#endif
+
 	bool CreatePropertyFromDefinition(const FString& InFieldName, FUPyFPropertyDef* InPyPropDef)
 	{
 		UScriptStruct* SuperStruct = Cast<UScriptStruct>(NewStruct->GetSuperStruct());
@@ -304,6 +379,39 @@ private:
 		return true;
 	}
 
+#if WITH_EDITOR
+	/** Describe how the new struct's definition differs from the old one (empty when it does not) */
+	FString DescribeDifferenceFromOldStruct(const FUPyObjectPtr& InPyPostInitFunction) const
+	{
+		if (NewStruct->GetSuperStruct() != OldStruct->GetSuperStruct())
+		{
+			return TEXT("the parent struct changed");
+		}
+		if (!UPyGenUtil::HaveSameMetaData(NewStruct, OldStruct))
+		{
+			return TEXT("the struct options changed");
+		}
+
+		FString Difference;
+		if (!UPyGenUtil::HaveSameProperties(NewStruct, OldStruct, Difference))
+		{
+			return Difference;
+		}
+		if (!UPyGenUtil::HaveSamePropertyNames(NewStruct->PropertyDefs, OldStruct->PropertyDefs))
+		{
+			return TEXT("a property was renamed");
+		}
+
+		const bool bHadPostInit = OldStruct->PyPostInitFunction.IsValid();
+		if (bHadPostInit != InPyPostInitFunction.IsValid() || (bHadPostInit && !UPyGenUtil::CanRunReloadedFunction(OldStruct->PyPostInitFunction, InPyPostInitFunction)))
+		{
+			return TEXT("_post_init was added, removed, or is now defined by another struct");
+		}
+
+		return FString();
+	}
+#endif
+
 	void PrepareOldStructForReinstancing()
 	{
 		check(OldStruct);
@@ -318,6 +426,8 @@ private:
 	FString StructName;
 	PyTypeObject* PyType;
 	const FUPyUStructDefinitionOptions* Options;
+	/** Python type that a hot reload is re-creating (null outside a hot reload) */
+	PyTypeObject* ReloadPreviousPyType;
 	UUPyGeneratedStruct* OldStruct;
 	UUPyGeneratedStruct* NewStruct;
 };
@@ -410,6 +520,18 @@ void UUPyGeneratedStruct::UnregisterGeneratedType()
 	}
 }
 
+#if WITH_EDITOR
+void UUPyGeneratedStruct::DiscardForReload()
+{
+	const FString DiscardedName = MakeUniqueObjectName(GetOuter(), GetClass(), *FString::Printf(TEXT("%s_DISCARDED"), *GetName())).ToString();
+	SetFlags(RF_NewerVersionExists);
+	ClearFlags(RF_Public | RF_Standalone);
+	Rename(*DiscardedName, nullptr, REN_DontCreateRedirectors);
+	UnregisterGeneratedType();
+	UPyGenUtil::ReleaseLegacyRedirector(StructRedirector, this);
+}
+#endif
+
 UUPyGeneratedStruct* UUPyGeneratedStruct::GenerateStruct(PyTypeObject* InPyType, const FUPyUStructDefinitionOptions* InOptions)
 {
 	// Get the correct super struct from the parent type in Python
@@ -424,8 +546,34 @@ UUPyGeneratedStruct* UUPyGeneratedStruct::GenerateStruct(PyTypeObject* InPyType,
 		}
 	}
 
+	FUPyTypeObjectPtr ReloadPreviousPyType;
+#if WITH_EDITOR
+	bool bCreatedByReload = false;
+	bool bMatchByName = false;
+	if (!UPyGenUtil::TakeReloadPreviousType(InPyType, bCreatedByReload, bMatchByName, ReloadPreviousPyType))
+	{
+		return nullptr;
+	}
+#endif
+
 	// Builder used to generate the struct
-	FUPythonGeneratedStructBuilder PythonStructBuilder((UScriptStruct*)SuperStruct, InPyType, InOptions);
+	FUPythonGeneratedStructBuilder PythonStructBuilder((UScriptStruct*)SuperStruct, InPyType, InOptions, ReloadPreviousPyType.GetPtr());
+
+#if WITH_EDITOR
+	if (bMatchByName)
+	{
+		if (PyTypeObject* OldPyType = PythonStructBuilder.MatchOldStructByName())
+		{
+			ReloadPreviousPyType = FUPyTypeObjectPtr::NewReference(OldPyType);
+		}
+	}
+
+	// A struct that a hot reload adds must not replace an existing struct
+	if (bCreatedByReload && !ReloadPreviousPyType && !PythonStructBuilder.CanAddStructForReload())
+	{
+		return nullptr;
+	}
+#endif
 
 	// Add the fields to this struct
 	{
@@ -467,8 +615,25 @@ UUPyGeneratedStruct* UUPyGeneratedStruct::GenerateStruct(PyTypeObject* InPyType,
 		return nullptr;
 	}
 
+#if WITH_EDITOR
+	// A hot reload keeps the struct it re-created, or rejects the change; it never regenerates a struct that is in use
+	if (ReloadPreviousPyType)
+	{
+		return PythonStructBuilder.RetainOldStruct(PyPostInitFunction);
+	}
+#endif
+
 	// Finalize the struct with its optional post-init function
-	return PythonStructBuilder.Finalize(MoveTemp(PyPostInitFunction));
+	UUPyGeneratedStruct* GeneratedStruct = PythonStructBuilder.Finalize(MoveTemp(PyPostInitFunction));
+
+#if WITH_EDITOR
+	if (GeneratedStruct && bCreatedByReload)
+	{
+		FUPyWrapperTypeReinstancer::Get().AddReloadAddedType(GeneratedStruct);
+	}
+#endif
+
+	return GeneratedStruct;
 }
 
 FUPyUStructDecorator* FUPyUStructDecorator::New(PyTypeObject* InType, PyObject* InArgs, PyObject* InKwds)

@@ -27,6 +27,30 @@ void InitializeUPyUEnumDecorator(UPyGenUtil::FNativePythonModule& ModuleInfo)
 	}
 }
 
+/** Check that an enum type only declares values; sets a Python error and returns false otherwise */
+static bool ValidateEnumDefinition(PyTypeObject* InPyType)
+{
+	PyObject* FieldKey = nullptr;
+	PyObject* FieldValue = nullptr;
+	Py_ssize_t FieldIndex = 0;
+	while (PyDict_Next(InPyType->tp_dict, &FieldIndex, &FieldKey, &FieldValue))
+	{
+		if (PyObject_IsInstance(FieldValue, (PyObject*)&UPyFPropertyDefType) == 1)
+		{
+			UPyUtil::SetPythonError(PyExc_Exception, InPyType, TEXT("Enums do not support properties"));
+			return false;
+		}
+
+		if (PyObject_IsInstance(FieldValue, (PyObject*)&UPyUFunctionDefType) == 1)
+		{
+			UPyUtil::SetPythonError(PyExc_Exception, InPyType, TEXT("Enums do not support methods"));
+			return false;
+		}
+	}
+
+	return true;
+}
+
 PyObject* PyCallGenerateEnum(PyObject* InSelf, PyObject* InArgs, PyObject* InKwds)
 {
 	PyObject* PyObj = nullptr;
@@ -50,14 +74,65 @@ PyObject* PyCallGenerateEnum(PyObject* InSelf, PyObject* InArgs, PyObject* InKwd
 	}
 
 	// We only need to generate enums for types without meta-data, as any types with meta-data have already been generated
-	if (!FUPyWrapperTypeRegistry::Get().FindEnum(PyType) && !UUPyGeneratedEnum::GenerateEnum(PyType))
+	PyTypeObject* ResultPyType = PyType;
+	if (!FUPyWrapperTypeRegistry::Get().FindEnum(PyType))
 	{
-		UPyUtil::SetPythonError(PyExc_Exception, TEXT("GenerateEnum"), *FString::Printf(TEXT("Failed to generate an Unreal enum for the Python type '%s'"), *UPyUtil::GetFriendlyTypename(PyType)));
-		return nullptr;
+		const UUPyGeneratedEnum* GeneratedEnum = nullptr;
+#if WITH_EDITOR
+		// A hot reload keeps the enum it re-created, and with it the existing Python type, or rejects the change
+		FUPyTypeObjectPtr ReloadPreviousPyType;
+		bool bCreatedByReload = false;
+		bool bMatchByName = false;
+		if (!UPyGenUtil::TakeReloadPreviousType(PyType, bCreatedByReload, bMatchByName, ReloadPreviousPyType))
+		{
+			return nullptr;
+		}
+		if (bMatchByName)
+		{
+			// A type of a module that is not reloading re-creates the generated enum with its name, if there is one
+			UObject* EnumOuter = nullptr;
+			FString EnumName;
+			UPyUtil::GetGeneratedTypeOuterAndName(PyType, EnumOuter, EnumName);
+			const UUPyGeneratedEnum* OldEnum = FindObject<UUPyGeneratedEnum>(EnumOuter, *EnumName);
+			if (OldEnum && OldEnum->GetPythonType())
+			{
+				ReloadPreviousPyType = FUPyTypeObjectPtr::NewReference(OldEnum->GetPythonType());
+			}
+		}
+		if (ReloadPreviousPyType)
+		{
+			GeneratedEnum = UUPyGeneratedEnum::RetainEnumForReload(PyType, ReloadPreviousPyType.GetPtr());
+			if (!GeneratedEnum)
+			{
+				return nullptr;
+			}
+		}
+		else if (bCreatedByReload && !UUPyGeneratedEnum::CanAddEnumForReload(PyType))
+		{
+			return nullptr;
+		}
+#endif
+		if (!GeneratedEnum)
+		{
+			UUPyGeneratedEnum* NewEnum = UUPyGeneratedEnum::GenerateEnum(PyType);
+#if WITH_EDITOR
+			if (NewEnum && bCreatedByReload)
+			{
+				FUPyWrapperTypeReinstancer::Get().AddReloadAddedType(NewEnum);
+			}
+#endif
+			GeneratedEnum = NewEnum;
+		}
+		if (!GeneratedEnum)
+		{
+			UPyUtil::SetPythonError(PyExc_Exception, TEXT("GenerateEnum"), *FString::Printf(TEXT("Failed to generate an Unreal enum for the Python type '%s'"), *UPyUtil::GetFriendlyTypename(PyType)));
+			return nullptr;
+		}
+		ResultPyType = GeneratedEnum->GetPythonType();
 	}
 
-	Py_INCREF(PyType);
-	return (PyObject*)PyType;
+	Py_INCREF(ResultPyType);
+	return (PyObject*)ResultPyType;
 }
 
 
@@ -151,6 +226,12 @@ public:
 		EnumValueDef.PyIndex = NewEnum->EnumValueDefs.Num() - 1;
 		EnumValueDef.Value = EnumValue;
 		EnumValueDef.Name = InFieldName;
+#if WITH_EDITOR
+		FUPyUValueDef::ApplyMetaData(InPyValueDef, [&EnumValueDef](const FString& InMetaDataKey, const FString& InMetaDataValue)
+		{
+			EnumValueDef.MetaData.Add(InMetaDataKey, InMetaDataValue);
+		});
+#endif
 
 		return true;
 	}
@@ -258,8 +339,40 @@ void UUPyGeneratedEnum::UnregisterGeneratedType()
 	}
 }
 
+#if WITH_EDITOR
+void UUPyGeneratedEnum::DiscardForReload()
+{
+	// Generating an enum reuses an existing enum with the same name, so the discarded enum must give up its name
+	const FString DiscardedName = MakeUniqueObjectName(GetOuter(), GetClass(), *FString::Printf(TEXT("%s_DISCARDED"), *GetName())).ToString();
+	ClearFlags(RF_Public | RF_Standalone);
+	Rename(*DiscardedName, nullptr, REN_DontCreateRedirectors);
+	UnregisterGeneratedType();
+	UPyGenUtil::ReleaseLegacyRedirector(EnumRedirector, this);
+}
+
+bool UUPyGeneratedEnum::CanAddEnumForReload(PyTypeObject* InPyType)
+{
+	UObject* EnumOuter = nullptr;
+	FString EnumName;
+	UPyUtil::GetGeneratedTypeOuterAndName(InPyType, EnumOuter, EnumName);
+	if (!FindObject<UUPyGeneratedEnum>(EnumOuter, *EnumName) && !UPyGenUtil::IsLegacyTypeNameInUse(InPyType, FTopLevelAssetPath(EnumOuter->GetFName(), *EnumName)))
+	{
+		return true;
+	}
+
+	UPyGenUtil::RejectReloadNameInUse(InPyType, TEXT("enum"), EnumName);
+	return false;
+}
+#endif
+
 UUPyGeneratedEnum* UUPyGeneratedEnum::GenerateEnum(PyTypeObject* InPyType)
 {
+	// Validate before building: the builder reuses and resets an existing enum of the same name
+	if (!ValidateEnumDefinition(InPyType))
+	{
+		return nullptr;
+	}
+
 	// Builder used to generate the enum
 	FUPythonGeneratedEnumBuilder PythonEnumBuilder(InPyType);
 
@@ -283,26 +396,95 @@ UUPyGeneratedEnum* UUPyGeneratedEnum::GenerateEnum(PyTypeObject* InPyType)
 					return nullptr;
 				}
 			}
-
-			if (PyObject_IsInstance(FieldValue, (PyObject*)&UPyFPropertyDefType) == 1)
-			{
-				// Properties are not supported on enums
-				UPyUtil::SetPythonError(PyExc_Exception, InPyType, TEXT("Enums do not support properties"));
-				return nullptr;
-			}
-
-			if (PyObject_IsInstance(FieldValue, (PyObject*)&UPyUFunctionDefType) == 1)
-			{
-				// Functions are not supported on enums
-				UPyUtil::SetPythonError(PyExc_Exception, InPyType, TEXT("Enums do not support methods"));
-				return nullptr;
-			}
 		}
 	}
 
 	// Finalize the struct with its value meta-data
 	return PythonEnumBuilder.Finalize(PyValueDefs);
 }
+
+#if WITH_EDITOR
+UUPyGeneratedEnum* UUPyGeneratedEnum::RetainEnumForReload(PyTypeObject* InPyType, PyTypeObject* InReloadPreviousPyType)
+{
+	if (!ValidateEnumDefinition(InPyType))
+	{
+		return nullptr;
+	}
+
+	UObject* EnumOuter = nullptr;
+	FString EnumName;
+	UPyUtil::GetGeneratedTypeOuterAndName(InPyType, EnumOuter, EnumName);
+	UUPyGeneratedEnum* OldEnum = FindObject<UUPyGeneratedEnum>(EnumOuter, *EnumName);
+	if (!OldEnum || OldEnum->PyType.GetPtr() != InReloadPreviousPyType)
+	{
+		UPyGenUtil::RejectReload(InPyType, FString::Printf(TEXT("the definition of Unreal enum '%s' changed: it was not declared with ue.uenum before"), *EnumName));
+		return nullptr;
+	}
+
+	TArray<FEnumValueDef> ValueDefs;
+	PyObject* FieldKey = nullptr;
+	PyObject* FieldValue = nullptr;
+	Py_ssize_t FieldIndex = 0;
+	while (PyDict_Next(InPyType->tp_dict, &FieldIndex, &FieldKey, &FieldValue))
+	{
+		if (PyObject_IsInstance(FieldValue, (PyObject*)&UPyUValueDefType) != 1)
+		{
+			continue;
+		}
+
+		FUPyUValueDef* PyValueDef = (FUPyUValueDef*)FieldValue;
+		FEnumValueDef& ValueDef = ValueDefs.AddDefaulted_GetRef();
+		ValueDef.Name = UPyUtil::PyObjectToUEString(FieldKey);
+		if (!UPyConversion::Nativize(PyValueDef->Value, ValueDef.Value))
+		{
+			UPyUtil::SetPythonError(PyExc_TypeError, InPyType, *FString::Printf(TEXT("Failed to convert enum value for '%s'"), *ValueDef.Name));
+			return nullptr;
+		}
+		FUPyUValueDef::ApplyMetaData(PyValueDef, [&ValueDef](const FString& InMetaDataKey, const FString& InMetaDataValue)
+		{
+			ValueDef.MetaData.Add(InMetaDataKey, InMetaDataValue);
+		});
+	}
+
+	TArray<FEnumValueDef> OldValueDefs;
+	for (const TSharedPtr<FEnumValueDef>& OldValueDef : OldEnum->EnumValueDefs)
+	{
+		OldValueDefs.Add(*OldValueDef);
+	}
+
+	auto SortByValue = [](const FEnumValueDef& InValueDef, const FEnumValueDef& InOtherValueDef)
+	{
+		return InValueDef.Value != InOtherValueDef.Value ? InValueDef.Value < InOtherValueDef.Value : InValueDef.Name < InOtherValueDef.Name;
+	};
+	ValueDefs.Sort(SortByValue);
+	OldValueDefs.Sort(SortByValue);
+
+	bool bSameValues = ValueDefs.Num() == OldValueDefs.Num();
+	for (int32 ValueIndex = 0; bSameValues && ValueIndex < ValueDefs.Num(); ++ValueIndex)
+	{
+		const FEnumValueDef& ValueDef = ValueDefs[ValueIndex];
+		const FEnumValueDef& OldValueDef = OldValueDefs[ValueIndex];
+		bSameValues = ValueDef.Value == OldValueDef.Value
+			&& ValueDef.Name.Equals(OldValueDef.Name, ESearchCase::CaseSensitive)
+			&& ValueDef.MetaData.OrderIndependentCompareEqual(OldValueDef.MetaData);
+	}
+
+	if (!bSameValues)
+	{
+		UPyGenUtil::RejectReload(InPyType, FString::Printf(TEXT("the values of Unreal enum '%s' changed"), *EnumName));
+		return nullptr;
+	}
+
+	// An enum has no Python callables to update
+	if (!UPyGenUtil::SetReloadFunctions(InPyType, {}) || !UPyGenUtil::SetReloadKeptType(InPyType, InReloadPreviousPyType))
+	{
+		return nullptr;
+	}
+
+	UE_LOG(LogUnrealPython, Verbose, TEXT("Kept the Unreal enum '%s' because its values did not change."), *EnumName);
+	return OldEnum;
+}
+#endif
 
 FUPyUEnumDecorator* FUPyUEnumDecorator::New(PyTypeObject* InType, PyObject* InArgs, PyObject* InKwds)
 {

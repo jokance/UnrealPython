@@ -120,20 +120,26 @@ PyObject* PyCallGenerateClass(PyObject* InSelf, PyObject* InArgs, PyObject* InKw
 	// We only need to generate classes for types that are not already registered.
 	const bool bNeedsGeneration = !FUPyWrapperTypeRegistry::Get().FindClass(PyType);
 	const FUPyUClassDefinitionOptions* DefinitionOptions = PyObject_TypeCheck(InSelf, &UPyUClassDecoratorType) ? &((FUPyUClassDecorator*)InSelf)->Options : nullptr;
-	if (bNeedsGeneration && !UUPyGeneratedClass::GenerateClass(PyType, DefinitionOptions))
-	{
-		UPyUtil::SetPythonError(PyExc_Exception, TEXT("GenerateClass"), *FString::Printf(TEXT("Failed to generate an Unreal class for the Python type '%s'"), *UPyUtil::GetFriendlyTypename(PyType)));
-		return nullptr;
-	}
+	PyTypeObject* ResultPyType = PyType;
 	if (bNeedsGeneration)
 	{
+		const UUPyGeneratedClass* GeneratedClass = UUPyGeneratedClass::GenerateClass(PyType, DefinitionOptions);
+		if (!GeneratedClass)
+		{
+			UPyUtil::SetPythonError(PyExc_Exception, TEXT("GenerateClass"), *FString::Printf(TEXT("Failed to generate an Unreal class for the Python type '%s'"), *UPyUtil::GetFriendlyTypename(PyType)));
+			return nullptr;
+		}
+
+		// A hot reload keeps the existing class, and with it the existing Python type, when the definition did not change
+		ResultPyType = GeneratedClass->GetPythonType();
+
 		Py_BEGIN_ALLOW_THREADS
 		FUPyWrapperTypeReinstancer::Get().ProcessPending();
 		Py_END_ALLOW_THREADS
 	}
 
-	Py_INCREF(PyType);
-	return (PyObject*)PyType;
+	Py_INCREF(ResultPyType);
+	return (PyObject*)ResultPyType;
 }
 
 PyObject* PyCallGenerateFunction(PyObject* InSelf, PyObject* InArgs, PyObject* InKwds)
@@ -153,10 +159,11 @@ PyObject* PyCallGenerateFunction(PyObject* InSelf, PyObject* InArgs, PyObject* I
 class FUPythonGeneratedClassBuilder
 {
 public:
-	FUPythonGeneratedClassBuilder(UClass* InSuperClass, PyTypeObject* InPyType, const FUPyUClassDefinitionOptions* InOptions = nullptr)
+	FUPythonGeneratedClassBuilder(UClass* InSuperClass, PyTypeObject* InPyType, const FUPyUClassDefinitionOptions* InOptions = nullptr, PyTypeObject* InReloadPreviousPyType = nullptr)
 		: ClassName()
 		, PyType(InPyType)
 		, Options(InOptions)
+		, ReloadPreviousPyType(InReloadPreviousPyType)
 		, OldClass(nullptr)
 		, NewClass(nullptr)
 	{
@@ -177,6 +184,7 @@ public:
 		: ClassName(InOldClass->GetName())
 		, PyType(InOldClass->PyType)
 		, Options(nullptr)
+		, ReloadPreviousPyType(nullptr)
 		, OldClass(InOldClass)
 		, NewClass(nullptr)
 	{
@@ -308,6 +316,89 @@ public:
 		NewClass = nullptr;
 		return FinalizedClass;
 	}
+
+#if WITH_EDITOR
+	/**
+	 * Keep the class that a hot reload re-created as a new Python type, or reject the reload when that is not possible: a hot reload never
+	 * regenerates a class that is in use. The kept class keeps its Python type, its instances, and the Python callables behind its UFunctions;
+	 * those are published on the new Python type for the hot reloader, which makes them run the reloaded code only once the whole module ran.
+	 * The class built for the comparison is discarded either way, and collected by the next regular garbage collection.
+	 * Returns null with a Python error set when the reload is rejected.
+	 */
+	UUPyGeneratedClass* RetainOldClass(const FUPyObjectPtr& InPyPostInitFunction)
+	{
+		FString Difference;
+		const bool bWasGenerated = OldClass && OldClass->PyType.GetPtr() == ReloadPreviousPyType && !OldClass->HasAnyClassFlags(CLASS_NewerVersionExists);
+		if (!bWasGenerated)
+		{
+			Difference = TEXT("it was not declared with ue.uclass before");
+		}
+		const bool bCanKeep = bWasGenerated && HasSameDefinitionAsOldClass(Difference) && CanRunReloadedPythonCallables(InPyPostInitFunction, Difference);
+
+		// The class built for the comparison stays visible to code that iterates classes until garbage collection runs.
+		// Leave it as complete as a class replaced by a newer version, so that it can be constructed.
+		Py_BEGIN_ALLOW_THREADS
+		NewClass->Bind();
+		NewClass->StaticLink(true);
+		NewClass->AssembleReferenceTokenStream();
+		Py_END_ALLOW_THREADS
+
+		if (!bCanKeep)
+		{
+			UPyGenUtil::RejectReload(PyType, FString::Printf(TEXT("the definition of Unreal class '%s' changed: %s"), *ClassName, *Difference));
+			return nullptr;
+		}
+
+		TArray<TPair<PyObject*, PyObject*>> FunctionPairs;
+		for (const TSharedPtr<UPyGenUtil::FFunctionDef>& FuncDef : NewClass->FunctionDefs)
+		{
+			FunctionPairs.Emplace(FindOldFunctionDef(*FuncDef)->PyFunction.GetPtr(), FuncDef->PyFunction.GetPtr());
+		}
+		if (OldClass->PyPostInitFunction)
+		{
+			FunctionPairs.Emplace(OldClass->PyPostInitFunction.GetPtr(), InPyPostInitFunction.GetPtr());
+		}
+		if (!UPyGenUtil::SetReloadFunctions(PyType, FunctionPairs) || !UPyGenUtil::SetReloadKeptType(PyType, ReloadPreviousPyType))
+		{
+			return nullptr;
+		}
+
+		UE_LOG(LogUnrealPython, Verbose, TEXT("Kept the Unreal class '%s' because its definition did not change."), *ClassName);
+		return OldClass;
+	}
+
+	/**
+	 * Re-create the generated class that has this class's name, if any: a type of a module that is not reloading, made while another module
+	 * reloads, has no other previous version. Returns the Python type of that class, or null.
+	 */
+	PyTypeObject* MatchOldClassByName()
+	{
+		ReloadPreviousPyType = OldClass && !OldClass->HasAnyClassFlags(CLASS_NewerVersionExists) ? OldClass->PyType.GetPtr() : nullptr;
+		return ReloadPreviousPyType;
+	}
+
+	/**
+	 * Whether a hot reload can add this class: it cannot when a generated class already has its name or its legacy short name, since
+	 * generating it would replace that class or take the name over. Rejects the reload, with a Python error set, when it cannot.
+	 */
+	bool CanAddClassForReload()
+	{
+		if (!OldClass && !UPyGenUtil::IsLegacyTypeNameInUse(PyType, FTopLevelAssetPath(NewClass->GetOuter()->GetFName(), *ClassName)))
+		{
+			return true;
+		}
+
+		// Leave the discarded class as complete as a class replaced by a newer version (see RetainOldClass)
+		Py_BEGIN_ALLOW_THREADS
+		NewClass->Bind();
+		NewClass->StaticLink(true);
+		NewClass->AssembleReferenceTokenStream();
+		Py_END_ALLOW_THREADS
+
+		UPyGenUtil::RejectReloadNameInUse(PyType, TEXT("class"), ClassName);
+		return false;
+	}
+#endif
 
 	bool CreatePropertyFromDefinition(const FString& InFieldName, FUPyFPropertyDef* InPyPropDef)
 	{
@@ -969,6 +1060,154 @@ private:
 		return true;
 	}
 
+#if WITH_EDITOR
+	bool HasSameDefinitionAsOldClass(FString& OutDifference) const
+	{
+		if (NewClass->GetSuperClass() != OldClass->GetSuperClass())
+		{
+			OutDifference = TEXT("the parent class changed");
+			return false;
+		}
+		if (NewClass->HasAnyClassFlags(CLASS_Abstract) != OldClass->HasAnyClassFlags(CLASS_Abstract) || !UPyGenUtil::HaveSameMetaData(NewClass, OldClass))
+		{
+			OutDifference = TEXT("the class options changed");
+			return false;
+		}
+		if (!UPyGenUtil::HaveSameProperties(NewClass, OldClass, OutDifference))
+		{
+			return false;
+		}
+		if (!UPyGenUtil::HaveSamePropertyNames(NewClass->PropertyDefs, OldClass->PropertyDefs))
+		{
+			OutDifference = TEXT("a property was renamed");
+			return false;
+		}
+		if (!HaveSameReplication(NewClass->ReplicationDefs, OldClass->ReplicationDefs))
+		{
+			OutDifference = TEXT("the replication settings changed");
+			return false;
+		}
+		if (NewClass->FunctionDefs.Num() != OldClass->FunctionDefs.Num())
+		{
+			OutDifference = TEXT("functions were added or removed");
+			return false;
+		}
+		// Functions are matched by name: the order in which a class declares them is not part of its definition
+		for (const TSharedPtr<UPyGenUtil::FFunctionDef>& FuncDef : NewClass->FunctionDefs)
+		{
+			const UPyGenUtil::FFunctionDef* OldFuncDef = FindOldFunctionDef(*FuncDef);
+			if (!OldFuncDef)
+			{
+				OutDifference = FString::Printf(TEXT("function '%s' was added or renamed"), UTF8_TO_TCHAR(FuncDef->GeneratedWrappedMethod.MethodName.GetData()));
+				return false;
+			}
+			if (!HaveSameFunction(*FuncDef, *OldFuncDef))
+			{
+				OutDifference = FString::Printf(TEXT("the declaration of function '%s' changed"), UTF8_TO_TCHAR(FuncDef->GeneratedWrappedMethod.MethodName.GetData()));
+				return false;
+			}
+		}
+
+		return true;
+	}
+
+	/** Find the function of the old class that has the Python name of a function of the new class */
+	const UPyGenUtil::FFunctionDef* FindOldFunctionDef(const UPyGenUtil::FFunctionDef& InFuncDef) const
+	{
+		for (const TSharedPtr<UPyGenUtil::FFunctionDef>& OldFuncDef : OldClass->FunctionDefs)
+		{
+			if (!(OldFuncDef->GeneratedWrappedMethod.MethodName != InFuncDef.GeneratedWrappedMethod.MethodName))
+			{
+				return OldFuncDef.Get();
+			}
+		}
+		return nullptr;
+	}
+
+	/** Whether the Python callables of the old class can run the code of the callables that the new class declares with the same names */
+	bool CanRunReloadedPythonCallables(const FUPyObjectPtr& InPyPostInitFunction, FString& OutDifference) const
+	{
+		for (const TSharedPtr<UPyGenUtil::FFunctionDef>& FuncDef : NewClass->FunctionDefs)
+		{
+			if (!UPyGenUtil::CanRunReloadedFunction(FindOldFunctionDef(*FuncDef)->PyFunction, FuncDef->PyFunction))
+			{
+				OutDifference = FString::Printf(TEXT("function '%s' is no longer the Python function it was (it is defined elsewhere, or is not a function)"), UTF8_TO_TCHAR(FuncDef->GeneratedWrappedMethod.MethodName.GetData()));
+				return false;
+			}
+		}
+
+		const bool bHadPostInit = OldClass->PyPostInitFunction.IsValid();
+		if (bHadPostInit != InPyPostInitFunction.IsValid() || (bHadPostInit && !UPyGenUtil::CanRunReloadedFunction(OldClass->PyPostInitFunction, InPyPostInitFunction)))
+		{
+			OutDifference = TEXT("_post_init was added, removed, or is now defined by another class");
+			return false;
+		}
+
+		return true;
+	}
+
+	static bool HaveSameReplication(const TArray<UUPyGeneratedClass::FReplicationDef>& InDefs, const TArray<UUPyGeneratedClass::FReplicationDef>& InOtherDefs)
+	{
+		if (InDefs.Num() != InOtherDefs.Num())
+		{
+			return false;
+		}
+
+		for (int32 DefIndex = 0; DefIndex < InDefs.Num(); ++DefIndex)
+		{
+			const UUPyGeneratedClass::FReplicationDef& Def = InDefs[DefIndex];
+			const UUPyGeneratedClass::FReplicationDef& OtherDef = InOtherDefs[DefIndex];
+			if (Def.PropertyName != OtherDef.PropertyName
+				|| Def.ReplicationCondition != OtherDef.ReplicationCondition
+				|| Def.RepNotifyCondition != OtherDef.RepNotifyCondition
+				|| Def.bPushBased != OtherDef.bPushBased)
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+
+	static bool HaveSameFunction(const UPyGenUtil::FFunctionDef& InFuncDef, const UPyGenUtil::FFunctionDef& InOtherFuncDef)
+	{
+		const UPyGenUtil::FGeneratedWrappedMethod& Method = InFuncDef.GeneratedWrappedMethod;
+		const UPyGenUtil::FGeneratedWrappedMethod& OtherMethod = InOtherFuncDef.GeneratedWrappedMethod;
+		const UFunction* Func = Method.MethodFunc.Func.Get();
+		const UFunction* OtherFunc = OtherMethod.MethodFunc.Func.Get();
+		if (!Func || !OtherFunc
+			|| Method.MethodName != OtherMethod.MethodName
+			|| Method.MethodFlags != OtherMethod.MethodFlags
+			|| InFuncDef.bIsHidden != InOtherFuncDef.bIsHidden
+			|| Func->GetFName() != OtherFunc->GetFName()
+			|| Func->FunctionFlags != OtherFunc->FunctionFlags
+			|| !UPyGenUtil::HaveSameMetaData(Func, OtherFunc))
+		{
+			return false;
+		}
+
+		FString ParameterDifference;
+		if (!UPyGenUtil::HaveSameProperties(Func, OtherFunc, ParameterDifference))
+		{
+			return false;
+		}
+
+		const TArray<UPyGenUtil::FGeneratedWrappedMethodParameter>& Params = Method.MethodFunc.InputParams;
+		const TArray<UPyGenUtil::FGeneratedWrappedMethodParameter>& OtherParams = OtherMethod.MethodFunc.InputParams;
+		if (Params.Num() != OtherParams.Num())
+		{
+			return false;
+		}
+		for (int32 ParamIndex = 0; ParamIndex < Params.Num(); ++ParamIndex)
+		{
+			if (Params[ParamIndex].ParamName != OtherParams[ParamIndex].ParamName || !(Params[ParamIndex].ParamDefaultValue == OtherParams[ParamIndex].ParamDefaultValue))
+			{
+				return false;
+			}
+		}
+		return true;
+	}
+#endif
+
 	void PrepareOldClassForReinstancing()
 	{
 		check(OldClass);
@@ -984,6 +1223,8 @@ private:
 	FString ClassName;
 	PyTypeObject* PyType;
 	const FUPyUClassDefinitionOptions* Options;
+	/** Python type that a hot reload is re-creating (null outside a hot reload) */
+	PyTypeObject* ReloadPreviousPyType;
 	UUPyGeneratedClass* OldClass;
 	UUPyGeneratedClass* NewClass;
 };
@@ -1012,25 +1253,47 @@ void UUPyGeneratedClass::PostInitInstance(UObject* InObj, FObjectInstancingGraph
 {
 	Super::PostInitInstance(InObj, InstanceGraph);
 
+	// The engine also calls this on the generated parent classes of the object's class. _post_init belongs to the
+	// generated class nearest to the object's class (the type that defines it), so the parent classes skip the object.
+	const UUPyGeneratedClass* ObjectGeneratedClass = nullptr;
+	for (const UClass* Class = InObj->GetClass(); Class && !ObjectGeneratedClass; Class = Class->GetSuperClass())
+	{
+		ObjectGeneratedClass = Cast<UUPyGeneratedClass>(Class);
+	}
+	if (ObjectGeneratedClass != this || !PyPostInitFunction)
+	{
+		return;
+	}
+
+	// A class replaced by a newer version, or discarded by a hot reload, no longer runs Python code
+	if (HasAnyClassFlags(CLASS_NewerVersionExists))
+	{
+		return;
+	}
+
+#if WITH_EDITOR
+	// An object re-instanced by a hot reload replaces one whose _post_init already ran; it keeps that object's state and Python wrapper
+	if (FUPyWrapperTypeReinstancer::Get().IsReinstancing())
+	{
+		return;
+	}
+#endif
+
 	// Execute Python code within this block
 	{
 		FUPyScopedGIL GIL;
+		TGuardValue<bool> IsRunningUserScriptGuard(UE::UnrealPython::Private::GIsRunningUserScript, true);
 
-		if (PyPostInitFunction)
+		FUPyObjectPtr PySelf = FUPyObjectPtr::StealReference((PyObject*)FUPyWrapperObjectFactory::Get().CreateInstance(InObj));
+		if (PySelf && ensureAlwaysMsgf(PySelf->ob_type == PyType, TEXT("Object '%s' (class: %s) had an unexpected PyType when calling PostInitInstance! Self is '%s' but we expected '%s'"), *InObj->GetPathName(), *GetPathName(), *UPyUtil::GetFriendlyTypename(PySelf), *UPyUtil::GetFriendlyTypename(PyType)))
 		{
-			TGuardValue<bool> IsRunningUserScriptGuard(UE::UnrealPython::Private::GIsRunningUserScript, true);
+			FUPyObjectPtr PyArgs = FUPyObjectPtr::StealReference(PyTuple_New(1));
+			PyTuple_SetItem(PyArgs, 0, PySelf.Release()); // SetItem steals the reference
 
-			FUPyObjectPtr PySelf = FUPyObjectPtr::StealReference((PyObject*)FUPyWrapperObjectFactory::Get().CreateInstance(InObj));
-			if (PySelf && ensureAlwaysMsgf(PySelf->ob_type == PyType, TEXT("Object '%s' (class: %s) had an unexpected PyType when calling PostInitInstance! Self is '%s' but we expected '%s'"), *InObj->GetPathName(), *GetPathName(), *UPyUtil::GetFriendlyTypename(PySelf), *UPyUtil::GetFriendlyTypename(PyType)))
+			FUPyObjectPtr Result = FUPyObjectPtr::StealReference(PyObject_CallObject(PyPostInitFunction, PyArgs));
+			if (!Result)
 			{
-				FUPyObjectPtr PyArgs = FUPyObjectPtr::StealReference(PyTuple_New(1));
-				PyTuple_SetItem(PyArgs, 0, PySelf.Release()); // SetItem steals the reference
-
-				FUPyObjectPtr Result = FUPyObjectPtr::StealReference(PyObject_CallObject(PyPostInitFunction, PyArgs));
-				if (!Result)
-				{
-					UPyUtil::ReThrowPythonError();
-				}
+				UPyUtil::ReThrowPythonError();
 			}
 		}
 	}
@@ -1080,6 +1343,25 @@ void UUPyGeneratedClass::UnregisterGeneratedType()
 		FUPyWrapperTypeRegistry::Get().UnregisterWrappedClassType(this);
 	}
 }
+
+#if WITH_EDITOR
+void UUPyGeneratedClass::DiscardForReload()
+{
+	const FString DiscardedName = MakeUniqueObjectName(GetOuter(), GetClass(), *FString::Printf(TEXT("%s_DISCARDED"), *GetName())).ToString();
+	ClassFlags |= CLASS_NewerVersionExists;
+	SetFlags(RF_NewerVersionExists);
+	ClearFlags(RF_Public | RF_Standalone);
+	Rename(*DiscardedName, nullptr, REN_DontCreateRedirectors);
+	UnregisterGeneratedType();
+	UPyGenUtil::ReleaseLegacyRedirector(ClassRedirector, this);
+	UPyGenUtil::ReleaseLegacyRedirector(CDORedirector, GetDefaultObject(false));
+
+	if (FBlueprintActionDatabase* ActionDB = FBlueprintActionDatabase::TryGet())
+	{
+		ActionDB->RefreshClassActions(this);
+	}
+}
+#endif
 
 bool UUPyGeneratedClass::IsFunctionImplementedInScript(FName InFunctionName) const
 {
@@ -1146,8 +1428,34 @@ UUPyGeneratedClass* UUPyGeneratedClass::GenerateClass(PyTypeObject* InPyType, co
 		return nullptr;
 	}
 
+	FUPyTypeObjectPtr ReloadPreviousPyType;
+#if WITH_EDITOR
+	bool bCreatedByReload = false;
+	bool bMatchByName = false;
+	if (!UPyGenUtil::TakeReloadPreviousType(InPyType, bCreatedByReload, bMatchByName, ReloadPreviousPyType))
+	{
+		return nullptr;
+	}
+#endif
+
 	// Builder used to generate the class
-	FUPythonGeneratedClassBuilder PythonClassBuilder(SuperClass, InPyType, InOptions);
+	FUPythonGeneratedClassBuilder PythonClassBuilder(SuperClass, InPyType, InOptions, ReloadPreviousPyType.GetPtr());
+
+#if WITH_EDITOR
+	if (bMatchByName)
+	{
+		if (PyTypeObject* OldPyType = PythonClassBuilder.MatchOldClassByName())
+		{
+			ReloadPreviousPyType = FUPyTypeObjectPtr::NewReference(OldPyType);
+		}
+	}
+
+	// A class that a hot reload adds must not replace an existing class
+	if (bCreatedByReload && !ReloadPreviousPyType && !PythonClassBuilder.CanAddClassForReload())
+	{
+		return nullptr;
+	}
+#endif
 
 	// Add the functions to this class
 	// We have to process these first as properties may reference them as get/set functions
@@ -1203,8 +1511,25 @@ UUPyGeneratedClass* UUPyGeneratedClass::GenerateClass(PyTypeObject* InPyType, co
 		return nullptr;
 	}
 
+#if WITH_EDITOR
+	// A hot reload keeps the class it re-created, or rejects the change; it never regenerates a class that is in use
+	if (ReloadPreviousPyType)
+	{
+		return PythonClassBuilder.RetainOldClass(PyPostInitFunction);
+	}
+#endif
+
 	// Finalize the class with its optional post-init function
-	return PythonClassBuilder.Finalize(MoveTemp(PyPostInitFunction));
+	UUPyGeneratedClass* GeneratedClass = PythonClassBuilder.Finalize(MoveTemp(PyPostInitFunction));
+
+#if WITH_EDITOR
+	if (GeneratedClass && bCreatedByReload)
+	{
+		FUPyWrapperTypeReinstancer::Get().AddReloadAddedType(GeneratedClass);
+	}
+#endif
+
+	return GeneratedClass;
 }
 
 bool UUPyGeneratedClass::ReparentDerivedClasses(UUPyGeneratedClass* InOldParent, UUPyGeneratedClass* InNewParent)

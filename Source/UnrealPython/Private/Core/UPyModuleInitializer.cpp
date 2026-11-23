@@ -7,6 +7,7 @@
 #include "StructUtils/UserDefinedStruct.h"
 #include "Utils/UPyGenUtil.h"
 #include "DynamicTypes/UPyConstant.h"
+#include "DynamicTypes/UPyMethodWithClosure.h"
 #include "Wrapper/UPyWrapperEnum.h"
 #include "Wrapper/UPyWrapperObjectBase.h"
 #include "Wrapper/UPyWrapperObject.h"
@@ -70,6 +71,7 @@ bool FUPyModuleInitializer::InitializeModules()
 	}
 
 	InitializeUPyConstant();
+	InitializeUPyMethodWithClosure();
 
 	if (!InitializeMainModule())
 	{
@@ -99,6 +101,7 @@ void FUPyModuleInitializer::CleanupModules()
 	PyUEModule.Reset();
 	PyMainDict.Reset();
 	PyMainModule.Reset();
+	ShutdownUPyMethodWithClosure();
 
 	bIsInitialized = false;
 }

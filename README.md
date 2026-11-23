@@ -482,11 +482,12 @@ UUPyTimerManager::ClearAllTimers();
 
 ### Hot Reload
 
-In editor builds (Editor, PIE, and `-game` sessions started with editor binaries), UnrealPython watches the script directory and **Additional Paths**. When a `.py` file of a loaded module changes, the module re-executes and existing functions, instances, subclasses, and `from module import Name` references switch to the new definitions. `@ue.uclass` / `@ue.ustruct` / `@ue.uenum` types are re-instanced.
+In editor builds (Editor, PIE, and `-game` sessions started with editor binaries), UnrealPython watches the script directory and **Additional Paths**. When a `.py` file of a loaded module changes, the module is updated in place: its functions and classes keep their identity and run the new code, so instances, subclasses, enum members, and `from module import Name` references keep working. `@ue.uclass` / `@ue.ustruct` / `@ue.uenum` types keep their Unreal type. A change that cannot keep the identity of an existing definition (for example changed base classes or a changed Unreal type definition) is rejected: the module keeps running its previous version, and UnrealPython asks for a restart.
 
 - Disable **Project Settings -> Plugins -> Unreal Python -> Auto Reload Scripts** to reload only on demand.
-- `UnrealPython.Reload` reloads the collected changes; `UnrealPython.Reload game.player` reloads named modules.
-- Module globals that hold state (anything but classes, functions, and modules) keep their values. List names in `__reload_use_new__ = ("MAX_HP",)` to take the file's new values, or use the `__before_reload__()` / `__after_reload__(state)` hooks.
+- `UnrealPython.Reload` reloads every loaded script whose file changed; `UnrealPython.Reload game.player` reloads named modules. In scripts, `ue.ReloadModule(module)` performs the same reload and raises when the module keeps its previous version.
+- Module globals and class attributes that hold data (anything but classes, functions, and modules) take the values of the statements that you changed in the file and keep their state otherwise. List names in `__reload_use_new__ = ("_spawned",)` to take the file's values on every reload, or use the `__before_reload__()` / `__after_reload__(state)` hooks.
+- When a module keeps its previous version, the registrations that its re-executed code made (registry entries, routes, Unreal types it added) are reverted. The editor shows a notification when a reload fails or is rejected.
 
 See [Docs/HotReload.md](Docs/HotReload.md) for the full behavior and limitations.
 

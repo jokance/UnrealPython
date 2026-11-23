@@ -133,9 +133,23 @@ void FUPyWrapperObjectFactory::OnObjectsReplaced(const TMap<UObject*, UObject*>&
 		UObject* OldObject = Pair.Key;
 		UObject* NewObject = Pair.Value;
 
-		if (NewObject == nullptr || NewObject == OldObject || MappedInstances.Contains(NewObject))
+		if (NewObject == nullptr || NewObject == OldObject)
 		{
 			continue;
+		}
+
+		if (FUPyWrapperObjectBase* NewObjectWrapper = FindInstance(NewObject))
+		{
+			if (!MappedInstances.Contains(OldObject))
+			{
+				continue;
+			}
+
+			// Re-instancing created a wrapper while constructing the new object (to call its _post_init);
+			// retire it so that the wrapper existing Python code holds follows the object instead.
+			FUPyScopedGIL Gil;
+			NewObjectWrapper->ObjectInstance = nullptr;
+			UnmapInstance(NewObject);
 		}
 
 		if (FUPyWrapperObjectBase** WrapperPtr = MappedInstances.Find(OldObject))

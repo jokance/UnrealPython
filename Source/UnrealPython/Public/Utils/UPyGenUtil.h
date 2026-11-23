@@ -398,8 +398,91 @@ namespace UPyGenUtil
 	/** Convert a TCHAR to a UTF-8 buffer */
 	FUTF8Buffer TCHARToUTF8Buffer(const TCHAR* InStr);
 
-	/** Get the PostInit function from this Python type */
+	/** Get the PostInit function of this Python type: the one that the type defines, or inherits from a base type that defines it in Python */
 	PyObject* GetPostInitFunc(PyTypeObject* InPyType);
+
+#if WITH_EDITOR
+	struct FPropertyDef;
+
+	/**
+	 * Attribute that the hot reloader (ue_hotreload) sets on every Python type deriving from an Unreal type that a reload creates: the type
+	 * it re-creates, or None for a type that the reload adds. The attribute is absent outside a hot reload.
+	 */
+	static const char* ReloadPreviousTypeAttrName = "__reload_previous__";
+
+	/**
+	 * Attribute set on such a re-created Python type when the type it reloads is kept: (previous, reloaded) pairs of the Python
+	 * callables behind its UFunctions and _post_init. The hot reloader updates the previous callables in place once the module ran.
+	 */
+	static const char* ReloadFunctionsAttrName = "__reload_functions__";
+
+	/** Attribute set on such a re-created Python type when the type it reloads cannot be kept; it holds the reason, and the hot reloader rejects the module's reload */
+	static const char* ReloadRejectedAttrName = "__reload_rejected__";
+
+	/** Attribute set on such a re-created Python type when the type it reloads is kept; it holds the kept Python type */
+	static const char* ReloadKeptAttrName = "__reload_kept__";
+
+	/**
+	 * Attribute that the hot reloader sets on a Python type added by a reload once its module's reload ended: True when the reload did not
+	 * apply, so the Unreal type generated for it is discarded, and False when it applied. The attribute is absent while the reload runs.
+	 */
+	static const char* ReloadDiscardAttrName = "__reload_discard__";
+
+	/** Python module that performs hot reloads */
+	static const char* ReloaderModuleName = "ue_hotreload";
+
+	/** Function of the hot reloader that finds the type a reload re-creates for a Python type without the hot reload attribute, such as ue.uclass()(type(...)) */
+	static const char* ReloadFindPreviousTypeFuncName = "_find_previous_type";
+
+	/**
+	 * Find out whether a hot reload creates a Python type, and remove the hot reload attribute from it (see ReloadPreviousTypeAttrName). A type
+	 * created without a class statement, or by a module that is not reloading (a factory that a reloading module calls), has no attribute; the
+	 * hot reloader is asked about it. bOutCreatedByReload is set when a hot reload creates the type, and OutPreviousPyType to the type it
+	 * re-creates (null for a type that the reload adds). bOutMatchByName is set for a type of a module that is not reloading: it re-creates the
+	 * generated type with its name, if there is one.
+	 * Returns false with a Python error set when the hot reloader rejects the type.
+	 */
+	bool TakeReloadPreviousType(PyTypeObject* InPyType, bool& bOutCreatedByReload, bool& bOutMatchByName, FUPyTypeObjectPtr& OutPreviousPyType);
+
+	/** Tell the hot reloader that a re-created Python type kept InKeptPyType (see ReloadKeptAttrName) */
+	bool SetReloadKeptType(PyTypeObject* InPyType, PyTypeObject* InKeptPyType);
+
+	/** Remove the discard attribute from a Python type (see ReloadDiscardAttrName) and return its value; unset while the reload of the type's module runs */
+	TOptional<bool> TakeReloadDiscard(PyTypeObject* InPyType);
+
+	/** Reject the hot reload of a re-created Python type: record the reason on it (see ReloadRejectedAttrName) and set a Python error */
+	void RejectReload(PyTypeObject* InPyType, const FString& InReason);
+
+	/** Reject the hot reload of a Python type that the reload adds with the name of an existing generated type, which generating it would replace */
+	void RejectReloadNameInUse(PyTypeObject* InPyType, const TCHAR* InTypeKind, const FString& InTypeName);
+
+	/**
+	 * Whether the legacy short name of a Python type (a redirector in the Python type container) refers to another generated type; generating
+	 * the type would point the name at it. InGeneratedPath is the path of the type to generate.
+	 */
+	bool IsLegacyTypeNameInUse(PyTypeObject* InPyType, const FTopLevelAssetPath& InGeneratedPath);
+
+	/** Point the legacy redirectors that refer to a discarded type at nothing, so that a later type can take its short name */
+	void ReleaseLegacyRedirector(UObjectRedirector* InRedirector, const UObject* InDiscardedType);
+
+	/**
+	 * Whether a Python function can run the code of its reloaded version: both are functions of the same module with the same qualified name.
+	 * The hot reloader updates the function in place, or makes it pass its calls on when the reloaded code uses other closure variables.
+	 */
+	bool CanRunReloadedFunction(PyObject* InFunc, PyObject* InReloadedFunc);
+
+	/** Publish (previous, reloaded) pairs of Python callables on a re-created Python type; see ReloadFunctionsAttrName */
+	bool SetReloadFunctions(PyTypeObject* InPyType, const TArray<TPair<PyObject*, PyObject*>>& InFunctionPairs);
+
+	/** Whether two objects carry the same meta-data */
+	bool HaveSameMetaData(const UObject* InObject, const UObject* InOtherObject);
+
+	/** Whether two structs declare the same properties, ignoring the flags computed when linking; OutDifference names the first difference */
+	bool HaveSameProperties(const UStruct* InStruct, const UStruct* InOtherStruct, FString& OutDifference);
+
+	/** Whether two lists of generated property definitions use the same Python names, compared case-sensitively */
+	bool HaveSamePropertyNames(const TArray<TSharedPtr<FPropertyDef>>& InPropertyDefs, const TArray<TSharedPtr<FPropertyDef>>& InOtherPropertyDefs);
+#endif
 
 	/** Add a struct init parameter to the given array of method parameters */
 	void AddStructInitParam(const FProperty* InUnrealProp, const TCHAR* InPythonAttrName, TArray<FGeneratedWrappedMethodParameter>& OutInitParams);

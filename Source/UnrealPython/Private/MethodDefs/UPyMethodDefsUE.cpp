@@ -625,8 +625,12 @@ PyObject* CallFlushGeneratedTypeReinstancing(PyObject* InSelf)
 		return nullptr;
 	}
 
+	// The hot reloader flags the Python types added by reloads that did not apply; their Unreal types are discarded
+	FUPyWrapperTypeReinstancer::Get().FlushReloadAddedTypes();
+
 	Py_BEGIN_ALLOW_THREADS
 	FUPyWrapperTypeReinstancer::Get().ProcessPending();
+	FUPyWrapperTypeReinstancer::Get().FlushDiscardedTypes();
 	Py_END_ALLOW_THREADS
 
 	Py_RETURN_NONE;
@@ -665,6 +669,16 @@ PyObject* CallReloadModule(PyObject* InSelf, PyObject* InArgs)
 		return nullptr;
 	}
 
+#if WITH_EDITOR
+	// The hot reloader keeps the identity of the module's definitions; when it cannot, it keeps the previous version and raises
+	FUPyObjectPtr PyHotReload = FUPyObjectPtr::StealReference(PyImport_ImportModule(UPyGenUtil::ReloaderModuleName));
+	if (!PyHotReload)
+	{
+		return nullptr;
+	}
+
+	return PyObject_CallMethod(PyHotReload, "reload_module", "O", PyModule.GetPtr());
+#else
 	FUPyObjectPtr PyImportLib = FUPyObjectPtr::StealReference(PyImport_ImportModule("importlib"));
 	if (!PyImportLib)
 	{
@@ -688,6 +702,7 @@ PyObject* CallReloadModule(PyObject* InSelf, PyObject* InArgs)
 	Py_END_ALLOW_THREADS
 
 	return PyReloadedModule.Release();
+#endif
 }
 
 PyObject* CallCollectGarbage(PyObject* InSelf)
@@ -781,7 +796,8 @@ PyObject* CallGetStructFromType(PyObject* InSelf, PyObject* InArgs)
 		return nullptr;
 	}
 
-	PyObject* PyStruct = UPyConversion::Pythonize(Struct);
+	// Pythonize() has no conversion for pointers to const objects
+	PyObject* PyStruct = UPyConversion::PythonizeObject(const_cast<UScriptStruct*>(Struct));
 	if (!PyStruct && !PyErr_Occurred())
 	{
 		UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GetStructFromType"), *FString::Printf(TEXT("Failed to pythonize reflected struct '%s'"), *Struct->GetName()));
@@ -1193,7 +1209,7 @@ PyMethodDef UEPyMethodDefs[] = {
 	{ "uproperty", UPyCFunctionCast(&CallGenerateProperty), METH_VARARGS | METH_KEYWORDS, UPyDoc_STR("uproperty(Type: type, Meta: Optional[dict[str, Any]]=None, Getter: Optional[str]=None, Setter: Optional[str]=None, Replicated: Optional[bool]=None, RepNotify: Optional[Union[bool, str]]=None, ReplicationCondition: Optional[str]=None, RepNotifyCondition: Optional[str]=None, PushBased: Optional[bool]=None) -> PropertyDef -- generate an Unreal FProperty field form Python") },
 	{ "ufunction", UPyCFunctionCast(&CallGenerateFunction), METH_VARARGS | METH_KEYWORDS, UPyDoc_STR("ufunction(Meta: Optional[dict[str, Any]]=None, Ret: Optional[type]=None, Params: Optional[list[type]]=None, Override: Optional[bool]=None, Static: Optional[bool]=None, Pure: Optional[bool]=None, Getter: Optional[bool]=None, Setter: Optional[bool]=None, Server: Optional[bool]=None, Client: Optional[bool]=None, NetMulticast: Optional[bool]=None, Reliable: Optional[bool]=None, Unreliable: Optional[bool]=None) -> FunctionDef -- generate an Unreal FProperty field form Python") },
 	{ "FlushGeneratedTypeReinstancing", UPyCFunctionCast(&CallFlushGeneratedTypeReinstancing), METH_NOARGS, UPyDoc_STR("FlushGeneratedTypeReinstancing() -> None -- flush any pending reinstancing requests for Python generated types") },
-	{ "ReloadModule", UPyCFunctionCast(&CallReloadModule), METH_VARARGS, UPyDoc_STR("ReloadModule(module_or_name: Union[module, str]) -> module -- reload a Python module and flush pending generated type reinstancing") },
+	{ "ReloadModule", UPyCFunctionCast(&CallReloadModule), METH_VARARGS, UPyDoc_STR("ReloadModule(module_or_name: Union[module, str]) -> module -- reload a Python module; in the editor this is a hot reload (ue_hotreload.reload_module) that keeps the identity of its definitions or raises and keeps the previous version") },
 	{ "CollectGarbage", UPyCFunctionCast(&CallCollectGarbage), METH_NOARGS, UPyDoc_STR("CollectGarbage() -> None -- run Unreal garbage collection") },
 	{ "GetClassFlags", UPyCFunctionCast(&CallGetClassFlags), METH_VARARGS, UPyDoc_STR("GetClassFlags(Class_: Union[Class, type]) -> int -- get the class flags for a reflected Unreal class") },
 	{ "GetTypeFromClass", UPyCFunctionCast(&CallGetTypeFromClass), METH_VARARGS, UPyDoc_STR("GetTypeFromClass(Class_: Class) -> type -- get the best matching Python type for the given Unreal class") },

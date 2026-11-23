@@ -45,6 +45,17 @@ public:
 	/** Unregister this type from FPyWrapperTypeRegistry */
 	void UnregisterGeneratedType();
 
+#if WITH_EDITOR
+	/** Discard this struct, which a hot reload added before the reload of its module was rejected or failed: free its name and unregister its Python type */
+	void DiscardForReload();
+#endif
+
+	/** Python type this struct was generated from */
+	PyTypeObject* GetPythonType() const
+	{
+		return PyType.GetPtr();
+	}
+
 	/** Generate an Unreal struct from the given Python type */
 	static UUPyGeneratedStruct* GenerateStruct(PyTypeObject* InPyType, const FUPyUStructDefinitionOptions* InOptions = nullptr);
 

@@ -18,8 +18,12 @@
 #include "UObject/NameTypes.h"
 #include "UObject/TextProperty.h"
 #include "UObject/CoreRedirects.h"
+#include "UObject/ObjectRedirector.h"
 #include "UObject/PropertyPortFlags.h"
 #include "UObject/UnrealType.h"
+#if WITH_EDITOR
+#include "UObject/MetaData.h"
+#endif
 #include "Async/EventCount.h"
 #include "Containers/ConsumeAllMpmcQueue.h"
 #include "Engine/BlueprintCore.h"
@@ -231,12 +235,28 @@ FUTF8Buffer TCHARToUTF8Buffer(const TCHAR* InStr)
 
 PyObject* GetPostInitFunc(PyTypeObject* InPyType)
 {
+	// _post_init is inherited like any method: a type that does not define it runs the one of the nearest base type that defines it in Python.
+	// The base types exposed from C define it as a method that does nothing; reaching one of those means that there is nothing to run.
 	FUPyObjectPtr PostInitFunc;
-	if (PyObject* PostInitFuncObj = InPyType->tp_dict ? PyDict_GetItemString(InPyType->tp_dict, PostInitFuncName) : nullptr)
+	PyObject* PyMro = InPyType->tp_mro;
+	const Py_ssize_t NumMroTypes = PyMro && PyTuple_Check(PyMro) ? PyTuple_GET_SIZE(PyMro) : 0;
+	for (Py_ssize_t MroIndex = 0; MroIndex < NumMroTypes; ++MroIndex)
 	{
-		PostInitFunc = FUPyObjectPtr::NewReference(PostInitFuncObj);
+		PyObject* PyMroType = PyTuple_GET_ITEM(PyMro, MroIndex);
+		PyObject* PostInitFuncObj = PyType_Check(PyMroType) && ((PyTypeObject*)PyMroType)->tp_dict ? PyDict_GetItemString(((PyTypeObject*)PyMroType)->tp_dict, PostInitFuncName) : nullptr;
+		if (!PostInitFuncObj)
+		{
+			continue;
+		}
+
+		if ((PyTypeObject*)PyMroType == InPyType || PyFunction_Check(PostInitFuncObj))
+		{
+			PostInitFunc = FUPyObjectPtr::NewReference(PostInitFuncObj);
+		}
+		break;
 	}
-	else
+
+	if (!PostInitFunc)
 	{
 		return nullptr;
 	}
@@ -265,6 +285,242 @@ PyObject* GetPostInitFunc(PyTypeObject* InPyType)
 
 	return PostInitFunc.Release();
 }
+
+#if WITH_EDITOR
+bool TakeReloadPreviousType(PyTypeObject* InPyType, bool& bOutCreatedByReload, bool& bOutMatchByName, FUPyTypeObjectPtr& OutPreviousPyType)
+{
+	bOutCreatedByReload = false;
+	bOutMatchByName = false;
+	OutPreviousPyType.Reset();
+
+	FUPyObjectPtr PreviousType;
+	if (PyObject* Marker = InPyType->tp_dict ? PyDict_GetItemString(InPyType->tp_dict, ReloadPreviousTypeAttrName) : nullptr)
+	{
+		PreviousType = FUPyObjectPtr::NewReference(Marker);
+		if (PyDict_DelItemString(InPyType->tp_dict, ReloadPreviousTypeAttrName) != 0)
+		{
+			PyErr_Clear();
+		}
+		PyType_Modified(InPyType);
+	}
+	else
+	{
+		// A type created without a class statement, or by a module that is not reloading; only the hot reloader knows whether a reload creates it
+		const FUPyObjectPtr ReloaderName = FUPyObjectPtr::StealReference(PyUnicode_FromString(ReloaderModuleName));
+		const FUPyObjectPtr Reloader = ReloaderName ? FUPyObjectPtr::StealReference(PyImport_GetModule(ReloaderName)) : FUPyObjectPtr();
+		if (!Reloader)
+		{
+			return !PyErr_Occurred();
+		}
+
+		PreviousType = FUPyObjectPtr::StealReference(PyObject_CallMethod(Reloader, ReloadFindPreviousTypeFuncName, "O", InPyType));
+		if (!PreviousType)
+		{
+			return false;
+		}
+		if (PreviousType.GetPtr() == Py_False)
+		{
+			return true;
+		}
+
+		// Ellipsis: the type belongs to a module that is not reloading, which the hot reloader cannot match; the generated type with its name is its previous version
+		bOutMatchByName = PreviousType.GetPtr() == Py_Ellipsis;
+	}
+
+	bOutCreatedByReload = true;
+	if (PyType_Check(PreviousType))
+	{
+		OutPreviousPyType = FUPyTypeObjectPtr::NewReference((PyTypeObject*)PreviousType.GetPtr());
+	}
+	return true;
+}
+
+bool SetReloadKeptType(PyTypeObject* InPyType, PyTypeObject* InKeptPyType)
+{
+	if (PyDict_SetItemString(InPyType->tp_dict, ReloadKeptAttrName, (PyObject*)InKeptPyType) != 0)
+	{
+		return false;
+	}
+	PyType_Modified(InPyType);
+	return true;
+}
+
+TOptional<bool> TakeReloadDiscard(PyTypeObject* InPyType)
+{
+	PyObject* Discard = InPyType->tp_dict ? PyDict_GetItemString(InPyType->tp_dict, ReloadDiscardAttrName) : nullptr;
+	if (!Discard)
+	{
+		return {};
+	}
+
+	const bool bDiscard = PyObject_IsTrue(Discard) == 1;
+	if (PyDict_DelItemString(InPyType->tp_dict, ReloadDiscardAttrName) != 0)
+	{
+		PyErr_Clear();
+	}
+	PyType_Modified(InPyType);
+	return bDiscard;
+}
+
+bool IsLegacyTypeNameInUse(PyTypeObject* InPyType, const FTopLevelAssetPath& InGeneratedPath)
+{
+	UObject* RedirectorOuter = UPyUtil::GetPythonTypeContainer();
+	const FString ShortName = UPyUtil::GetCleanTypename(InPyType);
+	if (FTopLevelAssetPath(RedirectorOuter->GetFName(), *ShortName) == InGeneratedPath)
+	{
+		// The type itself takes the short name; a type with that name is found in its outer
+		return false;
+	}
+
+	const UObjectRedirector* Redirector = FindObject<UObjectRedirector>(RedirectorOuter, *ShortName);
+	const UObject* Destination = Redirector ? Redirector->DestinationObject : nullptr;
+	return IsValid(Destination) && !Destination->HasAnyFlags(RF_NewerVersionExists);
+}
+
+void ReleaseLegacyRedirector(UObjectRedirector* InRedirector, const UObject* InDiscardedType)
+{
+	if (InRedirector && InDiscardedType && InRedirector->DestinationObject == InDiscardedType)
+	{
+		InRedirector->DestinationObject = nullptr;
+	}
+}
+
+void RejectReload(PyTypeObject* InPyType, const FString& InReason)
+{
+	FUPyObjectPtr PyReason = FUPyObjectPtr::StealReference(PyUnicode_FromString(TCHAR_TO_UTF8(*InReason)));
+	if (PyReason && PyDict_SetItemString(InPyType->tp_dict, ReloadRejectedAttrName, PyReason) == 0)
+	{
+		PyType_Modified(InPyType);
+	}
+
+	UPyUtil::SetPythonError(PyExc_RuntimeError, InPyType, *FString::Printf(TEXT("Cannot hot reload this type: %s. Restart to apply the change."), *InReason));
+}
+
+void RejectReloadNameInUse(PyTypeObject* InPyType, const TCHAR* InTypeKind, const FString& InTypeName)
+{
+	RejectReload(InPyType, FString::Printf(
+		TEXT("the reload adds the Unreal %s '%s', but a generated %s with that name already exists (declared by another module, in another scope, ")
+		TEXT("or by a factory whose result is not held by a module global)"),
+		InTypeKind, *InTypeName, InTypeKind));
+}
+
+bool CanRunReloadedFunction(PyObject* InFunc, PyObject* InReloadedFunc)
+{
+	if (!InFunc || !InReloadedFunc || !PyFunction_Check(InFunc) || !PyFunction_Check(InReloadedFunc)
+		|| PyFunction_GetGlobals(InFunc) != PyFunction_GetGlobals(InReloadedFunc))
+	{
+		return false;
+	}
+
+	// The same definition has the same qualified name; an inherited function that a type now overrides, for example, has another
+	const int bSameName = PyObject_RichCompareBool(((PyFunctionObject*)InFunc)->func_qualname, ((PyFunctionObject*)InReloadedFunc)->func_qualname, Py_EQ);
+	if (bSameName < 0)
+	{
+		PyErr_Clear();
+	}
+	return bSameName == 1;
+}
+
+bool SetReloadFunctions(PyTypeObject* InPyType, const TArray<TPair<PyObject*, PyObject*>>& InFunctionPairs)
+{
+	FUPyObjectPtr Pairs = FUPyObjectPtr::StealReference(PyTuple_New(InFunctionPairs.Num()));
+	if (!Pairs)
+	{
+		return false;
+	}
+
+	for (int32 PairIndex = 0; PairIndex < InFunctionPairs.Num(); ++PairIndex)
+	{
+		PyObject* Pair = PyTuple_Pack(2, InFunctionPairs[PairIndex].Key, InFunctionPairs[PairIndex].Value);
+		if (!Pair)
+		{
+			return false;
+		}
+		PyTuple_SET_ITEM(Pairs.GetPtr(), PairIndex, Pair); // SET_ITEM steals the reference
+	}
+
+	if (PyDict_SetItemString(InPyType->tp_dict, ReloadFunctionsAttrName, Pairs) != 0)
+	{
+		return false;
+	}
+	PyType_Modified(InPyType);
+	return true;
+}
+
+static bool HaveSameMetaDataMaps(const TMap<FName, FString>* InMetaData, const TMap<FName, FString>* InOtherMetaData)
+{
+	const int32 NumEntries = InMetaData ? InMetaData->Num() : 0;
+	const int32 NumOtherEntries = InOtherMetaData ? InOtherMetaData->Num() : 0;
+	if (NumEntries != NumOtherEntries)
+	{
+		return false;
+	}
+	if (NumEntries == 0)
+	{
+		return true;
+	}
+
+	for (const TPair<FName, FString>& Entry : *InMetaData)
+	{
+		const FString* OtherValue = InOtherMetaData->Find(Entry.Key);
+		if (!OtherValue || !OtherValue->Equals(Entry.Value, ESearchCase::CaseSensitive))
+		{
+			return false;
+		}
+	}
+	return true;
+}
+
+bool HaveSameMetaData(const UObject* InObject, const UObject* InOtherObject)
+{
+	return HaveSameMetaDataMaps(FMetaData::GetMapForObject(InObject), FMetaData::GetMapForObject(InOtherObject));
+}
+
+bool HaveSameProperties(const UStruct* InStruct, const UStruct* InOtherStruct, FString& OutDifference)
+{
+	TFieldIterator<FProperty> PropIt(InStruct, EFieldIteratorFlags::ExcludeSuper);
+	TFieldIterator<FProperty> OtherPropIt(InOtherStruct, EFieldIteratorFlags::ExcludeSuper);
+	for (; PropIt && OtherPropIt; ++PropIt, ++OtherPropIt)
+	{
+		const FProperty* Prop = *PropIt;
+		const FProperty* OtherProp = *OtherPropIt;
+		if (Prop->GetFName() != OtherProp->GetFName()
+			|| !Prop->SameType(OtherProp)
+			|| (Prop->PropertyFlags & ~CPF_ComputedFlags) != (OtherProp->PropertyFlags & ~CPF_ComputedFlags)
+			|| Prop->RepNotifyFunc != OtherProp->RepNotifyFunc
+			|| !HaveSameMetaDataMaps(Prop->GetMetaDataMap(), OtherProp->GetMetaDataMap()))
+		{
+			OutDifference = FString::Printf(TEXT("property '%s' changed"), *Prop->GetName());
+			return false;
+		}
+	}
+
+	if (PropIt || OtherPropIt)
+	{
+		OutDifference = TEXT("properties were added or removed");
+		return false;
+	}
+	return true;
+}
+
+bool HaveSamePropertyNames(const TArray<TSharedPtr<FPropertyDef>>& InPropertyDefs, const TArray<TSharedPtr<FPropertyDef>>& InOtherPropertyDefs)
+{
+	// FName comparisons ignore case, so compare the names Python uses
+	if (InPropertyDefs.Num() != InOtherPropertyDefs.Num())
+	{
+		return false;
+	}
+
+	for (int32 PropertyIndex = 0; PropertyIndex < InPropertyDefs.Num(); ++PropertyIndex)
+	{
+		if (InPropertyDefs[PropertyIndex]->GeneratedWrappedGetSet.GetSetName != InOtherPropertyDefs[PropertyIndex]->GeneratedWrappedGetSet.GetSetName)
+		{
+			return false;
+		}
+	}
+	return true;
+}
+#endif
 
 void AddStructInitParam(const FProperty* InUnrealProp, const TCHAR* InPythonAttrName, TArray<FGeneratedWrappedMethodParameter>& OutInitParams)
 {
