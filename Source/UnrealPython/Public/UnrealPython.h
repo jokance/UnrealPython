@@ -23,6 +23,7 @@ public:
 
 #if WITH_EDITOR
 private:
+	void UnregisterCommandExecutor();
 	class IConsoleCommandExecutor* CmdExec = nullptr;
 #endif
 };

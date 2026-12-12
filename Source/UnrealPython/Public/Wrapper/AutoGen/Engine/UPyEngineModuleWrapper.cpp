@@ -26,7 +26,6 @@
 #include "Wrapper/AutoGen/Engine/Class/UPyWrapperKismetMathLibrary.h"
 #include "Wrapper/AutoGen/Engine/Class/UPyWrapperInputSettings.h"
 #include "Wrapper/AutoGen/Engine/Class/UPyWrapperFXSystemComponent.h"
-#include "Wrapper/AutoGen/Engine/Class/UPyWrapperParticleSystemComponent.h"
 #include "Wrapper/AutoGen/Engine/Class/UPyWrapperEngineTypes.h"
 #include "Wrapper/AutoGen/Engine/Class/UPyWrapperStaticMesh.h"
 #include "Wrapper/AutoGen/Engine/Class/UPyWrapperSkeletalMesh.h"
@@ -67,7 +66,6 @@ void InitializeEngineModuleWrapperTypes(UPyGenUtil::FNativePythonModule& ModuleI
 	InitializeUPyWrapperKismetMathLibrary(ModuleInfo);
 	InitializeUPyWrapperInputSettings(ModuleInfo);
 	InitializeUPyWrapperFXSystemComponent(ModuleInfo);
-	InitializeUPyWrapperParticleSystemComponent(ModuleInfo);
 	InitializeUPyWrapperEngineTypes(ModuleInfo);
 	InitializeUPyWrapperStaticMesh(ModuleInfo);
 	InitializeUPyWrapperSkeletalMesh(ModuleInfo);

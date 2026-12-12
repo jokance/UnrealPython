@@ -2661,6 +2661,31 @@ struct FGetSets_CharacterMovementComponent
 		return -1;
 	}
 
+	static PyObject* GetbBasedMovementIgnoreAttachedActors(FUPyWrapperCharacterMovementComponent* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperCharacterMovementComponent::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return UPyConversion::Pythonize(InSelf->ValuePtr()->bBasedMovementIgnoreAttachedActors);
+	}
+
+	static int SetbBasedMovementIgnoreAttachedActors(FUPyWrapperCharacterMovementComponent* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperCharacterMovementComponent::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		bool bTemp = false;
+		if (UPyConversion::Nativize(InValue, bTemp))
+		{
+			InSelf->ValuePtr()->bBasedMovementIgnoreAttachedActors = bTemp;
+			return 0;
+		}
+		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("CharacterMovementComponent::bBasedMovementIgnoreAttachedActors"), TEXT("value is not bool"));
+		return -1;
+	}
+
 	static PyObject* GetbBasedMovementIgnorePhysicsBase(FUPyWrapperCharacterMovementComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperCharacterMovementComponent::ValidateInternalState(InSelf))
@@ -4156,6 +4181,7 @@ static PyGetSetDef FUPyWrapperCharacterMovementComponentGetSets[] = {
 	{ UPyCStrCast("bAlwaysCheckFloor"), (getter)&FGetSets_CharacterMovementComponent::GetbAlwaysCheckFloor, (setter)&FGetSets_CharacterMovementComponent::SetbAlwaysCheckFloor, nullptr, nullptr },
 	{ UPyCStrCast("bApplyGravityWhileJumping"), (getter)&FGetSets_CharacterMovementComponent::GetbApplyGravityWhileJumping, (setter)&FGetSets_CharacterMovementComponent::SetbApplyGravityWhileJumping, nullptr, nullptr },
 	{ UPyCStrCast("bBaseOnAttachmentRoot"), (getter)&FGetSets_CharacterMovementComponent::GetbBaseOnAttachmentRoot, (setter)&FGetSets_CharacterMovementComponent::SetbBaseOnAttachmentRoot, nullptr, nullptr },
+	{ UPyCStrCast("bBasedMovementIgnoreAttachedActors"), (getter)&FGetSets_CharacterMovementComponent::GetbBasedMovementIgnoreAttachedActors, (setter)&FGetSets_CharacterMovementComponent::SetbBasedMovementIgnoreAttachedActors, nullptr, nullptr },
 	{ UPyCStrCast("bBasedMovementIgnorePhysicsBase"), (getter)&FGetSets_CharacterMovementComponent::GetbBasedMovementIgnorePhysicsBase, (setter)&FGetSets_CharacterMovementComponent::SetbBasedMovementIgnorePhysicsBase, nullptr, nullptr },
 	{ UPyCStrCast("bCanWalkOffLedges"), (getter)&FGetSets_CharacterMovementComponent::GetbCanWalkOffLedges, (setter)&FGetSets_CharacterMovementComponent::SetbCanWalkOffLedges, nullptr, nullptr },
 	{ UPyCStrCast("bCanWalkOffLedgesWhenCrouching"), (getter)&FGetSets_CharacterMovementComponent::GetbCanWalkOffLedgesWhenCrouching, (setter)&FGetSets_CharacterMovementComponent::SetbCanWalkOffLedgesWhenCrouching, nullptr, nullptr },

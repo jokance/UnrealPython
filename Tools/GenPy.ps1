@@ -93,8 +93,6 @@ if (!(Test-Path $BuildScript)) {
     throw "Build.bat was not found at '$BuildScript'. EngineDir must point to the Unreal Engine/Engine directory."
 }
 
-$env:GENERATE_UNREAL_PYTHON = "1"
-
 Write-Host "Project: $($ProjectFile.FullName)"
 Write-Host "Target: $Target"
 Write-Host "Platform: $Platform"
@@ -102,13 +100,18 @@ Write-Host "Configuration: $Configuration"
 Write-Host "EngineDir: $EngineDir"
 Write-Host "GENERATE_UNREAL_PYTHON=1"
 
+# UBT's normal build scans .cpp files before UHT can move wrappers between modules.
+$UhtTarget = '-Target={0} {1} {2} -Project=\"{3}\"' -f $Target, $Platform, $Configuration, $ProjectFile.FullName
+$PreviousGenerateUnrealPython = $env:GENERATE_UNREAL_PYTHON
 Push-Location $ProjectRoot
 try {
-    & $BuildScript $Target $Platform $Configuration $ProjectFile.FullName -NoHotReloadFromIDE -ForceHeaderGeneration -SkipBuild
+    $env:GENERATE_UNREAL_PYTHON = "1"
+    & $BuildScript -Mode=UnrealHeaderTool $UhtTarget -WarningsAsErrors
     if ($LASTEXITCODE -ne 0) {
         exit $LASTEXITCODE
     }
 }
 finally {
+    $env:GENERATE_UNREAL_PYTHON = $PreviousGenerateUnrealPython
     Pop-Location
 }

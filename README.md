@@ -6,7 +6,7 @@ UnrealPython is a plugin for embedding CPython into Unreal Engine at runtime. It
 
 **Python version**: 3.14.5 (the bundled runtime directory is `ThirdParty/python314`)
 
-**Supported Unreal Engine versions**: 5.7, 5.8
+**Supported Unreal Engine versions**: 5.7, 5.8, 5.9
 
 **Runtime supported platforms**: Win64, Android, Mac, iOS
 
@@ -63,7 +63,9 @@ To speed up game development, try these companion plugins:
    ENGINE_DIR="/Path/To/UnrealEngine/Engine" Plugins/UnrealPython/Tools/GenPy.sh
    ```
 
-   Both scripts set `GENERATE_UNREAL_PYTHON=1`, then run the Editor target with `-ForceHeaderGeneration -SkipBuild`. If you run UBT directly, this environment variable must also be set; otherwise the UHT exporter skips generation.
+   After switching UE versions, run GenPy with the target engine before building the project. For example, `ParticleSystemComponent` belongs to `Engine` in UE 5.7 and 5.8 and to the Cascade plugin's `CascadeRuntime` module in UE 5.9. GenPy uses the target engine's reflection data to update the wrappers and `.pyi` files.
+
+   Both scripts set `GENERATE_UNREAL_PYTHON=1` and run UBT in `-Mode=UnrealHeaderTool` for the Editor target. Set the same environment variable if you invoke UBT directly.
 
 4. Build and launch the project.
 5. Enable the plugin in the editor. `UnrealPython.uplugin` currently has `EnabledByDefault=true`, so it is usually enabled automatically.
@@ -363,6 +365,8 @@ Your project script directory should provide `ue_site.py`. Even if it has no log
 - `on_init()`: called when the plugin initializes in `StartupModule`.
 - `on_shutdown()`: called when the plugin shuts down in `ShutdownModule`.
 - `on_tick()`: called every frame after plugin initialization. This callback is registered in Editor, PIE, Standalone, packaged game, dedicated server, and listen server runtime contexts.
+
+The editor may still be registering component types when `on_init()` runs. To create a `ParticleSystemComponent` at startup, wait for the first `on_tick()`, as shown in the [GenPy regression test](Tools/Tests/genpy_engine_test/ue_site.py).
 
 **Example**:
 

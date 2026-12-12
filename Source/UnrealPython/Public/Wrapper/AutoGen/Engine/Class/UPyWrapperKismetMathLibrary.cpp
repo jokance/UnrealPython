@@ -8523,6 +8523,19 @@ struct FMethods_KismetMathLibrary
 		return UPyConversion::Pythonize(Result);
 	}
 
+	static PyObject* CallLinearColor_GetContrastingColor(FUPyWrapperKismetMathLibrary* InSelf, PyObject* InArg)
+	{
+		FLinearColor Arg0;
+		if (!UPyConversion::NativizeStructInstance(InArg, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetMathLibrary::LinearColor_GetContrastingColor"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		const auto Result = UKismetMathLibrary::LinearColor_GetContrastingColor(Arg0);
+		return UPyConversion::PythonizeStructInstance(Result);
+	}
+
 	static PyObject* CallLinearColor_GetLuminance(FUPyWrapperKismetMathLibrary* InSelf, PyObject* InArg)
 	{
 		FLinearColor Arg0;
@@ -20793,6 +20806,7 @@ static PyMethodDef FUPyWrapperKismetMathLibraryPyMethodDefs[] = {
 	{ "LinearColor_Blue", UPyCFunctionCast(&FMethods_KismetMathLibrary::CallLinearColor_Blue), METH_NOARGS | METH_STATIC, nullptr },
 	{ "LinearColor_Desaturated", UPyCFunctionCast(&FMethods_KismetMathLibrary::CallLinearColor_Desaturated), METH_VARARGS | METH_STATIC, nullptr },
 	{ "LinearColor_Distance", UPyCFunctionCast(&FMethods_KismetMathLibrary::CallLinearColor_Distance), METH_VARARGS | METH_STATIC, nullptr },
+	{ "LinearColor_GetContrastingColor", UPyCFunctionCast(&FMethods_KismetMathLibrary::CallLinearColor_GetContrastingColor), METH_O | METH_STATIC, nullptr },
 	{ "LinearColor_GetLuminance", UPyCFunctionCast(&FMethods_KismetMathLibrary::CallLinearColor_GetLuminance), METH_O | METH_STATIC, nullptr },
 	{ "LinearColor_GetMax", UPyCFunctionCast(&FMethods_KismetMathLibrary::CallLinearColor_GetMax), METH_O | METH_STATIC, nullptr },
 	{ "LinearColor_GetMin", UPyCFunctionCast(&FMethods_KismetMathLibrary::CallLinearColor_GetMin), METH_O | METH_STATIC, nullptr },

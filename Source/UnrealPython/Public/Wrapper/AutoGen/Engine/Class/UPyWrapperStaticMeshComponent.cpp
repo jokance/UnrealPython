@@ -430,6 +430,29 @@ struct FGetSets_StaticMeshComponent
 		return -1;
 	}
 
+	static PyObject* GetNavAreaClass(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return UPyConversion::Pythonize(InSelf->ValuePtr()->NavAreaClass);
+	}
+
+	static int SetNavAreaClass(FUPyWrapperStaticMeshComponent* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		if (UPyConversion::Nativize(InValue, InSelf->ValuePtr()->NavAreaClass))
+		{
+			return 0;
+		}
+		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("StaticMeshComponent::NavAreaClass"), TEXT("value is not a compatible class"));
+		return -1;
+	}
+
 	static PyObject* GetOverriddenLightMapRes(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -1271,6 +1294,31 @@ struct FGetSets_StaticMeshComponent
 		return -1;
 	}
 
+	static PyObject* GetbOverrideNavAreaClass(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return UPyConversion::Pythonize(InSelf->ValuePtr()->bOverrideNavAreaClass);
+	}
+
+	static int SetbOverrideNavAreaClass(FUPyWrapperStaticMeshComponent* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		bool bTemp = false;
+		if (UPyConversion::Nativize(InValue, bTemp))
+		{
+			InSelf->ValuePtr()->bOverrideNavAreaClass = bTemp;
+			return 0;
+		}
+		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("StaticMeshComponent::bOverrideNavAreaClass"), TEXT("value is not bool"));
+		return -1;
+	}
+
 	static PyObject* GetbOverrideNavigationExport(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -1524,6 +1572,7 @@ static PyGetSetDef FUPyWrapperStaticMeshComponentGetSets[] = {
 	{ UPyCStrCast("MeshPaintTextureOverride"), (getter)&FGetSets_StaticMeshComponent::GetMeshPaintTextureOverride, (setter)&FGetSets_StaticMeshComponent::SetMeshPaintTextureOverride, nullptr, nullptr },
 	{ UPyCStrCast("MinLOD"), (getter)&FGetSets_StaticMeshComponent::GetMinLOD, (setter)&FGetSets_StaticMeshComponent::SetMinLOD, nullptr, nullptr },
 	{ UPyCStrCast("NanitePixelProgrammableDistance"), (getter)&FGetSets_StaticMeshComponent::GetNanitePixelProgrammableDistance, (setter)&FGetSets_StaticMeshComponent::SetNanitePixelProgrammableDistance, nullptr, nullptr },
+	{ UPyCStrCast("NavAreaClass"), (getter)&FGetSets_StaticMeshComponent::GetNavAreaClass, (setter)&FGetSets_StaticMeshComponent::SetNavAreaClass, nullptr, nullptr },
 	{ UPyCStrCast("OverriddenLightMapRes"), (getter)&FGetSets_StaticMeshComponent::GetOverriddenLightMapRes, (setter)&FGetSets_StaticMeshComponent::SetOverriddenLightMapRes, nullptr, nullptr },
 	{ UPyCStrCast("OverriddenMeshPaintTextureCoordinateIndex"), (getter)&FGetSets_StaticMeshComponent::GetOverriddenMeshPaintTextureCoordinateIndex, (setter)&FGetSets_StaticMeshComponent::SetOverriddenMeshPaintTextureCoordinateIndex, nullptr, nullptr },
 	{ UPyCStrCast("OverriddenMeshPaintTextureResolution"), (getter)&FGetSets_StaticMeshComponent::GetOverriddenMeshPaintTextureResolution, (setter)&FGetSets_StaticMeshComponent::SetOverriddenMeshPaintTextureResolution, nullptr, nullptr },
@@ -1575,6 +1624,7 @@ static PyGetSetDef FUPyWrapperStaticMeshComponentGetSets[] = {
 	{ UPyCStrCast("bOverrideMeshPaintTextureCoordinateIndex"), (getter)&FGetSets_StaticMeshComponent::GetbOverrideMeshPaintTextureCoordinateIndex, (setter)&FGetSets_StaticMeshComponent::SetbOverrideMeshPaintTextureCoordinateIndex, nullptr, nullptr },
 	{ UPyCStrCast("bOverrideMeshPaintTextureResolution"), (getter)&FGetSets_StaticMeshComponent::GetbOverrideMeshPaintTextureResolution, (setter)&FGetSets_StaticMeshComponent::SetbOverrideMeshPaintTextureResolution, nullptr, nullptr },
 	{ UPyCStrCast("bOverrideMinLOD"), (getter)&FGetSets_StaticMeshComponent::GetbOverrideMinLOD, (setter)&FGetSets_StaticMeshComponent::SetbOverrideMinLOD, nullptr, nullptr },
+	{ UPyCStrCast("bOverrideNavAreaClass"), (getter)&FGetSets_StaticMeshComponent::GetbOverrideNavAreaClass, (setter)&FGetSets_StaticMeshComponent::SetbOverrideNavAreaClass, nullptr, nullptr },
 	{ UPyCStrCast("bOverrideNavigationExport"), (getter)&FGetSets_StaticMeshComponent::GetbOverrideNavigationExport, (setter)&FGetSets_StaticMeshComponent::SetbOverrideNavigationExport, nullptr, nullptr },
 	{ UPyCStrCast("bOverrideWireframeColor"), (getter)&FGetSets_StaticMeshComponent::GetbOverrideWireframeColor, (setter)&FGetSets_StaticMeshComponent::SetbOverrideWireframeColor, nullptr, nullptr },
 #if WITH_EDITOR

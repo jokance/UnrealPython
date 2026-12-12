@@ -9,6 +9,7 @@
 #include "UObject/NoExportTypes.h"
 #include "UObject/Object.h"
 #include "Styling/SlateBrush.h"
+#include "Input/Events.h"
 
 
 PyTypeObject UPyWrapperSlateBlueprintLibraryType = {
@@ -139,6 +140,19 @@ struct FMethods_SlateBlueprintLibrary
 
 		const auto Result = USlateBlueprintLibrary::GetAbsoluteSize(Arg0);
 		return UPyConversion::PythonizeStructInstance(Result);
+	}
+
+	static PyObject* CallGetFocusEventCause(FUPyWrapperSlateBlueprintLibrary* InSelf, PyObject* InArg)
+	{
+		FFocusEvent Arg0;
+		if (!UPyConversion::NativizeStructInstance(InArg, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SlateBlueprintLibrary::GetFocusEventCause"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		const auto Result = USlateBlueprintLibrary::GetFocusEventCause(Arg0);
+		return UPyConversion::PythonizeEnumEntry((int64)Result, StaticEnum<EFocusCause>());
 	}
 
 	static PyObject* CallGetLocalSize(FUPyWrapperSlateBlueprintLibrary* InSelf, PyObject* InArg)
@@ -542,6 +556,7 @@ static PyMethodDef FUPyWrapperSlateBlueprintLibraryPyMethodDefs[] = {
 	{ "AbsoluteToViewport", UPyCFunctionCast(&FMethods_SlateBlueprintLibrary::CallAbsoluteToViewport), METH_VARARGS | METH_STATIC, nullptr },
 	{ "EqualEqual_SlateBrush", UPyCFunctionCast(&FMethods_SlateBlueprintLibrary::CallEqualEqual_SlateBrush), METH_VARARGS | METH_STATIC, nullptr },
 	{ "GetAbsoluteSize", UPyCFunctionCast(&FMethods_SlateBlueprintLibrary::CallGetAbsoluteSize), METH_O | METH_STATIC, nullptr },
+	{ "GetFocusEventCause", UPyCFunctionCast(&FMethods_SlateBlueprintLibrary::CallGetFocusEventCause), METH_O | METH_STATIC, nullptr },
 	{ "GetLocalSize", UPyCFunctionCast(&FMethods_SlateBlueprintLibrary::CallGetLocalSize), METH_O | METH_STATIC, nullptr },
 	{ "GetLocalTopLeft", UPyCFunctionCast(&FMethods_SlateBlueprintLibrary::CallGetLocalTopLeft), METH_O | METH_STATIC, nullptr },
 	{ "IsUnderLocation", UPyCFunctionCast(&FMethods_SlateBlueprintLibrary::CallIsUnderLocation), METH_VARARGS | METH_STATIC, nullptr },

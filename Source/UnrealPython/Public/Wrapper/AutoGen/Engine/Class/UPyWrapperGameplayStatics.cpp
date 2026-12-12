@@ -48,9 +48,6 @@
 #include "Materials/MaterialInterface.h"
 #include "Components/DecalComponent.h"
 #include "Components/SceneComponent.h"
-#include "Particles/ParticleSystem.h"
-#include "Particles/WorldPSCPool.h"
-#include "Particles/ParticleSystemComponent.h"
 #include "GameFramework/ForceFeedbackEffect.h"
 #include "GameFramework/ForceFeedbackAttenuation.h"
 #include "Components/ForceFeedbackComponent.h"
@@ -5437,6 +5434,12 @@ struct FMethods_GameplayStatics
 		Py_RETURN_NONE;
 	}
 
+	static PyObject* CallShouldDisplayTouchInterface(FUPyWrapperGameplayStatics* InSelf, PyObject* Py_UNUSED(InUnused))
+	{
+		const bool bResult = UGameplayStatics::ShouldDisplayTouchInterface();
+		return PyBool_FromLong(bResult ? 1 : 0);
+	}
+
 	static PyObject* CallSpawnDecalAtLocation(FUPyWrapperGameplayStatics* InSelf, PyObject* InArgs)
 	{
 		Py_ssize_t ArgCount = PyTuple_GET_SIZE(InArgs);
@@ -5975,226 +5978,6 @@ struct FMethods_GameplayStatics
 		}
 
 		const auto Result = UGameplayStatics::SpawnDialogueAttached(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, Arg9, Arg10, Arg11, Arg12);
-		return UPyConversion::Pythonize(Result);
-	}
-
-	static PyObject* CallSpawnEmitterAtLocation(FUPyWrapperGameplayStatics* InSelf, PyObject* InArgs)
-	{
-		Py_ssize_t ArgCount = PyTuple_GET_SIZE(InArgs);
-		PyObject* PyArg0 = PyTuple_GetItem(InArgs, 0);
-		if (PyArg0 == nullptr)
-		{
-			return nullptr;
-		}
-		UObject* Arg0 = nullptr;
-		if (!UPyConversion::Nativize(PyArg0, Arg0))
-		{
-			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAtLocation"), TEXT("invalid argument"));
-			return nullptr;
-		}
-
-		PyObject* PyArg1 = PyTuple_GetItem(InArgs, 1);
-		if (PyArg1 == nullptr)
-		{
-			return nullptr;
-		}
-		UParticleSystem* Arg1 = nullptr;
-		if (!UPyConversion::Nativize(PyArg1, Arg1))
-		{
-			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAtLocation"), TEXT("invalid argument"));
-			return nullptr;
-		}
-
-		PyObject* PyArg2 = PyTuple_GetItem(InArgs, 2);
-		if (PyArg2 == nullptr)
-		{
-			return nullptr;
-		}
-		FVector Arg2;
-		if (!UPyConversion::NativizeStructInstance(PyArg2, Arg2))
-		{
-			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAtLocation"), TEXT("invalid argument"));
-			return nullptr;
-		}
-
-		PyObject* PyArg3 = PyTuple_GetItem(InArgs, 3);
-		if (PyArg3 == nullptr)
-		{
-			return nullptr;
-		}
-		FRotator Arg3;
-		if (!UPyConversion::NativizeStructInstance(PyArg3, Arg3))
-		{
-			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAtLocation"), TEXT("invalid argument"));
-			return nullptr;
-		}
-
-		PyObject* PyArg4 = (ArgCount > 4) ? PyTuple_GetItem(InArgs, 4) : nullptr;
-		FVector Arg4 = FVector(1.000000, 1.000000, 1.000000);
-		if (PyArg4 != nullptr)
-		{
-			if (!UPyConversion::NativizeStructInstance(PyArg4, Arg4))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAtLocation"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		PyObject* PyArg5 = (PyArg4 && ArgCount > 5) ? PyTuple_GetItem(InArgs, 5) : nullptr;
-		bool Arg5 = true;
-		if (PyArg5 != nullptr)
-		{
-			if (!UPyConversion::Nativize(PyArg5, Arg5))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAtLocation"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		PyObject* PyArg6 = (PyArg5 && ArgCount > 6) ? PyTuple_GetItem(InArgs, 6) : nullptr;
-		EPSCPoolMethod Arg6 = EPSCPoolMethod::None;
-		if (PyArg6 != nullptr)
-		{
-			if (!UPyConversion::NativizeEnumEntry(PyArg6, StaticEnum<EPSCPoolMethod>(), Arg6))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAtLocation"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		PyObject* PyArg7 = (PyArg6 && ArgCount > 7) ? PyTuple_GetItem(InArgs, 7) : nullptr;
-		bool Arg7 = true;
-		if (PyArg7 != nullptr)
-		{
-			if (!UPyConversion::Nativize(PyArg7, Arg7))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAtLocation"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		const auto Result = UGameplayStatics::SpawnEmitterAtLocation(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7);
-		return UPyConversion::Pythonize(Result);
-	}
-
-	static PyObject* CallSpawnEmitterAttached(FUPyWrapperGameplayStatics* InSelf, PyObject* InArgs)
-	{
-		Py_ssize_t ArgCount = PyTuple_GET_SIZE(InArgs);
-		PyObject* PyArg0 = PyTuple_GetItem(InArgs, 0);
-		if (PyArg0 == nullptr)
-		{
-			return nullptr;
-		}
-		UParticleSystem* Arg0 = nullptr;
-		if (!UPyConversion::Nativize(PyArg0, Arg0))
-		{
-			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-			return nullptr;
-		}
-
-		PyObject* PyArg1 = PyTuple_GetItem(InArgs, 1);
-		if (PyArg1 == nullptr)
-		{
-			return nullptr;
-		}
-		USceneComponent* Arg1 = nullptr;
-		if (!UPyConversion::Nativize(PyArg1, Arg1))
-		{
-			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-			return nullptr;
-		}
-
-		PyObject* PyArg2 = (ArgCount > 2) ? PyTuple_GetItem(InArgs, 2) : nullptr;
-		FName Arg2 = NAME_None;
-		if (PyArg2 != nullptr)
-		{
-			if (!UPyConversion::Nativize(PyArg2, Arg2))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		PyObject* PyArg3 = PyTuple_GetItem(InArgs, 3);
-		if (PyArg3 == nullptr)
-		{
-			return nullptr;
-		}
-		FVector Arg3;
-		if (!UPyConversion::NativizeStructInstance(PyArg3, Arg3))
-		{
-			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-			return nullptr;
-		}
-
-		PyObject* PyArg4 = PyTuple_GetItem(InArgs, 4);
-		if (PyArg4 == nullptr)
-		{
-			return nullptr;
-		}
-		FRotator Arg4;
-		if (!UPyConversion::NativizeStructInstance(PyArg4, Arg4))
-		{
-			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-			return nullptr;
-		}
-
-		PyObject* PyArg5 = (ArgCount > 5) ? PyTuple_GetItem(InArgs, 5) : nullptr;
-		FVector Arg5 = FVector(1.000000, 1.000000, 1.000000);
-		if (PyArg5 != nullptr)
-		{
-			if (!UPyConversion::NativizeStructInstance(PyArg5, Arg5))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		PyObject* PyArg6 = (PyArg5 && ArgCount > 6) ? PyTuple_GetItem(InArgs, 6) : nullptr;
-		EAttachLocation::Type Arg6 = EAttachLocation::Type::KeepRelativeOffset;
-		if (PyArg6 != nullptr)
-		{
-			if (!UPyConversion::NativizeEnumEntry(PyArg6, StaticEnum<EAttachLocation::Type>(), Arg6))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		PyObject* PyArg7 = (PyArg6 && ArgCount > 7) ? PyTuple_GetItem(InArgs, 7) : nullptr;
-		bool Arg7 = true;
-		if (PyArg7 != nullptr)
-		{
-			if (!UPyConversion::Nativize(PyArg7, Arg7))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		PyObject* PyArg8 = (PyArg7 && ArgCount > 8) ? PyTuple_GetItem(InArgs, 8) : nullptr;
-		EPSCPoolMethod Arg8 = EPSCPoolMethod::None;
-		if (PyArg8 != nullptr)
-		{
-			if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EPSCPoolMethod>(), Arg8))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		PyObject* PyArg9 = (PyArg8 && ArgCount > 9) ? PyTuple_GetItem(InArgs, 9) : nullptr;
-		bool Arg9 = true;
-		if (PyArg9 != nullptr)
-		{
-			if (!UPyConversion::Nativize(PyArg9, Arg9))
-			{
-				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SpawnEmitterAttached"), TEXT("invalid argument"));
-				return nullptr;
-			}
-		}
-
-		const auto Result = UGameplayStatics::SpawnEmitterAttached(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, Arg9);
 		return UPyConversion::Pythonize(Result);
 	}
 
@@ -7393,13 +7176,12 @@ static PyMethodDef FUPyWrapperGameplayStaticsPyMethodDefs[] = {
 	{ "SetSubtitlesEnabled", UPyCFunctionCast(&FMethods_GameplayStatics::CallSetSubtitlesEnabled), METH_O | METH_STATIC, nullptr },
 	{ "SetViewportMouseCaptureMode", UPyCFunctionCast(&FMethods_GameplayStatics::CallSetViewportMouseCaptureMode), METH_VARARGS | METH_STATIC, nullptr },
 	{ "SetWorldOriginLocation", UPyCFunctionCast(&FMethods_GameplayStatics::CallSetWorldOriginLocation), METH_VARARGS | METH_STATIC, nullptr },
+	{ "ShouldDisplayTouchInterface", UPyCFunctionCast(&FMethods_GameplayStatics::CallShouldDisplayTouchInterface), METH_NOARGS | METH_STATIC, nullptr },
 	{ "SpawnDecalAtLocation", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnDecalAtLocation), METH_VARARGS | METH_STATIC, nullptr },
 	{ "SpawnDecalAttached", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnDecalAttached), METH_VARARGS | METH_STATIC, nullptr },
 	{ "SpawnDialogue2D", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnDialogue2D), METH_VARARGS | METH_STATIC, nullptr },
 	{ "SpawnDialogueAtLocation", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnDialogueAtLocation), METH_VARARGS | METH_STATIC, nullptr },
 	{ "SpawnDialogueAttached", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnDialogueAttached), METH_VARARGS | METH_STATIC, nullptr },
-	{ "SpawnEmitterAtLocation", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnEmitterAtLocation), METH_VARARGS | METH_STATIC, nullptr },
-	{ "SpawnEmitterAttached", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnEmitterAttached), METH_VARARGS | METH_STATIC, nullptr },
 	{ "SpawnForceFeedbackAtLocation", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnForceFeedbackAtLocation), METH_VARARGS | METH_STATIC, nullptr },
 	{ "SpawnForceFeedbackAttached", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnForceFeedbackAttached), METH_VARARGS | METH_STATIC, nullptr },
 	{ "SpawnObject", UPyCFunctionCast(&FMethods_GameplayStatics::CallSpawnObject), METH_VARARGS | METH_STATIC, nullptr },

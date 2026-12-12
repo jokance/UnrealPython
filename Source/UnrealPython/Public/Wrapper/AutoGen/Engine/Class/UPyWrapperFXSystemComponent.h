@@ -5,7 +5,7 @@
 
 #include "Wrapper/UPyWrapperObject.h"
 #include "Utils/UPyGenUtil.h"
-#include "Particles/ParticleSystemComponent.h"
+#include "FXSystemComponent.h"
 
 
 /** Python type for FUPyWrapperFXSystemComponent */

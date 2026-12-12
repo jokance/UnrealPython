@@ -786,14 +786,14 @@ FUPyWrapperMap* FUPyWrapperMap::CastPyObject(PyObject* InPyObject, PyTypeObject*
 						FUPyObjectPtr PairSequence = FUPyObjectPtr::StealReference(PySequence_Fast(PairItem, ""));
 						if (!PairSequence)
 						{
-							UPyUtil::SetPythonError(PyExc_TypeError, NewMap.Get(), *FString::Printf(TEXT("Failed to convert item at index %zd to a sequence"), SequenceIndex));
+							UPyUtil::SetPythonError(PyExc_TypeError, NewMap.Get(), *FString::Printf(TEXT("Failed to convert item at index %d to a sequence"), SequenceIndex));
 							return nullptr;
 						}
 
 						const Py_ssize_t PairLen = PySequence_Fast_GET_SIZE(PairSequence.Get());
 						if (PairLen != 2)
 						{
-							UPyUtil::SetPythonError(PyExc_TypeError, NewMap.Get(), *FString::Printf(TEXT("Failed to convert item at index %zd as it was not a pair (len != 2)"), SequenceIndex));
+							UPyUtil::SetPythonError(PyExc_TypeError, NewMap.Get(), *FString::Printf(TEXT("Failed to convert item at index %d as it was not a pair (len != 2)"), SequenceIndex));
 							return nullptr;
 						}
 

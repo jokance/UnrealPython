@@ -6,7 +6,7 @@ UnrealPython 是一个用于在 Unreal Engine 运行时嵌入 CPython 的插件�
 
 **Python 版本**: 3.14.5（插件目录名为 `ThirdParty/python314`）
 
-**支持的 Unreal Engine 版本**: 5.7, 5.8
+**支持的 Unreal Engine 版本**: 5.7、5.8、5.9
 
 **Runtime 支持平台**: Win64, Android, Mac, iOS
 
@@ -63,7 +63,9 @@ UnrealPython 是一个用于在 Unreal Engine 运行时嵌入 CPython 的插件�
    ENGINE_DIR="/Path/To/UnrealEngine/Engine" Plugins/UnrealPython/Tools/GenPy.sh
    ```
 
-   这两个脚本会设置 `GENERATE_UNREAL_PYTHON=1`，然后以 `-ForceHeaderGeneration -SkipBuild` 运行 Editor target。直接运行 UBT 时也必须设置这个环境变量，否则 UHT exporter 会跳过生成。
+   每次切换 UE 版本后，请先用目标引擎重新运行 GenPy，再编译项目。比如 `ParticleSystemComponent` 在 UE 5.7 和 5.8 中属于 `Engine` 模块，在 UE 5.9 中属于 `Cascade` 插件的 `CascadeRuntime` 模块。GenPy 会根据目标引擎的反射信息更新 wrapper 和 `.pyi` 文件。
+
+   两个脚本都会设置 `GENERATE_UNREAL_PYTHON=1`，并通过 UBT 的 `-Mode=UnrealHeaderTool` 为 Editor target 生成绑定。直接调用 UBT 时也需要设置该环境变量。
 
 4. 编译并启动项目。
 5. 在编辑器中启用插件（`UnrealPython.uplugin` 当前为 `EnabledByDefault=true`，通常会自动启用）。
@@ -367,6 +369,8 @@ static void Transform_SetRotation(FTransform& InTrans, const FRotator& InRot);
 - `on_init()`: 插件初始化时调用 (StartupModule)。
 - `on_shutdown()`: 插件关闭时调用 (ShutdownModule)。
 - `on_tick()`: 插件初始化后每帧调用。该回调在 Editor、PIE、Standalone、packaged game、dedicated/listen server 运行时都会注册。
+
+在编辑器中，`on_init()` 执行时组件类型可能尚未注册。如果需要在启动时创建 `ParticleSystemComponent`，请等到第一次 `on_tick()` 再创建，参见 [GenPy 回归测试](Tools/Tests/genpy_engine_test/ue_site.py)。
 
 **示例**:
 

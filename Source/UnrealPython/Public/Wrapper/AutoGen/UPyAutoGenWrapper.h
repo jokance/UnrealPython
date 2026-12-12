@@ -16,6 +16,7 @@
 #include "UObject/NoExportTypes.h"
 #include "Utils/UPyGenUtil.h"
 #include "Widgets/Layout/Anchors.h"
+#include "Wrapper/AutoGen/CascadeRuntime/UPyCascadeRuntimeModuleWrapper.h"
 #include "Wrapper/AutoGen/CoreUObject/UPyCoreUObjectModuleWrapper.h"
 #include "Wrapper/AutoGen/Engine/UPyEngineModuleWrapper.h"
 #include "Wrapper/AutoGen/InputCore/UPyInputCoreModuleWrapper.h"
@@ -27,6 +28,7 @@
 
 inline void InitializeAutoGenWrapperTypes(UPyGenUtil::FNativePythonModule& ModuleInfo)
 {
+	InitializeCascadeRuntimeModuleWrapperTypes(ModuleInfo);
 	InitializeCoreUObjectModuleWrapperTypes(ModuleInfo);
 	InitializeEngineModuleWrapperTypes(ModuleInfo);
 	InitializeInputCoreModuleWrapperTypes(ModuleInfo);

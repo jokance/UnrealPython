@@ -1456,6 +1456,16 @@ struct FMethods_StaticMesh
 		return UPyConversion::Pythonize(Result);
 	}
 
+	static PyObject* CallHasValidNaniteData(FUPyWrapperStaticMesh* InSelf, PyObject* Py_UNUSED(InUnused))
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		const bool bResult = InSelf->ValuePtr()->HasValidNaniteData();
+		return PyBool_FromLong(bResult ? 1 : 0);
+	}
+
 #if WITH_EDITOR
 	static PyObject* CallIsLODScreenSizeAutoComputed(FUPyWrapperStaticMesh* InSelf, PyObject* Py_UNUSED(InUnused))
 	{
@@ -1736,6 +1746,7 @@ static PyMethodDef FUPyWrapperStaticMeshPyMethodDefs[] = {
 	{ "GetSocketsByTag", UPyCFunctionCast(&FMethods_StaticMesh::CallGetSocketsByTag), METH_O, nullptr },
 	{ "GetStaticMaterials", UPyCFunctionCast(&FMethods_StaticMesh::CallGetStaticMaterials), METH_NOARGS, nullptr },
 	{ "GetStaticMeshDescription", UPyCFunctionCast(&FMethods_StaticMesh::CallGetStaticMeshDescription), METH_O, nullptr },
+	{ "HasValidNaniteData", UPyCFunctionCast(&FMethods_StaticMesh::CallHasValidNaniteData), METH_NOARGS, nullptr },
 #if WITH_EDITOR
 	{ "IsLODScreenSizeAutoComputed", UPyCFunctionCast(&FMethods_StaticMesh::CallIsLODScreenSizeAutoComputed), METH_NOARGS, nullptr },
 #endif

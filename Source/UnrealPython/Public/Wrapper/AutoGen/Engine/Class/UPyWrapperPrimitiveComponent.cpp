@@ -3153,6 +3153,31 @@ struct FGetSets_PrimitiveComponent
 		return -1;
 	}
 
+	static PyObject* GetbWantsSelectionOutline(FUPyWrapperPrimitiveComponent* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperPrimitiveComponent::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return UPyConversion::Pythonize(InSelf->ValuePtr()->bWantsSelectionOutline);
+	}
+
+	static int SetbWantsSelectionOutline(FUPyWrapperPrimitiveComponent* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperPrimitiveComponent::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		bool bTemp = false;
+		if (UPyConversion::Nativize(InValue, bTemp))
+		{
+			InSelf->ValuePtr()->bWantsSelectionOutline = bTemp;
+			return 0;
+		}
+		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("PrimitiveComponent::bWantsSelectionOutline"), TEXT("value is not bool"));
+		return -1;
+	}
+
 };
 
 
@@ -3276,6 +3301,7 @@ static PyGetSetDef FUPyWrapperPrimitiveComponentGetSets[] = {
 	{ UPyCStrCast("bVisibleInReflections"), (getter)&FGetSets_PrimitiveComponent::GetbVisibleInReflections, (setter)&FGetSets_PrimitiveComponent::SetbVisibleInReflections, nullptr, nullptr },
 	{ UPyCStrCast("bVisibleInSceneCaptureOnly"), (getter)&FGetSets_PrimitiveComponent::GetbVisibleInSceneCaptureOnly, (setter)&FGetSets_PrimitiveComponent::SetbVisibleInSceneCaptureOnly, nullptr, nullptr },
 	{ UPyCStrCast("bWantsEditorEffects"), (getter)&FGetSets_PrimitiveComponent::GetbWantsEditorEffects, (setter)&FGetSets_PrimitiveComponent::SetbWantsEditorEffects, nullptr, nullptr },
+	{ UPyCStrCast("bWantsSelectionOutline"), (getter)&FGetSets_PrimitiveComponent::GetbWantsSelectionOutline, (setter)&FGetSets_PrimitiveComponent::SetbWantsSelectionOutline, nullptr, nullptr },
 	{ nullptr }
 };
 
@@ -5693,6 +5719,23 @@ struct FMethods_PrimitiveComponent
 		Py_RETURN_NONE;
 	}
 
+	static PyObject* CallSetCastFarShadow(FUPyWrapperPrimitiveComponent* InSelf, PyObject* InArg)
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		bool Arg0 = false;
+		if (!UPyConversion::Nativize(InArg, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetCastFarShadow"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		InSelf->ValuePtr()->SetCastFarShadow(Arg0);
+		Py_RETURN_NONE;
+	}
+
 	static PyObject* CallSetCastHiddenShadow(FUPyWrapperPrimitiveComponent* InSelf, PyObject* InArg)
 	{
 		if (!InSelf->ValidateInternalState(InSelf))
@@ -7744,6 +7787,7 @@ static PyMethodDef FUPyWrapperPrimitiveComponentPyMethodDefs[] = {
 	{ "SetAngularDamping", UPyCFunctionCast(&FMethods_PrimitiveComponent::CallSetAngularDamping), METH_O, nullptr },
 	{ "SetBoundsScale", UPyCFunctionCast(&FMethods_PrimitiveComponent::CallSetBoundsScale), METH_VARARGS, nullptr },
 	{ "SetCastContactShadow", UPyCFunctionCast(&FMethods_PrimitiveComponent::CallSetCastContactShadow), METH_O, nullptr },
+	{ "SetCastFarShadow", UPyCFunctionCast(&FMethods_PrimitiveComponent::CallSetCastFarShadow), METH_O, nullptr },
 	{ "SetCastHiddenShadow", UPyCFunctionCast(&FMethods_PrimitiveComponent::CallSetCastHiddenShadow), METH_O, nullptr },
 	{ "SetCastInsetShadow", UPyCFunctionCast(&FMethods_PrimitiveComponent::CallSetCastInsetShadow), METH_O, nullptr },
 	{ "SetCastShadow", UPyCFunctionCast(&FMethods_PrimitiveComponent::CallSetCastShadow), METH_O, nullptr },

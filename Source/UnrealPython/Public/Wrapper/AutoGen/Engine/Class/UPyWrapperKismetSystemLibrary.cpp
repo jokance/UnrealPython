@@ -4132,6 +4132,25 @@ struct FMethods_KismetSystemLibrary
 		return ReturnTuple;
 	}
 
+	static PyObject* CallClipboardCopy(FUPyWrapperKismetSystemLibrary* InSelf, PyObject* InArg)
+	{
+		FString Arg0;
+		if (!UPyConversion::Nativize(InArg, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::ClipboardCopy"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		UKismetSystemLibrary::ClipboardCopy(Arg0);
+		Py_RETURN_NONE;
+	}
+
+	static PyObject* CallClipboardPaste(FUPyWrapperKismetSystemLibrary* InSelf, PyObject* Py_UNUSED(InUnused))
+	{
+		const auto Result = UKismetSystemLibrary::ClipboardPaste();
+		return UPyConversion::Pythonize(Result);
+	}
+
 	static PyObject* CallCollectGarbage(FUPyWrapperKismetSystemLibrary* InSelf, PyObject* Py_UNUSED(InUnused))
 	{
 		UKismetSystemLibrary::CollectGarbage();
@@ -13577,6 +13596,8 @@ static PyMethodDef FUPyWrapperKismetSystemLibraryPyMethodDefs[] = {
 	{ "CapsuleTraceSingle", UPyCFunctionCast(&FMethods_KismetSystemLibrary::CallCapsuleTraceSingle), METH_VARARGS | METH_STATIC, nullptr },
 	{ "CapsuleTraceSingleByProfile", UPyCFunctionCast(&FMethods_KismetSystemLibrary::CallCapsuleTraceSingleByProfile), METH_VARARGS | METH_STATIC, nullptr },
 	{ "CapsuleTraceSingleForObjects", UPyCFunctionCast(&FMethods_KismetSystemLibrary::CallCapsuleTraceSingleForObjects), METH_VARARGS | METH_STATIC, nullptr },
+	{ "ClipboardCopy", UPyCFunctionCast(&FMethods_KismetSystemLibrary::CallClipboardCopy), METH_O | METH_STATIC, nullptr },
+	{ "ClipboardPaste", UPyCFunctionCast(&FMethods_KismetSystemLibrary::CallClipboardPaste), METH_NOARGS | METH_STATIC, nullptr },
 	{ "CollectGarbage", UPyCFunctionCast(&FMethods_KismetSystemLibrary::CallCollectGarbage), METH_NOARGS | METH_STATIC, nullptr },
 	{ "ComponentOverlapActors", UPyCFunctionCast(&FMethods_KismetSystemLibrary::CallComponentOverlapActors), METH_VARARGS | METH_STATIC, nullptr },
 	{ "ComponentOverlapComponents", UPyCFunctionCast(&FMethods_KismetSystemLibrary::CallComponentOverlapComponents), METH_VARARGS | METH_STATIC, nullptr },

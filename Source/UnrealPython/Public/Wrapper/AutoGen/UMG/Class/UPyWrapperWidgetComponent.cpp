@@ -696,6 +696,42 @@ struct FGetSets_WidgetComponent
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_RenderTargetFormatOverride(), "RenderTargetFormatOverride");
 	}
 
+	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_RenderTargetPixelsPerCentimeter()
+	{
+		static bool bInitialized = false;
+		static UPyGenUtil::FGeneratedWrappedProperty Property;
+		if (!bInitialized)
+		{
+			if (const UClass* Class = UWidgetComponent::StaticClass())
+			{
+				if (const FProperty* FoundProperty = Class->FindPropertyByName(TEXT("RenderTargetPixelsPerCentimeter")))
+				{
+					Property.SetProperty(FoundProperty);
+				}
+			}
+			bInitialized = true;
+		}
+		return Property;
+	}
+
+	static PyObject* GetRenderTargetPixelsPerCentimeter(FUPyWrapperWidgetComponent* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_RenderTargetPixelsPerCentimeter(), "RenderTargetPixelsPerCentimeter");
+	}
+
+	static int SetRenderTargetPixelsPerCentimeter(FUPyWrapperWidgetComponent* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_RenderTargetPixelsPerCentimeter(), "RenderTargetPixelsPerCentimeter");
+	}
+
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_SharedLayerName()
 	{
 		static bool bInitialized = false;
@@ -721,6 +757,42 @@ struct FGetSets_WidgetComponent
 			return nullptr;
 		}
 		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_SharedLayerName(), "SharedLayerName");
+	}
+
+	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_SlateLayoutScale()
+	{
+		static bool bInitialized = false;
+		static UPyGenUtil::FGeneratedWrappedProperty Property;
+		if (!bInitialized)
+		{
+			if (const UClass* Class = UWidgetComponent::StaticClass())
+			{
+				if (const FProperty* FoundProperty = Class->FindPropertyByName(TEXT("SlateLayoutScale")))
+				{
+					Property.SetProperty(FoundProperty);
+				}
+			}
+			bInitialized = true;
+		}
+		return Property;
+	}
+
+	static PyObject* GetSlateLayoutScale(FUPyWrapperWidgetComponent* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_SlateLayoutScale(), "SlateLayoutScale");
+	}
+
+	static int SetSlateLayoutScale(FUPyWrapperWidgetComponent* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_SlateLayoutScale(), "SlateLayoutScale");
 	}
 
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_Space()
@@ -973,6 +1045,78 @@ struct FGetSets_WidgetComponent
 			return -1;
 		}
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_TranslucentMaterial_OneSided(), "TranslucentMaterial_OneSided");
+	}
+
+	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_TranslucentMaterial_OutputDepthAndVelocity()
+	{
+		static bool bInitialized = false;
+		static UPyGenUtil::FGeneratedWrappedProperty Property;
+		if (!bInitialized)
+		{
+			if (const UClass* Class = UWidgetComponent::StaticClass())
+			{
+				if (const FProperty* FoundProperty = Class->FindPropertyByName(TEXT("TranslucentMaterial_OutputDepthAndVelocity")))
+				{
+					Property.SetProperty(FoundProperty);
+				}
+			}
+			bInitialized = true;
+		}
+		return Property;
+	}
+
+	static PyObject* GetTranslucentMaterial_OutputDepthAndVelocity(FUPyWrapperWidgetComponent* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_TranslucentMaterial_OutputDepthAndVelocity(), "TranslucentMaterial_OutputDepthAndVelocity");
+	}
+
+	static int SetTranslucentMaterial_OutputDepthAndVelocity(FUPyWrapperWidgetComponent* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_TranslucentMaterial_OutputDepthAndVelocity(), "TranslucentMaterial_OutputDepthAndVelocity");
+	}
+
+	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_TranslucentMaterial_OutputDepthAndVelocity_OneSided()
+	{
+		static bool bInitialized = false;
+		static UPyGenUtil::FGeneratedWrappedProperty Property;
+		if (!bInitialized)
+		{
+			if (const UClass* Class = UWidgetComponent::StaticClass())
+			{
+				if (const FProperty* FoundProperty = Class->FindPropertyByName(TEXT("TranslucentMaterial_OutputDepthAndVelocity_OneSided")))
+				{
+					Property.SetProperty(FoundProperty);
+				}
+			}
+			bInitialized = true;
+		}
+		return Property;
+	}
+
+	static PyObject* GetTranslucentMaterial_OutputDepthAndVelocity_OneSided(FUPyWrapperWidgetComponent* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_TranslucentMaterial_OutputDepthAndVelocity_OneSided(), "TranslucentMaterial_OutputDepthAndVelocity_OneSided");
+	}
+
+	static int SetTranslucentMaterial_OutputDepthAndVelocity_OneSided(FUPyWrapperWidgetComponent* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_TranslucentMaterial_OutputDepthAndVelocity_OneSided(), "TranslucentMaterial_OutputDepthAndVelocity_OneSided");
 	}
 
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_Widget()
@@ -1299,6 +1443,42 @@ struct FGetSets_WidgetComponent
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_bManuallyRedraw(), "bManuallyRedraw");
 	}
 
+	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bOutputDepthAndVelocity()
+	{
+		static bool bInitialized = false;
+		static UPyGenUtil::FGeneratedWrappedProperty Property;
+		if (!bInitialized)
+		{
+			if (const UClass* Class = UWidgetComponent::StaticClass())
+			{
+				if (const FProperty* FoundProperty = Class->FindPropertyByName(TEXT("bOutputDepthAndVelocity")))
+				{
+					Property.SetProperty(FoundProperty);
+				}
+			}
+			bInitialized = true;
+		}
+		return Property;
+	}
+
+	static PyObject* GetbOutputDepthAndVelocity(FUPyWrapperWidgetComponent* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_bOutputDepthAndVelocity(), "bOutputDepthAndVelocity");
+	}
+
+	static int SetbOutputDepthAndVelocity(FUPyWrapperWidgetComponent* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperWidgetComponent::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_bOutputDepthAndVelocity(), "bOutputDepthAndVelocity");
+	}
+
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bOverrideRenderTargetFormat()
 	{
 		static bool bInitialized = false;
@@ -1502,7 +1682,9 @@ static PyGetSetDef FUPyWrapperWidgetComponentGetSets[] = {
 	{ UPyCStrCast("RedrawTime"), (getter)&FGetSets_WidgetComponent::GetRedrawTime, (setter)&FGetSets_WidgetComponent::SetRedrawTime, nullptr, nullptr },
 	{ UPyCStrCast("RenderTarget"), (getter)&FGetSets_WidgetComponent::GetRenderTarget, (setter)&FGetSets_WidgetComponent::SetRenderTarget, nullptr, nullptr },
 	{ UPyCStrCast("RenderTargetFormatOverride"), (getter)&FGetSets_WidgetComponent::GetRenderTargetFormatOverride, (setter)&FGetSets_WidgetComponent::SetRenderTargetFormatOverride, nullptr, nullptr },
+	{ UPyCStrCast("RenderTargetPixelsPerCentimeter"), (getter)&FGetSets_WidgetComponent::GetRenderTargetPixelsPerCentimeter, (setter)&FGetSets_WidgetComponent::SetRenderTargetPixelsPerCentimeter, nullptr, nullptr },
 	{ UPyCStrCast("SharedLayerName"), (getter)&FGetSets_WidgetComponent::GetSharedLayerName, nullptr, nullptr, nullptr },
+	{ UPyCStrCast("SlateLayoutScale"), (getter)&FGetSets_WidgetComponent::GetSlateLayoutScale, (setter)&FGetSets_WidgetComponent::SetSlateLayoutScale, nullptr, nullptr },
 	{ UPyCStrCast("Space"), (getter)&FGetSets_WidgetComponent::GetSpace, (setter)&FGetSets_WidgetComponent::SetSpace, nullptr, nullptr },
 	{ UPyCStrCast("TickMode"), (getter)&FGetSets_WidgetComponent::GetTickMode, (setter)&FGetSets_WidgetComponent::SetTickMode, nullptr, nullptr },
 	{ UPyCStrCast("TickWhenOffscreen"), (getter)&FGetSets_WidgetComponent::GetTickWhenOffscreen, (setter)&FGetSets_WidgetComponent::SetTickWhenOffscreen, nullptr, nullptr },
@@ -1510,6 +1692,8 @@ static PyGetSetDef FUPyWrapperWidgetComponentGetSets[] = {
 	{ UPyCStrCast("TintColorAndOpacity"), (getter)&FGetSets_WidgetComponent::GetTintColorAndOpacity, (setter)&FGetSets_WidgetComponent::SetTintColorAndOpacity, nullptr, nullptr },
 	{ UPyCStrCast("TranslucentMaterial"), (getter)&FGetSets_WidgetComponent::GetTranslucentMaterial, (setter)&FGetSets_WidgetComponent::SetTranslucentMaterial, nullptr, nullptr },
 	{ UPyCStrCast("TranslucentMaterial_OneSided"), (getter)&FGetSets_WidgetComponent::GetTranslucentMaterial_OneSided, (setter)&FGetSets_WidgetComponent::SetTranslucentMaterial_OneSided, nullptr, nullptr },
+	{ UPyCStrCast("TranslucentMaterial_OutputDepthAndVelocity"), (getter)&FGetSets_WidgetComponent::GetTranslucentMaterial_OutputDepthAndVelocity, (setter)&FGetSets_WidgetComponent::SetTranslucentMaterial_OutputDepthAndVelocity, nullptr, nullptr },
+	{ UPyCStrCast("TranslucentMaterial_OutputDepthAndVelocity_OneSided"), (getter)&FGetSets_WidgetComponent::GetTranslucentMaterial_OutputDepthAndVelocity_OneSided, (setter)&FGetSets_WidgetComponent::SetTranslucentMaterial_OutputDepthAndVelocity_OneSided, nullptr, nullptr },
 	{ UPyCStrCast("Widget"), (getter)&FGetSets_WidgetComponent::GetWidget, (setter)&FGetSets_WidgetComponent::SetWidget, nullptr, nullptr },
 	{ UPyCStrCast("WidgetClass"), (getter)&FGetSets_WidgetComponent::GetWidgetClass, (setter)&FGetSets_WidgetComponent::SetWidgetClass, nullptr, nullptr },
 	{ UPyCStrCast("WindowVisibility"), (getter)&FGetSets_WidgetComponent::GetWindowVisibility, (setter)&FGetSets_WidgetComponent::SetWindowVisibility, nullptr, nullptr },
@@ -1519,6 +1703,7 @@ static PyGetSetDef FUPyWrapperWidgetComponentGetSets[] = {
 	{ UPyCStrCast("bEditTimeUsable"), (getter)&FGetSets_WidgetComponent::GetbEditTimeUsable, (setter)&FGetSets_WidgetComponent::SetbEditTimeUsable, nullptr, nullptr },
 	{ UPyCStrCast("bIsTwoSided"), (getter)&FGetSets_WidgetComponent::GetbIsTwoSided, (setter)&FGetSets_WidgetComponent::SetbIsTwoSided, nullptr, nullptr },
 	{ UPyCStrCast("bManuallyRedraw"), (getter)&FGetSets_WidgetComponent::GetbManuallyRedraw, (setter)&FGetSets_WidgetComponent::SetbManuallyRedraw, nullptr, nullptr },
+	{ UPyCStrCast("bOutputDepthAndVelocity"), (getter)&FGetSets_WidgetComponent::GetbOutputDepthAndVelocity, (setter)&FGetSets_WidgetComponent::SetbOutputDepthAndVelocity, nullptr, nullptr },
 	{ UPyCStrCast("bOverrideRenderTargetFormat"), (getter)&FGetSets_WidgetComponent::GetbOverrideRenderTargetFormat, (setter)&FGetSets_WidgetComponent::SetbOverrideRenderTargetFormat, nullptr, nullptr },
 	{ UPyCStrCast("bReceiveHardwareInput"), (getter)&FGetSets_WidgetComponent::GetbReceiveHardwareInput, (setter)&FGetSets_WidgetComponent::SetbReceiveHardwareInput, nullptr, nullptr },
 	{ UPyCStrCast("bRedrawRequested"), (getter)&FGetSets_WidgetComponent::GetbRedrawRequested, (setter)&FGetSets_WidgetComponent::SetbRedrawRequested, nullptr, nullptr },
@@ -1601,6 +1786,16 @@ struct FMethods_WidgetComponent
 		return UPyConversion::Pythonize(Result);
 	}
 
+	static PyObject* CallGetOutputDepthAndVelocity(FUPyWrapperWidgetComponent* InSelf, PyObject* Py_UNUSED(InUnused))
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		const bool bResult = InSelf->ValuePtr()->GetOutputDepthAndVelocity();
+		return PyBool_FromLong(bResult ? 1 : 0);
+	}
+
 	static PyObject* CallGetOwnerPlayer(FUPyWrapperWidgetComponent* InSelf, PyObject* Py_UNUSED(InUnused))
 	{
 		if (!InSelf->ValidateInternalState(InSelf))
@@ -1638,6 +1833,26 @@ struct FMethods_WidgetComponent
 			return nullptr;
 		}
 		const auto Result = InSelf->ValuePtr()->GetRenderTarget();
+		return UPyConversion::Pythonize(Result);
+	}
+
+	static PyObject* CallGetRenderTargetPixelsPerCentimeter(FUPyWrapperWidgetComponent* InSelf, PyObject* Py_UNUSED(InUnused))
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		const auto Result = InSelf->ValuePtr()->GetRenderTargetPixelsPerCentimeter();
+		return UPyConversion::Pythonize(Result);
+	}
+
+	static PyObject* CallGetSlateLayoutScale(FUPyWrapperWidgetComponent* InSelf, PyObject* Py_UNUSED(InUnused))
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		const auto Result = InSelf->ValuePtr()->GetSlateLayoutScale();
 		return UPyConversion::Pythonize(Result);
 	}
 
@@ -1833,6 +2048,23 @@ struct FMethods_WidgetComponent
 		Py_RETURN_NONE;
 	}
 
+	static PyObject* CallSetOutputDepthAndVelocity(FUPyWrapperWidgetComponent* InSelf, PyObject* InArg)
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		bool Arg0 = false;
+		if (!UPyConversion::Nativize(InArg, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetComponent::SetOutputDepthAndVelocity"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		InSelf->ValuePtr()->SetOutputDepthAndVelocity(Arg0);
+		Py_RETURN_NONE;
+	}
+
 	static PyObject* CallSetOwnerPlayer(FUPyWrapperWidgetComponent* InSelf, PyObject* InArg)
 	{
 		if (!InSelf->ValidateInternalState(InSelf))
@@ -1881,6 +2113,40 @@ struct FMethods_WidgetComponent
 		}
 
 		InSelf->ValuePtr()->SetRedrawTime(Arg0);
+		Py_RETURN_NONE;
+	}
+
+	static PyObject* CallSetRenderTargetPixelsPerCentimeter(FUPyWrapperWidgetComponent* InSelf, PyObject* InArg)
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		float Arg0 = 0.0f;
+		if (!UPyConversion::Nativize(InArg, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetComponent::SetRenderTargetPixelsPerCentimeter"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		InSelf->ValuePtr()->SetRenderTargetPixelsPerCentimeter(Arg0);
+		Py_RETURN_NONE;
+	}
+
+	static PyObject* CallSetSlateLayoutScale(FUPyWrapperWidgetComponent* InSelf, PyObject* InArg)
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		float Arg0 = 0.0f;
+		if (!UPyConversion::Nativize(InArg, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetComponent::SetSlateLayoutScale"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		InSelf->ValuePtr()->SetSlateLayoutScale(Arg0);
 		Py_RETURN_NONE;
 	}
 
@@ -2031,10 +2297,13 @@ static PyMethodDef FUPyWrapperWidgetComponentPyMethodDefs[] = {
 	{ "GetGeometryMode", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetGeometryMode), METH_NOARGS, nullptr },
 	{ "GetManuallyRedraw", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetManuallyRedraw), METH_NOARGS, nullptr },
 	{ "GetMaterialInstance", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetMaterialInstance), METH_NOARGS, nullptr },
+	{ "GetOutputDepthAndVelocity", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetOutputDepthAndVelocity), METH_NOARGS, nullptr },
 	{ "GetOwnerPlayer", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetOwnerPlayer), METH_NOARGS, nullptr },
 	{ "GetPivot", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetPivot), METH_NOARGS, nullptr },
 	{ "GetRedrawTime", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetRedrawTime), METH_NOARGS, nullptr },
 	{ "GetRenderTarget", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetRenderTarget), METH_NOARGS, nullptr },
+	{ "GetRenderTargetPixelsPerCentimeter", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetRenderTargetPixelsPerCentimeter), METH_NOARGS, nullptr },
+	{ "GetSlateLayoutScale", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetSlateLayoutScale), METH_NOARGS, nullptr },
 	{ "GetTickWhenOffscreen", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetTickWhenOffscreen), METH_NOARGS, nullptr },
 	{ "GetTwoSided", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetTwoSided), METH_NOARGS, nullptr },
 	{ "GetUserWidgetObject", UPyCFunctionCast(&FMethods_WidgetComponent::CallGetUserWidgetObject), METH_NOARGS, nullptr },
@@ -2050,9 +2319,12 @@ static PyMethodDef FUPyWrapperWidgetComponentPyMethodDefs[] = {
 	{ "SetDrawSize", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetDrawSize), METH_O, nullptr },
 	{ "SetGeometryMode", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetGeometryMode), METH_O, nullptr },
 	{ "SetManuallyRedraw", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetManuallyRedraw), METH_O, nullptr },
+	{ "SetOutputDepthAndVelocity", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetOutputDepthAndVelocity), METH_O, nullptr },
 	{ "SetOwnerPlayer", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetOwnerPlayer), METH_O, nullptr },
 	{ "SetPivot", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetPivot), METH_O, nullptr },
 	{ "SetRedrawTime", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetRedrawTime), METH_O, nullptr },
+	{ "SetRenderTargetPixelsPerCentimeter", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetRenderTargetPixelsPerCentimeter), METH_O, nullptr },
+	{ "SetSlateLayoutScale", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetSlateLayoutScale), METH_O, nullptr },
 	{ "SetTickMode", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetTickMode), METH_O, nullptr },
 	{ "SetTickWhenOffscreen", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetTickWhenOffscreen), METH_O, nullptr },
 	{ "SetTintColorAndOpacity", UPyCFunctionCast(&FMethods_WidgetComponent::CallSetTintColorAndOpacity), METH_O, nullptr },

@@ -913,29 +913,6 @@ struct FGetSets_World
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_MakingVisibleLevels(), "MakingVisibleLevels");
 	}
 
-	static PyObject* GetMyParticleEventManager(FUPyWrapperWorld* InSelf, void* InClosure)
-	{
-		if (!FUPyWrapperWorld::ValidateInternalState(InSelf))
-		{
-			return nullptr;
-		}
-		return UPyConversion::Pythonize(InSelf->ValuePtr()->MyParticleEventManager);
-	}
-
-	static int SetMyParticleEventManager(FUPyWrapperWorld* InSelf, PyObject* InValue, void* InClosure)
-	{
-		if (!FUPyWrapperWorld::ValidateInternalState(InSelf))
-		{
-			return -1;
-		}
-		if (UPyConversion::Nativize(InValue, InSelf->ValuePtr()->MyParticleEventManager))
-		{
-			return 0;
-		}
-		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("World::MyParticleEventManager"), TEXT("value is not a compatible object"));
-		return -1;
-	}
-
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_NavigationSystem()
 	{
 		static bool bInitialized = false;
@@ -1052,42 +1029,6 @@ struct FGetSets_World
 			return -1;
 		}
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_OwningGameInstance(), "OwningGameInstance");
-	}
-
-	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_PSCPool()
-	{
-		static bool bInitialized = false;
-		static UPyGenUtil::FGeneratedWrappedProperty Property;
-		if (!bInitialized)
-		{
-			if (const UClass* Class = UWorld::StaticClass())
-			{
-				if (const FProperty* FoundProperty = Class->FindPropertyByName(TEXT("PSCPool")))
-				{
-					Property.SetProperty(FoundProperty);
-				}
-			}
-			bInitialized = true;
-		}
-		return Property;
-	}
-
-	static PyObject* GetPSCPool(FUPyWrapperWorld* InSelf, void* InClosure)
-	{
-		if (!FUPyWrapperWorld::ValidateInternalState(InSelf))
-		{
-			return nullptr;
-		}
-		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_PSCPool(), "PSCPool");
-	}
-
-	static int SetPSCPool(FUPyWrapperWorld* InSelf, PyObject* InValue, void* InClosure)
-	{
-		if (!FUPyWrapperWorld::ValidateInternalState(InSelf))
-		{
-			return -1;
-		}
-		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_PSCPool(), "PSCPool");
 	}
 
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ParameterCollectionInstances()
@@ -1533,12 +1474,10 @@ static PyGetSetDef FUPyWrapperWorldGetSets[] = {
 	{ UPyCStrCast("LineBatchers"), (getter)&FGetSets_World::GetLineBatchers, (setter)&FGetSets_World::SetLineBatchers, nullptr, nullptr },
 	{ UPyCStrCast("MakingInvisibleLevels"), (getter)&FGetSets_World::GetMakingInvisibleLevels, (setter)&FGetSets_World::SetMakingInvisibleLevels, nullptr, nullptr },
 	{ UPyCStrCast("MakingVisibleLevels"), (getter)&FGetSets_World::GetMakingVisibleLevels, (setter)&FGetSets_World::SetMakingVisibleLevels, nullptr, nullptr },
-	{ UPyCStrCast("MyParticleEventManager"), (getter)&FGetSets_World::GetMyParticleEventManager, (setter)&FGetSets_World::SetMyParticleEventManager, nullptr, nullptr },
 	{ UPyCStrCast("NavigationSystem"), (getter)&FGetSets_World::GetNavigationSystem, (setter)&FGetSets_World::SetNavigationSystem, nullptr, nullptr },
 	{ UPyCStrCast("NetDriver"), (getter)&FGetSets_World::GetNetDriver, (setter)&FGetSets_World::SetNetDriver, nullptr, nullptr },
 	{ UPyCStrCast("NetworkManager"), (getter)&FGetSets_World::GetNetworkManager, (setter)&FGetSets_World::SetNetworkManager, nullptr, nullptr },
 	{ UPyCStrCast("OwningGameInstance"), (getter)&FGetSets_World::GetOwningGameInstance, (setter)&FGetSets_World::SetOwningGameInstance, nullptr, nullptr },
-	{ UPyCStrCast("PSCPool"), (getter)&FGetSets_World::GetPSCPool, (setter)&FGetSets_World::SetPSCPool, nullptr, nullptr },
 	{ UPyCStrCast("ParameterCollectionInstances"), (getter)&FGetSets_World::GetParameterCollectionInstances, (setter)&FGetSets_World::SetParameterCollectionInstances, nullptr, nullptr },
 	{ UPyCStrCast("PerModuleDataObjects"), (getter)&FGetSets_World::GetPerModuleDataObjects, (setter)&FGetSets_World::SetPerModuleDataObjects, nullptr, nullptr },
 	{ UPyCStrCast("PersistentLevel"), (getter)&FGetSets_World::GetPersistentLevel, (setter)&FGetSets_World::SetPersistentLevel, nullptr, nullptr },

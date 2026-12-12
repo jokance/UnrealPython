@@ -6,9 +6,10 @@
 #include "Wrapper/UPyWrapperTypeFactory.h"
 #include "Utils/UPyUtil.h"
 #include "ComponentInstanceDataCache.h"
+#include "UObject/Object.h"
+#include "UObject/CoreNetTypes.h"
 #include "GameFramework/Actor.h"
 #include "Components/ActorComponent.h"
-#include "UObject/Object.h"
 #include "Engine/EngineTypes.h"
 #include "Engine/EngineBaseTypes.h"
 
@@ -625,6 +626,40 @@ struct FMethods_ActorComponent
 		Py_RETURN_NONE;
 	}
 
+	static PyObject* CallAddReplicatedSubObject(FUPyWrapperActorComponent* InSelf, PyObject* InArgs)
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		Py_ssize_t ArgCount = PyTuple_GET_SIZE(InArgs);
+		PyObject* PyArg0 = PyTuple_GetItem(InArgs, 0);
+		if (PyArg0 == nullptr)
+		{
+			return nullptr;
+		}
+		UObject* Arg0 = nullptr;
+		if (!UPyConversion::Nativize(PyArg0, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ActorComponent::AddReplicatedSubObject"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		PyObject* PyArg1 = (ArgCount > 1) ? PyTuple_GetItem(InArgs, 1) : nullptr;
+		ELifetimeCondition Arg1 = ELifetimeCondition::COND_None;
+		if (PyArg1 != nullptr)
+		{
+			if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<ELifetimeCondition>(), Arg1))
+			{
+				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ActorComponent::AddReplicatedSubObject"), TEXT("invalid argument"));
+				return nullptr;
+			}
+		}
+
+		InSelf->ValuePtr()->AddReplicatedSubObject(Arg0, Arg1);
+		Py_RETURN_NONE;
+	}
+
 	static PyObject* CallAddTickPrerequisiteActor(FUPyWrapperActorComponent* InSelf, PyObject* InArg)
 	{
 		if (!InSelf->ValidateInternalState(InSelf))
@@ -736,6 +771,23 @@ struct FMethods_ActorComponent
 		return PyBool_FromLong(bResult ? 1 : 0);
 	}
 
+	static PyObject* CallIsReplicatedSubObjectRegistered(FUPyWrapperActorComponent* InSelf, PyObject* InArg)
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		UObject* Arg0 = nullptr;
+		if (!UPyConversion::Nativize(InArg, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ActorComponent::IsReplicatedSubObjectRegistered"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		const bool bResult = InSelf->ValuePtr()->IsReplicatedSubObjectRegistered(Arg0);
+		return PyBool_FromLong(bResult ? 1 : 0);
+	}
+
 	static PyObject* CallK2_DestroyComponent(FUPyWrapperActorComponent* InSelf, PyObject* InArg)
 	{
 		if (!InSelf->ValidateInternalState(InSelf))
@@ -838,6 +890,23 @@ struct FMethods_ActorComponent
 		}
 
 		InSelf->ValuePtr()->ReceiveTick(Arg0);
+		Py_RETURN_NONE;
+	}
+
+	static PyObject* CallRemoveReplicatedSubObject(FUPyWrapperActorComponent* InSelf, PyObject* InArg)
+	{
+		if (!InSelf->ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		UObject* Arg0 = nullptr;
+		if (!UPyConversion::Nativize(InArg, Arg0))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ActorComponent::RemoveReplicatedSubObject"), TEXT("invalid argument"));
+			return nullptr;
+		}
+
+		InSelf->ValuePtr()->RemoveReplicatedSubObject(Arg0);
 		Py_RETURN_NONE;
 	}
 
@@ -1043,6 +1112,7 @@ struct FMethods_ActorComponent
 
 static PyMethodDef FUPyWrapperActorComponentPyMethodDefs[] = {
 	{ "Activate", UPyCFunctionCast(&FMethods_ActorComponent::CallActivate), METH_VARARGS, nullptr },
+	{ "AddReplicatedSubObject", UPyCFunctionCast(&FMethods_ActorComponent::CallAddReplicatedSubObject), METH_VARARGS, nullptr },
 	{ "AddTickPrerequisiteActor", UPyCFunctionCast(&FMethods_ActorComponent::CallAddTickPrerequisiteActor), METH_O, nullptr },
 	{ "AddTickPrerequisiteComponent", UPyCFunctionCast(&FMethods_ActorComponent::CallAddTickPrerequisiteComponent), METH_O, nullptr },
 	{ "ComponentHasTag", UPyCFunctionCast(&FMethods_ActorComponent::CallComponentHasTag), METH_O, nullptr },
@@ -1052,12 +1122,14 @@ static PyMethodDef FUPyWrapperActorComponentPyMethodDefs[] = {
 	{ "IsActive", UPyCFunctionCast(&FMethods_ActorComponent::CallIsActive), METH_NOARGS, nullptr },
 	{ "IsBeingDestroyed", UPyCFunctionCast(&FMethods_ActorComponent::CallIsBeingDestroyed), METH_NOARGS, nullptr },
 	{ "IsComponentTickEnabled", UPyCFunctionCast(&FMethods_ActorComponent::CallIsComponentTickEnabled), METH_NOARGS, nullptr },
+	{ "IsReplicatedSubObjectRegistered", UPyCFunctionCast(&FMethods_ActorComponent::CallIsReplicatedSubObjectRegistered), METH_O, nullptr },
 	{ "K2_DestroyComponent", UPyCFunctionCast(&FMethods_ActorComponent::CallK2_DestroyComponent), METH_O, nullptr },
 	{ "OnRep_IsActive", UPyCFunctionCast(&FMethods_ActorComponent::CallOnRep_IsActive), METH_NOARGS, nullptr },
 	{ "ReceiveAsyncPhysicsTick", UPyCFunctionCast(&FMethods_ActorComponent::CallReceiveAsyncPhysicsTick), METH_VARARGS, nullptr },
 	{ "ReceiveBeginPlay", UPyCFunctionCast(&FMethods_ActorComponent::CallReceiveBeginPlay), METH_NOARGS, nullptr },
 	{ "ReceiveEndPlay", UPyCFunctionCast(&FMethods_ActorComponent::CallReceiveEndPlay), METH_O, nullptr },
 	{ "ReceiveTick", UPyCFunctionCast(&FMethods_ActorComponent::CallReceiveTick), METH_O, nullptr },
+	{ "RemoveReplicatedSubObject", UPyCFunctionCast(&FMethods_ActorComponent::CallRemoveReplicatedSubObject), METH_O, nullptr },
 	{ "RemoveTickPrerequisiteActor", UPyCFunctionCast(&FMethods_ActorComponent::CallRemoveTickPrerequisiteActor), METH_O, nullptr },
 	{ "RemoveTickPrerequisiteComponent", UPyCFunctionCast(&FMethods_ActorComponent::CallRemoveTickPrerequisiteComponent), METH_O, nullptr },
 	{ "SetActive", UPyCFunctionCast(&FMethods_ActorComponent::CallSetActive), METH_VARARGS, nullptr },

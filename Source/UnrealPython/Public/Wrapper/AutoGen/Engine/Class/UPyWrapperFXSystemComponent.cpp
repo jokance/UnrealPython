@@ -5,7 +5,7 @@
 #include "Wrapper/UPyWrapperTypeRegistry.h"
 #include "Wrapper/UPyWrapperTypeFactory.h"
 #include "Utils/UPyUtil.h"
-#include "Particles/ParticleSystem.h"
+#include "FXSystemAsset.h"
 #include "GameFramework/Actor.h"
 #include "Components/SceneComponent.h"
 #include "Engine/EngineTypes.h"

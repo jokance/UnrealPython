@@ -8,6 +8,7 @@
 #include "Core/UPyGIL.h"
 #include "Core/UPyCommandExecutor.h"
 #include "Features/IModularFeatures.h"
+#include "Misc/CoreDelegates.h"
 #endif
 
 #define LOCTEXT_NAMESPACE "FUnrealPythonModule"
@@ -30,6 +31,8 @@ void FUnrealPythonModule::StartupModule()
 	{
 		CmdExec = new FUnrealPythonCommandExecutor();
 		IModularFeatures::Get().RegisterModularFeature(IConsoleCommandExecutor::ModularFeatureName(), CmdExec);
+		// OutputLog observes this feature and must still be loaded when it is removed.
+		FCoreDelegates::OnPreExit.AddRaw(this, &FUnrealPythonModule::UnregisterCommandExecutor);
 
 		UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateLambda([]()
 		{
@@ -49,6 +52,18 @@ void FUnrealPythonModule::StartupModule()
 #endif
 }
 
+#if WITH_EDITOR
+void FUnrealPythonModule::UnregisterCommandExecutor()
+{
+	if (CmdExec)
+	{
+		IModularFeatures::Get().UnregisterModularFeature(IConsoleCommandExecutor::ModularFeatureName(), CmdExec);
+		delete CmdExec;
+		CmdExec = nullptr;
+	}
+}
+#endif
+
 void FUnrealPythonModule::ShutdownModule()
 {
 	if (IsRunningCommandlet())
@@ -56,16 +71,9 @@ void FUnrealPythonModule::ShutdownModule()
 		return;
 	}
 
-	UUPyManager* PyManager = UUPyManager::Get();
-	PyManager->Shutdown();
-	
 #if WITH_EDITOR
-	if (CmdExec)
-	{
-		IModularFeatures::Get().UnregisterModularFeature(IConsoleCommandExecutor::ModularFeatureName(), CmdExec);
-		delete CmdExec;
-		CmdExec = nullptr;
-	}
+	FCoreDelegates::OnPreExit.RemoveAll(this);
+	UnregisterCommandExecutor();
 
 	UToolMenus::UnRegisterStartupCallback(this);
 	UToolMenus::UnregisterOwner(this);
@@ -74,6 +82,8 @@ void FUnrealPythonModule::ShutdownModule()
 		ToolMenus->UnregisterStringCommandHandler("UnrealPython");
 	}
 #endif
+
+	UUPyManager::Get()->Shutdown();
 }
 
 FUnrealPythonModule& FUnrealPythonModule::Get()

@@ -5,6 +5,7 @@
 #include "Wrapper/UPyWrapperTypeRegistry.h"
 #include "Wrapper/UPyWrapperTypeFactory.h"
 #include "Utils/UPyUtil.h"
+#include "Engine/SkeletalMesh.h"
 #include "UObject/NoExportTypes.h"
 #include "Engine/SkeletalMeshSocket.h"
 #include "UObject/Object.h"
@@ -142,6 +143,42 @@ struct FGetSets_SkeletalMesh
 	}
 
 #endif
+	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_BuildVersion()
+	{
+		static bool bInitialized = false;
+		static UPyGenUtil::FGeneratedWrappedProperty Property;
+		if (!bInitialized)
+		{
+			if (const UClass* Class = USkeletalMesh::StaticClass())
+			{
+				if (const FProperty* FoundProperty = Class->FindPropertyByName(TEXT("BuildVersion")))
+				{
+					Property.SetProperty(FoundProperty);
+				}
+			}
+			bInitialized = true;
+		}
+		return Property;
+	}
+
+	static PyObject* GetBuildVersion(FUPyWrapperSkeletalMesh* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperSkeletalMesh::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_BuildVersion(), "BuildVersion");
+	}
+
+	static int SetBuildVersion(FUPyWrapperSkeletalMesh* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperSkeletalMesh::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_BuildVersion(), "BuildVersion");
+	}
+
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_DefaultMeshDeformer()
 	{
 		static bool bInitialized = false;
@@ -694,6 +731,42 @@ struct FGetSets_SkeletalMesh
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_TargetMeshDeformers(), "TargetMeshDeformers");
 	}
 
+	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bAlwaysAnimateHiddenBones()
+	{
+		static bool bInitialized = false;
+		static UPyGenUtil::FGeneratedWrappedProperty Property;
+		if (!bInitialized)
+		{
+			if (const UClass* Class = USkeletalMesh::StaticClass())
+			{
+				if (const FProperty* FoundProperty = Class->FindPropertyByName(TEXT("bAlwaysAnimateHiddenBones")))
+				{
+					Property.SetProperty(FoundProperty);
+				}
+			}
+			bInitialized = true;
+		}
+		return Property;
+	}
+
+	static PyObject* GetbAlwaysAnimateHiddenBones(FUPyWrapperSkeletalMesh* InSelf, void* InClosure)
+	{
+		if (!FUPyWrapperSkeletalMesh::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
+		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_bAlwaysAnimateHiddenBones(), "bAlwaysAnimateHiddenBones");
+	}
+
+	static int SetbAlwaysAnimateHiddenBones(FUPyWrapperSkeletalMesh* InSelf, PyObject* InValue, void* InClosure)
+	{
+		if (!FUPyWrapperSkeletalMesh::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_bAlwaysAnimateHiddenBones(), "bAlwaysAnimateHiddenBones");
+	}
+
 };
 
 
@@ -705,6 +778,7 @@ static PyGetSetDef FUPyWrapperSkeletalMeshGetSets[] = {
 #if WITH_EDITOR
 	{ UPyCStrCast("AssetUserDataEditorOnly"), (getter)&FGetSets_SkeletalMesh::GetAssetUserDataEditorOnly, (setter)&FGetSets_SkeletalMesh::SetAssetUserDataEditorOnly, nullptr, nullptr },
 #endif
+	{ UPyCStrCast("BuildVersion"), (getter)&FGetSets_SkeletalMesh::GetBuildVersion, (setter)&FGetSets_SkeletalMesh::SetBuildVersion, nullptr, nullptr },
 	{ UPyCStrCast("DefaultMeshDeformer"), (getter)&FGetSets_SkeletalMesh::GetDefaultMeshDeformer, (setter)&FGetSets_SkeletalMesh::SetDefaultMeshDeformer, nullptr, nullptr },
 	{ UPyCStrCast("ExtendedBounds"), (getter)&FGetSets_SkeletalMesh::GetExtendedBounds, (setter)&FGetSets_SkeletalMesh::SetExtendedBounds, nullptr, nullptr },
 	{ UPyCStrCast("ForwardAxis"), (getter)&FGetSets_SkeletalMesh::GetForwardAxis, (setter)&FGetSets_SkeletalMesh::SetForwardAxis, nullptr, nullptr },
@@ -723,6 +797,7 @@ static PyGetSetDef FUPyWrapperSkeletalMeshGetSets[] = {
 	{ UPyCStrCast("Sockets"), (getter)&FGetSets_SkeletalMesh::GetSockets, (setter)&FGetSets_SkeletalMesh::SetSockets, nullptr, nullptr },
 	{ UPyCStrCast("SourceModels"), (getter)&FGetSets_SkeletalMesh::GetSourceModels, (setter)&FGetSets_SkeletalMesh::SetSourceModels, nullptr, nullptr },
 	{ UPyCStrCast("TargetMeshDeformers"), (getter)&FGetSets_SkeletalMesh::GetTargetMeshDeformers, (setter)&FGetSets_SkeletalMesh::SetTargetMeshDeformers, nullptr, nullptr },
+	{ UPyCStrCast("bAlwaysAnimateHiddenBones"), (getter)&FGetSets_SkeletalMesh::GetbAlwaysAnimateHiddenBones, (setter)&FGetSets_SkeletalMesh::SetbAlwaysAnimateHiddenBones, nullptr, nullptr },
 	{ nullptr }
 };
 

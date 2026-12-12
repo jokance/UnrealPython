@@ -48,6 +48,12 @@ public class UnrealPython : ModuleRules
 			]
 		);
 
+		// UE 5.9 moved UParticleSystemComponent out of Engine into the Cascade plugin.
+		if (Target.Version.MajorVersion > 5 || (Target.Version.MajorVersion == 5 && Target.Version.MinorVersion >= 9))
+		{
+			PrivateDependencyModuleNames.Add("CascadeRuntime");
+		}
+
 		if (Target.bBuildEditor)
 		{
 			PrivateDependencyModuleNames.AddRange(

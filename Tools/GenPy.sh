@@ -81,4 +81,7 @@ echo "EngineDir: $ENGINE_DIR"
 echo "GENERATE_UNREAL_PYTHON=1"
 
 cd "$PROJECT_ROOT"
-"$BUILD_SCRIPT" "$TARGET" "$PLATFORM" "$CONFIGURATION" "$PROJECT_FILE" -NoHotReloadFromIDE -ForceHeaderGeneration -SkipBuild
+# UBT's normal build scans .cpp files before UHT can move wrappers between modules.
+"$BUILD_SCRIPT" -Mode=UnrealHeaderTool \
+    "-Target=$TARGET $PLATFORM $CONFIGURATION -Project=\"$PROJECT_FILE\"" \
+    -WarningsAsErrors
