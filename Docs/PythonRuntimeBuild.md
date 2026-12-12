@@ -8,7 +8,8 @@ The plugin does not use UE's built-in Python. UE's embedded Python version and t
 
 ## Target version
 
-- Python: `3.14.5`
+- Win64 / Android  `3.14.2`
+- Mac / iOS  `3.14.5`
 - Plugin directory name: `ThirdParty/python314`
 - Android runtime: `ThirdParty/python314/android`
 - Mac runtime: `ThirdParty/python314/Mac`
@@ -129,7 +130,7 @@ first check whether `python314.zip` is next to the exe and whether UBT executed 
 
 ## Android runtime
 
-The Android runtime is built from CPython 3.14.5 source, based on CPython's official `Android/android.py` cross-compilation flow. The official CPython Android release package produces shared `libpython3.14.so` by default. This plugin's Android integration chooses static linking, so the build script changes the official script's `--enable-shared --without-static-libpython` to `--disable-shared --with-static-libpython` in the source build directory before running the official build flow.
+The Android runtime is built from CPython 3.14.2 source, based on CPython's official `Android/android.py` cross-compilation flow. The official CPython Android release package produces shared `libpython3.14.so` by default. This plugin's Android integration chooses static linking, so the build script changes the official script's `--enable-shared --without-static-libpython` to `--disable-shared --with-static-libpython` in the source build directory before running the official build flow.
 
 The Android standard library is synchronized from the official Python Android embeddable package into the plugin ThirdParty directory. The current sync script is `Scripts/sync_official_android_stdlib.ps1`, which downloads by default:
 
@@ -152,7 +153,7 @@ References:
 
 - CPython Android usage: <https://docs.python.org/3/using/android.html>
 - CPython Android build script notes: <https://github.com/python/cpython/blob/3.14/Android/README.md>
-- CPython 3.14.5 release directory: <https://www.python.org/ftp/python/3.14.5/>
+- CPython 3.14.2 release directory: <https://www.python.org/ftp/python/3.14.2/>
 
 Build environment:
 
@@ -239,7 +240,7 @@ Plugins/UnrealPython/Scripts/build_android_python_runtime.sh --work-dir /tmp/unr
 
 The script performs these steps:
 
-1. Downloads `https://www.python.org/ftp/python/3.14.5/Python-3.14.5.tgz`.
+1. Downloads `https://www.python.org/ftp/python/3.14.2/Python-3.14.2.tgz`.
 2. Extracts it to `Intermediate/UnrealPython/PythonAndroidBuild`.
 3. Builds the specified host through CPython `Android/android.py`.
 4. Generates and installs the CPython host prefix.

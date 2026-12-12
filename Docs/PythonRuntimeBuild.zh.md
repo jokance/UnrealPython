@@ -8,7 +8,8 @@
 
 ## 目标版本
 
-- Python: `3.14.5`
+- Win64 / Android  `3.14.2`
+- Mac / iOS  `3.14.5`
 - 插件目录名: `ThirdParty/python314`
 - Android 运行时: `ThirdParty/python314/android`
 - Mac 运行时: `ThirdParty/python314/Mac`
@@ -129,7 +130,7 @@ Py_InitializeFromConfig() failed: Failed to import encodings module
 
 ## Android 运行时
 
-Android 运行时从 CPython 3.14.5 源码构建，使用 CPython 官方 `Android/android.py` 交叉编译流程作为基础。CPython 官方 Android release package 默认产出 shared `libpython3.14.so`；本插件的 Android 接入选择静态链接，所以构建脚本会在源码构建目录中把官方脚本的 `--enable-shared --without-static-libpython` 调整为 `--disable-shared --with-static-libpython`，再执行官方 build 流程。
+Android 运行时从 CPython 3.14.2 源码构建，使用 CPython 官方 `Android/android.py` 交叉编译流程作为基础。CPython 官方 Android release package 默认产出 shared `libpython3.14.so`；本插件的 Android 接入选择静态链接，所以构建脚本会在源码构建目录中把官方脚本的 `--enable-shared --without-static-libpython` 调整为 `--disable-shared --with-static-libpython`，再执行官方 build 流程。
 
 Android 标准库使用 Python 官方 Android embeddable package 同步到插件 ThirdParty 目录。当前同步脚本为 `Scripts/sync_official_android_stdlib.ps1`，默认下载：
 
@@ -152,7 +153,7 @@ ThirdParty/python314/android/x86_64-linux-android/lib/python3.14
 
 - CPython Android 使用说明: <https://docs.python.org/3/using/android.html>
 - CPython Android 构建脚本说明: <https://github.com/python/cpython/blob/3.14/Android/README.md>
-- CPython 3.14.5 发布目录: <https://www.python.org/ftp/python/3.14.5/>
+- CPython 3.14.2 发布目录: <https://www.python.org/ftp/python/3.14.2/>
 
 构建环境：
 
@@ -239,7 +240,7 @@ Plugins/UnrealPython/Scripts/build_android_python_runtime.sh --work-dir /tmp/unr
 
 脚本会完成以下步骤：
 
-1. 下载 `https://www.python.org/ftp/python/3.14.5/Python-3.14.5.tgz`。
+1. 下载 `https://www.python.org/ftp/python/3.14.2/Python-3.14.2.tgz`。
 2. 解压到 `Intermediate/UnrealPython/PythonAndroidBuild`。
 3. 基于 CPython `Android/android.py` 构建指定 host。
 4. 生成并安装 CPython host prefix。

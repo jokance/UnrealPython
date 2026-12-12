@@ -8,19 +8,17 @@ UUPyGameInstance::UUPyGameInstance(const FObjectInitializer& ObjectInitializer)
 	: Super(ObjectInitializer)
 	, GameInstanceModuleName(TEXT("game_instance"))
 	, GameInstanceFactoryFunctionName(TEXT("create_game_instance"))
-	, bIsInitialized(false)
 {
 }
 
 void UUPyGameInstance::CallGameInstanceFunction(const char* FunctionName, PyObject* PyArgs)
 {
-	FUPyScopedGIL GIL;
-
-	if (!GameInstanceObject)
+	if (!Py_IsInitialized() || !GameInstanceObject)
 	{
 		return;
 	}
 
+	FUPyScopedGIL GIL;
 	FUPyObjectPtr PyFunc = GetCallableAttribute(GameInstanceObject, FunctionName);
 	if (!PyFunc)
 	{
@@ -50,15 +48,14 @@ bool UUPyGameInstance::EnsureModuleLoaded()
 		return true;
 	}
 
-	const FString ModuleNameStr = GameInstanceModuleName;
-	GameInstanceModule = FUPyObjectPtr::StealReference(PyImport_ImportModule(TCHAR_TO_UTF8(*ModuleNameStr)));
+	GameInstanceModule = FUPyObjectPtr::StealReference(PyImport_ImportModule(TCHAR_TO_UTF8(*GameInstanceModuleName)));
 	if (!GameInstanceModule)
 	{
 		if (PyErr_Occurred())
 		{
 			UPyUtil::LogPythonError();
 		}
-		UE_LOG(LogUnrealPython, Warning, TEXT("Failed to import Python module '%s'. Game instance callbacks will not be executed."), *ModuleNameStr);
+		UE_LOG(LogUnrealPython, Warning, TEXT("Failed to import Python module '%s'. Game instance callbacks will not be executed."), *GameInstanceModuleName);
 		return false;
 	}
 
@@ -89,26 +86,15 @@ bool UUPyGameInstance::CreateGameInstanceObject()
 		return false;
 	}
 
-	PyObject* PySelf = UPyConversion::PythonizeObject(this);
+	FUPyObjectPtr PySelf = FUPyObjectPtr::StealReference(UPyConversion::PythonizeObject(this));
 	if (!PySelf)
 	{
+		UPyUtil::LogPythonError();
 		UE_LOG(LogUnrealPython, Error, TEXT("Failed to pythonize game instance for '%s.%s'."), *GameInstanceModuleName, *GameInstanceFactoryFunctionName);
 		return false;
 	}
 
-	FUPyObjectPtr PyArgs = FUPyObjectPtr::StealReference(PyTuple_Pack(1, PySelf));
-	Py_DECREF(PySelf);
-	if (!PyArgs)
-	{
-		if (PyErr_Occurred())
-		{
-			UPyUtil::LogPythonError();
-		}
-		UE_LOG(LogUnrealPython, Error, TEXT("Failed to create arguments for Python function '%s.%s'."), *GameInstanceModuleName, *GameInstanceFactoryFunctionName);
-		return false;
-	}
-
-	GameInstanceObject = FUPyObjectPtr::StealReference(PyObject_CallObject(PyFactory, PyArgs));
+	GameInstanceObject = FUPyObjectPtr::StealReference(PyObject_CallOneArg(PyFactory, PySelf));
 	if (!GameInstanceObject)
 	{
 		if (PyErr_Occurred())
@@ -131,14 +117,20 @@ bool UUPyGameInstance::CreateGameInstanceObject()
 
 FUPyObjectPtr UUPyGameInstance::GetCallableAttribute(PyObject* Target, const char* FunctionName, bool bWarnIfNotCallable)
 {
-	if (!Target || !PyObject_HasAttrString(Target, FunctionName))
+	FUPyObjectPtr PyFunc;
+	const int Found = Target ? PyObject_GetOptionalAttrString(Target, FunctionName, &PyFunc.Get()) : 0;
+	if (Found < 0)
+	{
+		UPyUtil::LogPythonError();
+		return FUPyObjectPtr();
+	}
+	if (!Found)
 	{
 		UE_LOG(LogUnrealPython, Verbose, TEXT("Python function '%s.%s' not found, skipping."), *GameInstanceModuleName, UTF8_TO_TCHAR(FunctionName));
 		return FUPyObjectPtr();
 	}
 
-	FUPyObjectPtr PyFunc = FUPyObjectPtr::StealReference(PyObject_GetAttrString(Target, FunctionName));
-	if (PyFunc && PyCallable_Check(PyFunc))
+	if (PyCallable_Check(PyFunc))
 	{
 		return PyFunc;
 	}
@@ -150,17 +142,6 @@ FUPyObjectPtr UUPyGameInstance::GetCallableAttribute(PyObject* Target, const cha
 	return FUPyObjectPtr();
 }
 
-bool UUPyGameInstance::HasGameInstanceFunction(const char* FunctionName)
-{
-	FUPyScopedGIL GIL;
-	if (!GameInstanceObject)
-	{
-		return false;
-	}
-
-	return static_cast<bool>(GetCallableAttribute(GameInstanceObject, FunctionName, false));
-}
-
 void UUPyGameInstance::CleanupModule()
 {
 	if (Py_IsInitialized())
@@ -169,30 +150,38 @@ void UUPyGameInstance::CleanupModule()
 		GameInstanceObject.Reset();
 		GameInstanceModule.Reset();
 	}
+	else
+	{
+		GameInstanceObject.Release();
+		GameInstanceModule.Release();
+	}
 }
 
 void UUPyGameInstance::Init()
 {
 	Super::Init();
 	
-	bIsInitialized = true;
+	if (!Py_IsInitialized())
+	{
+		return;
+	}
 
 	FUPyScopedGIL GIL;
 
 	if (CreateGameInstanceObject())
 	{
-		PyObject* PySelf = UPyConversion::PythonizeObject(this);
-		if (!PySelf)
+		FUPyObjectPtr PySelf = FUPyObjectPtr::StealReference(UPyConversion::PythonizeObject(this));
+		FUPyObjectPtr PyArgs = FUPyObjectPtr::StealReference(PySelf ? PyTuple_Pack(1, PySelf.Get()) : nullptr);
+		if (!PyArgs)
 		{
+			UPyUtil::LogPythonError();
 			UE_LOG(LogUnrealPython, Error, TEXT("Failed to pythonize game instance for init callback."));
 			return;
 		}
 
-		FUPyObjectPtr PyArgs = FUPyObjectPtr::StealReference(PyTuple_Pack(1, PySelf));
-		Py_DECREF(PySelf);
 		CallGameInstanceFunction("init", PyArgs);
 
-		if (HasGameInstanceFunction("tick"))
+		if (GetCallableAttribute(GameInstanceObject, "tick", false))
 		{
 			RegisterTicker();
 		}
@@ -201,8 +190,6 @@ void UUPyGameInstance::Init()
 
 void UUPyGameInstance::Shutdown()
 {
-	bIsInitialized = false;
-	
 	UnregisterTicker();
 
 	CallGameInstanceFunction("shutdown");
@@ -220,19 +207,24 @@ void UUPyGameInstance::OnStart()
 
 bool UUPyGameInstance::Tick(float DeltaTime)
 {
-	if (IsEngineExitRequested())
+	if (IsEngineExitRequested() || !Py_IsInitialized())
 	{
 		return false;
 	}
 	
 	FUPyScopedGIL GIL;
 	
-	PyObject* PyDeltaTime = nullptr;
-	if (UPyConversion::Pythonize(DeltaTime, PyDeltaTime))
+	FUPyObjectPtr TickFunc = GetCallableAttribute(GameInstanceObject, "tick");
+	if (!TickFunc)
 	{
-		FUPyObjectPtr PyArgs = FUPyObjectPtr::StealReference(PyTuple_Pack(1, PyDeltaTime));
-		Py_DECREF(PyDeltaTime);
-		CallGameInstanceFunction("tick", PyArgs);
+		return true;
+	}
+
+	FUPyObjectPtr PyDeltaTime = FUPyObjectPtr::StealReference(PyFloat_FromDouble(DeltaTime));
+	FUPyObjectPtr Result = FUPyObjectPtr::StealReference(PyDeltaTime ? PyObject_CallOneArg(TickFunc, PyDeltaTime) : nullptr);
+	if (!Result)
+	{
+		UPyUtil::LogPythonError();
 	}
 
 	return true;

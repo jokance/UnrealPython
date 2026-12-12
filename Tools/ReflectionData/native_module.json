@@ -118,6 +118,11 @@
 				"PyMethodFlags": 4
 			},
 			{
+				"MethodName": "ReloadModule",
+				"MethodDoc": "ReloadModule(module_or_name: Union[module, str]) -> module -- reload a Python module; in the editor this is a hot reload (ue_hotreload.reload_module) that keeps the identity of its definitions or raises and keeps the previous version",
+				"PyMethodFlags": 1
+			},
+			{
 				"MethodName": "CollectGarbage",
 				"MethodDoc": "CollectGarbage() -> None -- run Unreal garbage collection",
 				"PyMethodFlags": 4
@@ -158,6 +163,31 @@
 				"PyMethodFlags": 1
 			},
 			{
+				"MethodName": "GetFunctionFlags",
+				"MethodDoc": "GetFunctionFlags(Type: Union[Class, type], Name: str) -> int -- get raw UFunction flags for a reflected function",
+				"PyMethodFlags": 1
+			},
+			{
+				"MethodName": "GetPropertyFlags",
+				"MethodDoc": "GetPropertyFlags(Type: Union[Class, type], Name: str) -> int -- get raw FProperty flags for a reflected property",
+				"PyMethodFlags": 1
+			},
+			{
+				"MethodName": "GetPropertyRepNotifyName",
+				"MethodDoc": "GetPropertyRepNotifyName(Type: Union[Class, type], Name: str) -> str -- get the reflected RepNotify function name for a property",
+				"PyMethodFlags": 1
+			},
+			{
+				"MethodName": "GetPropertyReplicationInfo",
+				"MethodDoc": "GetPropertyReplicationInfo(Type: Union[Class, type], Name: str) -> dict -- get generated lifetime replication settings for a property",
+				"PyMethodFlags": 1
+			},
+			{
+				"MethodName": "GetPropertyLifetimeReplicationInfo",
+				"MethodDoc": "GetPropertyLifetimeReplicationInfo(Type: Union[Class, type], Name: str) -> dict -- get lifetime replication settings returned by the class default object's GetLifetimeReplicatedProps",
+				"PyMethodFlags": 1
+			},
+			{
 				"MethodName": "IsEditor",
 				"MethodDoc": "IsEditor() -> bool -- tells if the editor is running or not",
 				"PyMethodFlags": 4
@@ -178,6 +208,10 @@
 				"PyMethodFlags": 1
 			}
 		]
+	},
+	"ObjectIterator":
+	{
+		"NativeMethods": []
 	},
 	"ValueDef":
 	{
@@ -395,7 +429,7 @@
 			},
 			{
 				"MethodName": "Index",
-				"MethodDoc": "Index(self, value: _ElemType, start: int = 0, stop: int = -1) -> int -- get the index of the first matching value in this Unreal array, or raise ValueError if missing (equivalent to TArray::IndexOfByKey in C++)",
+				"MethodDoc": "Index(self, value: _ElemType, start: int = 0, stop: int = len(self)) -> int -- get the index of the first matching value in this Unreal array, or raise ValueError if missing (equivalent to TArray::IndexOfByKey in C++)",
 				"PyMethodFlags": 3
 			},
 			{

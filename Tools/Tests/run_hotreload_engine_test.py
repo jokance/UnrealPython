@@ -24,8 +24,9 @@ def main() -> int:
     project = Path(arguments.project).resolve()
     work_dir = project.parent / "Saved" / "UnrealPythonHotReloadTest"
     script_dir = work_dir / "Scripts"
-    shutil.rmtree(work_dir, ignore_errors=True)
-    script_dir.mkdir(parents=True)
+    script_dir.mkdir(parents=True, exist_ok=True)
+    result_path = work_dir / "result.txt"
+    result_path.unlink(missing_ok=True)
     shutil.copy(Path(__file__).resolve().parent / "hotreload_engine_test" / "ue_site.py", script_dir / "ue_site.py")
 
     command = [
@@ -33,6 +34,7 @@ def main() -> int:
         str(project),
         "-game",
         "-nullrhi",
+        "-DisablePython",
         "-unattended",
         "-nosplash",
         "-nosound",
@@ -41,14 +43,17 @@ def main() -> int:
         f"-abslog={work_dir / 'engine.log'}",
     ]
     try:
-        subprocess.run(command, timeout=arguments.timeout, check=False)
+        process = subprocess.run(command, timeout=arguments.timeout, check=False)
     except subprocess.TimeoutExpired:
         print(f"The session did not finish within {arguments.timeout:.0f} seconds and was stopped.")
+        return 1
 
-    result_path = work_dir / "result.txt"
     result = result_path.read_text(encoding="utf-8") if result_path.is_file() else ""
     print(result or f"The test wrote no result; see {work_dir / 'engine.log'}.")
-    return 0 if "DONE failures=0" in result else 1
+    if process.returncode:
+        print(f"Engine exited with code {process.returncode}. See {work_dir / 'engine.log'}.")
+        return 1
+    return 0 if result.splitlines()[-1:] == ["DONE failures=0"] else 1
 
 
 if __name__ == "__main__":

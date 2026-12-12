@@ -49,10 +49,18 @@ if ([string]::IsNullOrWhiteSpace($Target)) {
 $EngineAssociation = Get-EngineAssociation $ProjectFile.FullName
 if ([string]::IsNullOrWhiteSpace($EngineDir)) {
     $EngineDir = Get-FirstExistingPath @(
+        $env:UE_ENGINE_ROOT,
         $env:UE_ENGINE_DIR,
         $env:UNREAL_ENGINE_DIR,
         $env:EngineDir
     )
+}
+
+if ([string]::IsNullOrWhiteSpace($EngineDir) -and $EngineAssociation) {
+    $Builds = Get-ItemProperty -LiteralPath 'HKCU:\Software\Epic Games\Unreal Engine\Builds' -Name $EngineAssociation -ErrorAction SilentlyContinue
+    if ($Builds) {
+        $EngineDir = Get-FirstExistingPath @($Builds.$EngineAssociation)
+    }
 }
 
 if ([string]::IsNullOrWhiteSpace($EngineDir)) {

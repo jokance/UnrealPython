@@ -4,7 +4,7 @@ English | [中文](README.zh.md)
 
 UnrealPython is a plugin for embedding CPython into Unreal Engine at runtime. It bundles its own Python runtime and provides the `ue` module, generated Unreal Engine type wrappers, and Blueprint/C++ interop entry points so projects can access engine objects and write runtime logic in Python.
 
-**Python version**: 3.14.5 (the bundled runtime directory is `ThirdParty/python314`)
+**Bundled Python versions**  Win64 and Android use 3.14.2. Mac and iOS use 3.14.5. The runtimes are in `ThirdParty/python314`.
 
 **Supported Unreal Engine versions**: 5.7, 5.8, 5.9
 
@@ -63,7 +63,15 @@ To speed up game development, try these companion plugins:
    ENGINE_DIR="/Path/To/UnrealEngine/Engine" Plugins/UnrealPython/Tools/GenPy.sh
    ```
 
-   After switching UE versions, run GenPy with the target engine before building the project. For example, `ParticleSystemComponent` belongs to `Engine` in UE 5.7 and 5.8 and to the Cascade plugin's `CascadeRuntime` module in UE 5.9. GenPy uses the target engine's reflection data to update the wrappers and `.pyi` files.
+   When switching UE versions, run GenPy with the target engine before compiling. Set `-EngineDir` or `ENGINE_DIR` above to that engine's path. GenPy rebuilds the C++ bindings and `.pyi` from the project and engine reflection data. Use separate plugin directories if you build multiple versions concurrently.
+
+   | UE version | Module owning `ParticleSystemComponent` | `TextBlock.GetFontSize` and `SetFontSize` |
+   | --- | --- | --- |
+   | 5.7 | `Engine` | Unavailable |
+   | 5.8 | `Engine` | Available |
+   | 5.9 | `CascadeRuntime` (requires Cascade) | Available |
+
+   UE 5.7 and 5.8 use the same wrapper paths but expose different APIs. After building the Editor target, follow the [GenPy regression test](Tools/Tests/genpy_engine_test/ue_site.py) instructions to check the bindings. A successful run logs `UPY_GENPY_PASS` and exits with code 0.
 
    Both scripts set `GENERATE_UNREAL_PYTHON=1` and run UBT in `-Mode=UnrealHeaderTool` for the Editor target. Set the same environment variable if you invoke UBT directly.
 
@@ -104,9 +112,9 @@ For platform-specific runtime build, trimming, packaging, and verification comma
 
 ## Handling Conflicts With UE's Built-in Python
 
-This plugin bundles and initializes Python 3.14.5. It does not use the Python runtime from UE's built-in `PythonScriptPlugin`. UE's built-in Python is commonly used for editor automation and may be enabled indirectly by dependencies from engine plugins such as Niagara, ControlRig, or Sequencer. Once it initializes in the same Editor process, it can conflict with this plugin's Python 3.14.5 through ABI differences, symbols, `sys.path`, extension module loading, and lifecycle management.
+This plugin bundles and initializes Python 3.14. It does not use the Python runtime from UE's built-in `PythonScriptPlugin`. UE's built-in Python is commonly used for editor automation and may be enabled indirectly by dependencies from engine plugins such as Niagara, ControlRig, or Sequencer. Once it initializes in the same Editor process, it can conflict with this plugin's Python 3.14 through ABI differences, symbols, `sys.path`, extension module loading, and lifecycle management.
 
-If you need to use this plugin's Python 3.14.5 in the Editor or PIE, explicitly disabling UE's built-in Python initialization is recommended.
+If you need to use this plugin's Python 3.14 in the Editor or PIE, explicitly disabling UE's built-in Python initialization is recommended.
 
 For a temporary Editor launch, use:
 

@@ -4,7 +4,7 @@
 
 UnrealPython 是一个用于在 Unreal Engine 运行时嵌入 CPython 的插件。它内置 Python 运行时，提供 `ue` 模块、自动生成的 UE 类型包装和 Blueprint/C++ 互调入口，让项目可以用 Python 访问引擎对象并编写运行时逻辑。
 
-**Python 版本**: 3.14.5（插件目录名为 `ThirdParty/python314`）
+**Python 版本**　Win64 和 Android 随附 3.14.2，Mac 和 iOS 随附 3.14.5。运行时位于 `ThirdParty/python314`。
 
 **支持的 Unreal Engine 版本**: 5.7、5.8、5.9
 
@@ -63,7 +63,15 @@ UnrealPython 是一个用于在 Unreal Engine 运行时嵌入 CPython 的插件�
    ENGINE_DIR="/Path/To/UnrealEngine/Engine" Plugins/UnrealPython/Tools/GenPy.sh
    ```
 
-   每次切换 UE 版本后，请先用目标引擎重新运行 GenPy，再编译项目。比如 `ParticleSystemComponent` 在 UE 5.7 和 5.8 中属于 `Engine` 模块，在 UE 5.9 中属于 `Cascade` 插件的 `CascadeRuntime` 模块。GenPy 会根据目标引擎的反射信息更新 wrapper 和 `.pyi` 文件。
+   切换 UE 版本时，请在编译前用目标引擎运行一次 GenPy。把上面的 `-EngineDir` 或 `ENGINE_DIR` 改为该引擎的实际路径。GenPy 会按当前项目和引擎的反射信息重新生成 C++ 绑定与 `.pyi`。同时维护多个版本时，请为每个版本使用独立的插件目录。
+
+   | UE 版本 | `ParticleSystemComponent` 所属模块 | `TextBlock.GetFontSize` 和 `SetFontSize` |
+   | --- | --- | --- |
+   | 5.7 | `Engine` | 无 |
+   | 5.8 | `Engine` | 有 |
+   | 5.9 | `CascadeRuntime`（需启用 Cascade） | 有 |
+
+   5.7 和 5.8 的绑定文件路径相同，部分接口不同。编译 Editor 后可按 [GenPy 回归测试](Tools/Tests/genpy_engine_test/ue_site.py) 中的说明验证当前版本。测试成功时日志中会出现 `UPY_GENPY_PASS`，进程应以 0 退出。
 
    两个脚本都会设置 `GENERATE_UNREAL_PYTHON=1`，并通过 UBT 的 `-Mode=UnrealHeaderTool` 为 Editor target 生成绑定。直接调用 UBT 时也需要设置该环境变量。
 
@@ -104,9 +112,9 @@ Win64 会把 `python314.dll` 和 `python314.zip` staged 到可执行文件目录
 
 ## UE 内置 Python 冲突处理
 
-本插件自带并初始化 Python 3.14.5，不使用 UE 内置 `PythonScriptPlugin` 的 Python 运行时。UE 内置 Python 通常用于编辑器自动化，并且可能被 Niagara、ControlRig、Sequencer 等引擎插件依赖链间接启用；一旦它在同一个 Editor 进程中初始化，就可能和本插件的 Python 3.14.5 产生 ABI、符号、`sys.path`、扩展模块加载和生命周期冲突。
+本插件自带并初始化 Python 3.14，不使用 UE 内置 `PythonScriptPlugin` 的 Python 运行时。UE 内置 Python 通常用于编辑器自动化，并且可能被 Niagara、ControlRig、Sequencer 等引擎插件依赖链间接启用；一旦它在同一个 Editor 进程中初始化，就可能和本插件的 Python 3.14 产生 ABI、符号、`sys.path`、扩展模块加载和生命周期冲突。
 
-如果需要在 Editor 或 PIE 中使用本插件的 Python 3.14.5，推荐显式禁用 UE 内置 Python 初始化。
+如果需要在 Editor 或 PIE 中使用本插件的 Python 3.14，推荐显式禁用 UE 内置 Python 初始化。
 
 临时启动 Editor 时可以使用：
 

@@ -62,9 +62,10 @@ FString FUPyPythonOwnedObjectReferencer::GetReferencerName() const
 	return TEXT("FUPyPythonOwnedObjectReferencer");
 }
 
+static UUPyManager* PyManagerInst = nullptr;
+
 UUPyManager* UUPyManager::Get()
 {
-	static UUPyManager* PyManagerInst = nullptr;
 	if (!PyManagerInst)
 	{
 		PyManagerInst = NewObject<UUPyManager>(GetTransientPackage(), TEXT("UPyManager"), RF_Public | RF_MarkAsRootSet);
@@ -74,12 +75,10 @@ UUPyManager* UUPyManager::Get()
 
 void UUPyManager::Initialize()
 {
-	GUObjectArray.AddUObjectDeleteListener(this);
-#if WITH_EDITOR
-	FCoreUObjectDelegates::OnObjectsReplaced.AddUObject(this, &UUPyManager::OnObjectsReplaced);
-	// Re-instancing Python generated classes only broadcasts OnObjectsReplaced through GEditor, which -game processes lack.
-	FCoreUObjectDelegates::OnObjectsReinstanced.AddUObject(this, &UUPyManager::OnObjectsReplaced);
-#endif
+	if (this != PyManagerInst || TickerHandle.IsValid())
+	{
+		return;
+	}
 
 	if (!FUPyVirtualMachine::Get().InitializePython())
 	{
@@ -91,6 +90,13 @@ void UUPyManager::Initialize()
 		FUPyVirtualMachine::Get().ShutdownPython();
 		return;
 	}
+
+	GUObjectArray.AddUObjectDeleteListener(this);
+#if WITH_EDITOR
+	FCoreUObjectDelegates::OnObjectsReplaced.AddUObject(this, &UUPyManager::OnObjectsReplaced);
+	// Re-instancing Python generated classes only broadcasts OnObjectsReplaced through GEditor, which -game processes lack.
+	FCoreUObjectDelegates::OnObjectsReinstanced.AddUObject(this, &UUPyManager::OnObjectsReplaced);
+#endif
 
 	RedirectOutput();
 
@@ -107,20 +113,17 @@ void UUPyManager::Initialize()
 
 void UUPyManager::Shutdown()
 {
+	// The class default object can be destroyed before the manager that owns the listener.
+	if (this != PyManagerInst || !FUPyVirtualMachine::Get().IsInitialized())
+	{
+		return;
+	}
+
 	GUObjectArray.RemoveUObjectDeleteListener(this);
 
 #if WITH_EDITOR
 	FCoreUObjectDelegates::OnObjectsReplaced.RemoveAll(this);
 	FCoreUObjectDelegates::OnObjectsReinstanced.RemoveAll(this);
-#endif
-
-	if (!FUPyVirtualMachine::Get().IsInitialized())
-	{
-		UUPyTimerManager::Shutdown();
-		return;
-	}
-
-#if WITH_EDITOR
 	FUPyHotReload::Get().Shutdown();
 #endif
 
@@ -139,8 +142,8 @@ void UUPyManager::Shutdown()
 
 void UUPyManager::BeginDestroy()
 {
-	Super::BeginDestroy();
 	Shutdown();
+	Super::BeginDestroy();
 }
 
 void UUPyManager::RedirectOutput()
@@ -204,7 +207,7 @@ void UUPyManager::NotifyUObjectDeleted(const UObjectBase* ObjectBase, int32 Inde
 {
 	UObject* Object = (UObject*)ObjectBase;
 
-	if (!FUPyWrapperObjectFactory::Get().ContainsInstance(Object))
+	if (!Py_IsInitialized() || !FUPyWrapperObjectFactory::Get().ContainsInstance(Object))
 	{
 		return;
 	}
@@ -264,6 +267,12 @@ bool UUPyManager::Tick(float DeltaTime)
 #endif
 
 	FUPyScopedGIL GIL;
-	PyRun_SimpleString("import ue_site; ue_site.on_tick()");
+	// Resolve the current callback after hot reload without compiling a script every frame.
+	const FUPyObjectPtr Site = FUPyObjectPtr::StealReference(PyImport_ImportModule("ue_site"));
+	const FUPyObjectPtr Result = FUPyObjectPtr::StealReference(Site ? PyObject_CallMethod(Site, "on_tick", nullptr) : nullptr);
+	if (!Result)
+	{
+		PyErr_Print();
+	}
 	return true;
 }

@@ -14,15 +14,15 @@ RUNTIME_ROOT="${PLUGIN_DIR}/ThirdParty/python314/android"
 CONTENT_PYTHON_DIR="${PLUGIN_DIR}/Content/Python"
 
 usage() {
-	cat <<'EOF'
+	cat <<EOF
 Usage:
   build_android_python_runtime.sh [options]
 
 Options:
   --host HOST        Build one Android host triplet. May be repeated.
                      Defaults to aarch64-linux-android and x86_64-linux-android.
-  --python VERSION  CPython version. Default: 3.14.5.
-  --api LEVEL       Android API level. Default: 24.
+  --python VERSION  CPython version. Default: $PYTHON_VERSION.
+  --api LEVEL       Android API level. Default: $ANDROID_API_LEVEL.
   --work-dir DIR    Build workspace. Default: <project>/Intermediate/UnrealPython/PythonAndroidBuild.
   --clean           Remove the script-managed source/build directory before building.
   -h, --help        Show this help.

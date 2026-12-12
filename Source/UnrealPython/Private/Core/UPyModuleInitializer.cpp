@@ -1,5 +1,6 @@
 
 #include "UPyModuleInitializer.h"
+#include <cstring>
 #include "Core/UPyPtr.h"
 #include "Core/UPyCore.h"
 #include "Engine/BlueprintGeneratedClass.h"
@@ -35,23 +36,28 @@ static PyTypeObject UPyUEModuleType = {
 static PyObject* Getattro2UEModule(PyObject* Self, PyObject* AttrName)
 {
 	PyObject* FoundPyType = UPyUEModuleType.tp_base->tp_getattro(Self, AttrName);
-	if (FoundPyType)
+	if (FoundPyType || !PyErr_ExceptionMatches(PyExc_AttributeError))
 	{
 		return FoundPyType;
 	}
 
 	PyErr_Clear();
 
-	const char* AttrStr = PyUnicode_AsUTF8(AttrName);
+	Py_ssize_t Length = 0;
+	const char* AttrStr = PyUnicode_AsUTF8AndSize(AttrName, &Length);
 	if (!AttrStr || PyErr_Occurred())
 	{
 		return nullptr;
 	}
 
-	FoundPyType = FUPyModuleInitializer::Get().FindOrAddPyTypeByName(AttrStr);
-	if (!FoundPyType)
+	// Unreal type names cannot contain embedded NULs. Never resolve a truncated prefix.
+	if (!std::memchr(AttrStr, '\0', Length))
 	{
-		PyErr_Format(PyExc_AttributeError, "ue module has not attr: %s", AttrStr);
+		FoundPyType = FUPyModuleInitializer::Get().FindOrAddPyTypeByName(UTF8_TO_TCHAR(AttrStr));
+	}
+	if (!FoundPyType && !PyErr_Occurred())
+	{
+		PyErr_Format(PyExc_AttributeError, "module 'ue' has no attribute '%U'", AttrName);
 	}
 
 	return FoundPyType;
@@ -139,17 +145,14 @@ PyObject* FUPyModuleInitializer::FindOrAddPyTypeByName(const FString& AttrName)
 		}
 	}
 
-	PyObject* FoundPyType = nullptr;
+	const PyTypeObject* PyType = nullptr;
+	FUPyWrapperTypeRegistry& Registry = FUPyWrapperTypeRegistry::Get();
 	if (Class)
 	{
 		if (Class->HasAnyInternalFlags(EInternalObjectFlags::Native))
 		{
 			check(!((UObject*)Class)->IsA<UBlueprintGeneratedClass>());
-			if (const PyTypeObject* PyType = FUPyWrapperTypeRegistry::Get().GetWrappedClassType(Class))
-			{
-				FoundPyType = (PyObject*)PyType;
-				PyDict_SetItemString(PyUEDict, PyType->tp_name, FoundPyType);
-			}
+			PyType = Registry.GetWrappedClassType(Class);
 		}
 	}
 	else if (Struct)
@@ -157,28 +160,20 @@ PyObject* FUPyModuleInitializer::FindOrAddPyTypeByName(const FString& AttrName)
 		if (Struct->HasAnyInternalFlags(EInternalObjectFlags::Native))
 		{
 			check(!Struct->IsA<UUserDefinedStruct>());
-			if (const PyTypeObject* PyType = FUPyWrapperTypeRegistry::Get().GetWrappedStructType(Struct))
-			{
-				FoundPyType = (PyObject*)PyType;
-				PyDict_SetItemString(PyUEDict, PyType->tp_name, FoundPyType);
-			}
+			PyType = Registry.GetWrappedStructType(Struct);
 		}
 	}
-	else if (Enum)
+	else if (Enum && Enum->HasAnyInternalFlags(EInternalObjectFlags::Native))
 	{
-		if (Enum->HasAnyInternalFlags(EInternalObjectFlags::Native))
-		{
-			check(!Enum->IsA<UUserDefinedEnum>());
-			if (const PyTypeObject* PyType = FUPyWrapperTypeRegistry::Get().GetWrappedEnumType(Enum))
-			{
-				FoundPyType = (PyObject*)PyType;
-				PyDict_SetItemString(PyUEDict, PyType->tp_name, FoundPyType);
-			}
-		}
+		check(!Enum->IsA<UUserDefinedEnum>());
+		PyType = Registry.GetWrappedEnumType(Enum);
 	}
 
-	Py_XINCREF(FoundPyType);
-	return FoundPyType;
+	if (!PyType || PyDict_SetItemString(PyUEDict, PyType->tp_name, (PyObject*)PyType) < 0)
+	{
+		return nullptr;
+	}
+	return Py_NewRef((PyObject*)PyType);
 }
 
 bool FUPyModuleInitializer::InitializeMainModule()
@@ -214,13 +209,16 @@ bool FUPyModuleInitializer::InitializeUEModule()
 		return false;
 	}
 
-	PyModule_AddFunctions(PyUEModule, UEPyMethodDefs);
+	if (PyModule_AddFunctions(PyUEModule, UEPyMethodDefs) < 0)
+	{
+		return false;
+	}
 
 	Py_SET_TYPE(PyUEModule, UEModuleType);
 
 	PyUEDict = FUPyObjectPtr::NewReference(PyModule_GetDict(PyUEModule));
 
-	return true;
+	return PyUEDict.IsValid();
 }
 
 void FUPyModuleInitializer::InitializeCoreModule()
@@ -262,11 +260,10 @@ void FUPyModuleInitializer::InitializeCoreModule()
 
 	InitializeAutoGenWrapperTypes(NativePythonModule);
 
-	FUPyWrapperTypeRegistry::Get().RegisterNativePythonModule(MoveTemp(NativePythonModule));
-
 	FUnrealPythonModule::OnInitializePythonWrappers.Broadcast();
 
 	FUPyWrapperTypeRegistry::Get().StartCreateAutoWrappedTypes(NativePythonModule);
+	FUPyWrapperTypeRegistry::Get().RegisterNativePythonModule(MoveTemp(NativePythonModule));
 }
 
 void FUPyModuleInitializer::ConfigureModuleGlobals()

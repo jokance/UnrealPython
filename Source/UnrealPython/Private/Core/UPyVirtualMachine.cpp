@@ -478,17 +478,11 @@ bool FUPyVirtualMachine::ConfigurePython(PyConfig& PythonConfig)
 	// Initialize this before pre-initialization so every failure path may safely clear it.
 	PyConfig_InitIsolatedConfig(&PythonConfig);
 
-	// Check if the interpreter is should run in isolation mode.
-	int IsolatedInterpreterFlag = 1; // PythonPluginSettings->bIsolateInterpreterEnvironment ? 1 : 0;
-
-	// Pre-initialize python with utf-8 encoding and possibly isolated mode
 	PyPreConfig PreConfig;
 	PyPreConfig_InitIsolatedConfig(&PreConfig);
 
 	PreConfig.parse_argv = 0;
 	PreConfig.utf8_mode = 1;
-	PreConfig.isolated = IsolatedInterpreterFlag;
-	PreConfig.use_environment = !IsolatedInterpreterFlag;
 
 	if (PyStatus Status = Py_PreInitialize(&PreConfig);
 		!ensure(!PyStatus_Exception(Status)))
@@ -497,12 +491,9 @@ bool FUPyVirtualMachine::ConfigurePython(PyConfig& PythonConfig)
 		return false;
 	}
 
-	PythonConfig.use_environment = !IsolatedInterpreterFlag;
-	PythonConfig.isolated = IsolatedInterpreterFlag;
 	PythonConfig.module_search_paths_set = 1;
-	// PythonConfig.stdio_encoding = Utf8String.GetData();
 
-	ConfigureSearchPaths( PythonConfig);
+	ConfigureSearchPaths(PythonConfig);
 	return true;
 }
 
@@ -622,11 +613,19 @@ void FUPyVirtualMachine::ConfigureSearchPaths(PyConfig& PythonConfig)
 
 	for (const FDirectoryPath& AdditionalPath : PySettings->AdditionalPaths)
 	{
-		FString PathToAdd = FPaths::Combine(FPaths::ProjectDir(), AdditionalPath.Path);
-		PyWideStringList_Append(&PythonConfig.module_search_paths, TCHAR_TO_WCHAR(*FPaths::ConvertRelativePathToFull(PathToAdd)));
+		if (AdditionalPath.Path.IsEmpty())
+		{
+			continue;
+		}
+		const FString PathToAdd = FPaths::Combine(FPaths::ProjectDir(), AdditionalPath.Path);
+		const FString FullPath = FPaths::ConvertRelativePathToFull(PathToAdd);
+		PyWideStringList_Append(&PythonConfig.module_search_paths, TCHAR_TO_WCHAR(*FullPath));
 
-		FString AbsoluteScriptDir = IFileManager::Get().ConvertToAbsolutePathForExternalAppForRead(*PathToAdd);
-		PyWideStringList_Append(&PythonConfig.module_search_paths, TCHAR_TO_WCHAR(*AbsoluteScriptDir));
+		const FString ExternalPath = IFileManager::Get().ConvertToAbsolutePathForExternalAppForRead(*PathToAdd);
+		if (!FPaths::IsSamePath(FullPath, ExternalPath))
+		{
+			PyWideStringList_Append(&PythonConfig.module_search_paths, TCHAR_TO_WCHAR(*ExternalPath));
+		}
 	}
 
 #if WITH_EDITOR
@@ -640,8 +639,6 @@ void FUPyVirtualMachine::ConfigureSearchPaths(PyConfig& PythonConfig)
 		}
 	}
 #endif
-
-	UE_LOG(LogUnrealPython, Log, TEXT("ConfigureSearchPaths--------: %s"), *FPaths::ProjectUserDir());
 }
 
 TArray<FString> FUPyVirtualMachine::GetScriptDirectories() const
@@ -677,36 +674,33 @@ FString FUPyVirtualMachine::GetPythonScriptPath() const
 
 void FUPyVirtualMachine::SetPythonSysArgv()
 {
-	PyObject* SysModule = PyImport_ImportModule("sys");
-	if (!SysModule)
+	const TArray<FString> Args = ParseCommandLineArgs(FCommandLine::GetOriginal());
+	if (Args.IsEmpty())
+	{
+		return;
+	}
+
+	FUPyObjectPtr ListArgs = FUPyObjectPtr::StealReference(PyList_New(Args.Num()));
+	if (!ListArgs)
 	{
 		UPyUtil::LogPythonError();
 		return;
 	}
 
-	const TCHAR* CommandLine = FCommandLine::GetOriginal();
-	TArray<FString> Args = ParseCommandLineArgs(CommandLine);
-	if (Args.Num() <= 0)
+	for (int32 Index = 0; Index < Args.Num(); ++Index)
 	{
-		Py_DECREF(SysModule);
-		return;
+		PyObject* PyArg = PyUnicode_FromWideChar(TCHAR_TO_WCHAR(*Args[Index]), -1);
+		if (!PyArg)
+		{
+			UPyUtil::LogPythonError();
+			return;
+		}
+		PyList_SET_ITEM(ListArgs.Get(), Index, PyArg);
 	}
-
-	PyObject* ListArgs = PyList_New(Args.Num());
-	if (!ListArgs)
+	if (PySys_SetObject("argv", ListArgs) < 0)
 	{
-		Py_DECREF(SysModule);
-		return;
+		UPyUtil::LogPythonError();
 	}
-
-	for (int32 i = 0; i < Args.Num(); i++)
-	{
-		PyObject* PyArg = PyUnicode_FromKindAndData((int)sizeof(TCHAR), *Args[i], Args[i].Len());
-		PyList_SetItem(ListArgs, i, PyArg);
-	}
-	PyObject_SetAttrString(SysModule, "argv", ListArgs);
-	Py_DECREF(ListArgs);
-	Py_DECREF(SysModule);
 }
 
 TArray<FString> FUPyVirtualMachine::ParseCommandLineArgs(const TCHAR* InCommandLine) const

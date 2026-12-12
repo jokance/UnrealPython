@@ -1,6 +1,7 @@
 
 #include "UPyCodeGenerator.h"
 #include "ProfilingDebugging/ScopedTimers.h"
+#include "Core/UPyGIL.h"
 #include "Utils/UPyGenUtil.h"
 #include "Utils/UPyUtil.h"
 #include "UObject/UnrealType.h"
@@ -10,7 +11,7 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "HAL/FileManager.h"
-#include "JsonObjectConverter.h"
+#include "Interfaces/IPluginManager.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
 #include "Policies/PrettyJsonPrintPolicy.h"
@@ -32,8 +33,6 @@ FUPyCodeGenerator::FUPyCodeGenerator()
 
 void FUPyCodeGenerator::GenerateAllCode()
 {
-	NativeModulesJson.Reset();
-
 	double GenerateDuration = 0.0;
 	{
 		FScopedDurationTimer GenerateDurationTimer(GenerateDuration);
@@ -41,63 +40,54 @@ void FUPyCodeGenerator::GenerateAllCode()
 		SaveJsonToFile();
 	}
 
-	UE_LOG(LogUnrealPython, Verbose, TEXT("Took %f seconds to generate and initialize Python wrapped types for the initial load."), GenerateDuration);
+	UE_LOG(LogUnrealPython, Verbose, TEXT("Native Python metadata export took %f seconds."), GenerateDuration);
 }
 
 void FUPyCodeGenerator::SaveJsonToFile() const
 {
-	TSharedRef<FJsonObject> RootJson = MakeShared<FJsonObject>();
-
-	TArray<FNativeModuleMethodJsonInfo> UnrealModuleMethodJsonArray;
-	const TArray<UPyGenUtil::FNativePythonModule>& NativeModules = FUPyWrapperTypeRegistry::Get().GetNativePythonModules();
-	for (const UPyGenUtil::FNativePythonModule& NativeModule : NativeModules)
+	const TSharedPtr<IPlugin> Plugin = IPluginManager::Get().FindPlugin(TEXT("UnrealPython"));
+	if (!Plugin || !Py_IsInitialized())
 	{
-		for (PyTypeObject* Type : NativeModule.PyModuleTypes)
+		UE_LOG(LogUnrealPython, Error, TEXT("Cannot export native metadata without an initialized UnrealPython plugin."));
+		return;
+	}
+
+	TSharedRef<FJsonObject> RootJson = MakeShared<FJsonObject>();
+	TArray<FNativeModuleJsonInfo> NativeModulesJson;
+
+	auto AppendMethods = [](TArray<FNativeModuleMethodJsonInfo>& Out, const PyMethodDef* Methods)
+	{
+		for (const PyMethodDef* Method = Methods; Method && Method->ml_name; ++Method)
 		{
-			if (!Type || !Type->tp_name)
+			FNativeModuleMethodJsonInfo& Info = Out.AddDefaulted_GetRef();
+			Info.MethodName = UTF8_TO_TCHAR(Method->ml_name);
+			Info.PyMethodFlags = Method->ml_flags;
+			if (Method->ml_doc)
 			{
-				continue;
+				Info.MethodDoc = UTF8_TO_TCHAR(Method->ml_doc);
 			}
+		}
+	};
 
-			const FString ModuleName = UTF8_TO_TCHAR(Type->tp_name);
-			FNativeModuleJsonInfo& ModuleInfo = NativeModulesJson.AddDefaulted_GetRef();
-			ModuleInfo.ModuleName = ModuleName;
-
-			if (Type->tp_methods)
+	{
+		FUPyScopedGIL GIL;
+		NativeModulesJson.AddDefaulted_GetRef().ModuleName = TEXT("ue");
+		for (const UPyGenUtil::FNativePythonModule& NativeModule : FUPyWrapperTypeRegistry::Get().GetNativePythonModules())
+		{
+			AppendMethods(NativeModulesJson[0].NativeMethods, NativeModule.PyModuleMethods);
+			for (const PyTypeObject* Type : NativeModule.PyModuleTypes)
 			{
-				for (const PyMethodDef* Method = Type->tp_methods; Method && Method->ml_name; ++Method)
+				if (Type && Type->tp_name)
 				{
-					FNativeModuleMethodJsonInfo MethodInfo;
-					MethodInfo.MethodName = UTF8_TO_TCHAR(Method->ml_name);
-					MethodInfo.PyMethodFlags = Method->ml_flags;
-					if (Method->ml_doc)
-					{
-						MethodInfo.MethodDoc = UTF8_TO_TCHAR(Method->ml_doc);
-					}
-					ModuleInfo.NativeMethods.Add(MoveTemp(MethodInfo));
+					FNativeModuleJsonInfo& ModuleInfo = NativeModulesJson.AddDefaulted_GetRef();
+					ModuleInfo.ModuleName = UTF8_TO_TCHAR(Type->tp_name);
+					AppendMethods(ModuleInfo.NativeMethods, Type->tp_methods);
 				}
 			}
 		}
-
-		for (const PyMethodDef* Method = NativeModule.PyModuleMethods; Method && Method->ml_name; ++Method)
-		{
-			FNativeModuleMethodJsonInfo MethodInfo;
-			MethodInfo.MethodName = UTF8_TO_TCHAR(Method->ml_name);
-			MethodInfo.PyMethodFlags = Method->ml_flags;
-			if (Method->ml_doc)
-			{
-				MethodInfo.MethodDoc = UTF8_TO_TCHAR(Method->ml_doc);
-			}
-			UnrealModuleMethodJsonArray.Add(MoveTemp(MethodInfo));
-		}
 	}
 
-	FNativeModuleJsonInfo UnrealModuleJsonInfo;
-	UnrealModuleJsonInfo.ModuleName = "ue";
-	UnrealModuleJsonInfo.NativeMethods = MoveTemp(UnrealModuleMethodJsonArray);
-	NativeModulesJson.Insert(UnrealModuleJsonInfo, 0);
-	
-	for (FNativeModuleJsonInfo& ModuleJsonInfo : NativeModulesJson)
+	for (const FNativeModuleJsonInfo& ModuleJsonInfo : NativeModulesJson)
 	{
 		TSharedPtr<FJsonObject> ModuleJsonObject = MakeShared<FJsonObject>();
 
@@ -121,7 +111,7 @@ void FUPyCodeGenerator::SaveJsonToFile() const
 
 	if (bSerialised)
 	{
-		const FString OutputDir = FPaths::Combine(FPaths::ProjectPluginsDir(), TEXT("UnrealPython"), TEXT("Tools"), TEXT("ReflectionData"));
+		const FString OutputDir = FPaths::Combine(Plugin->GetBaseDir(), TEXT("Tools"), TEXT("ReflectionData"));
 		IFileManager::Get().MakeDirectory(*OutputDir, true);
 
 		const FString OutputPath = FPaths::Combine(OutputDir, TEXT("native_module.json"));

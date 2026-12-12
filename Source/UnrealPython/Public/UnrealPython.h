@@ -24,6 +24,7 @@ public:
 #if WITH_EDITOR
 private:
 	void UnregisterCommandExecutor();
+	FDelegateHandle MenuStartupHandle;
 	class IConsoleCommandExecutor* CmdExec = nullptr;
 #endif
 };

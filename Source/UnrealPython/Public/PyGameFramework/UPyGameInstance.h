@@ -31,7 +31,6 @@ private:
 	bool EnsureModuleLoaded();
 	bool CreateGameInstanceObject();
 	FUPyObjectPtr GetCallableAttribute(PyObject* Target, const char* FunctionName, bool bWarnIfNotCallable = true);
-	bool HasGameInstanceFunction(const char* FunctionName);
 	void CleanupModule();
 
 	bool Tick(float DeltaTime);
@@ -41,6 +40,4 @@ private:
 	FUPyObjectPtr GameInstanceModule;
 	FUPyObjectPtr GameInstanceObject;
 	FTSTicker::FDelegateHandle TickerHandle;
-
-	bool bIsInitialized;
 };

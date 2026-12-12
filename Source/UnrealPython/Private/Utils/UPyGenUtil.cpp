@@ -185,8 +185,11 @@ bool& FMultithreadedGenerationContext::GetMultithreadedGenerationRef()
 
 void FNativePythonModule::AddType(PyTypeObject* InType, bool bIsNative)
 {
-	Py_INCREF(InType);
-	PyModule_AddObject(PyModule, InType->tp_name, (PyObject*)InType);
+	if (PyModule_AddObjectRef(PyModule, InType->tp_name, (PyObject*)InType) < 0)
+	{
+		UPyUtil::LogPythonError();
+		return;
+	}
 
 	if (bIsNative)
 	{

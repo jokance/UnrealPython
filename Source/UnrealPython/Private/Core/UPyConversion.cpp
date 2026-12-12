@@ -35,6 +35,25 @@ namespace UPyConversion
 namespace Internal
 {
 
+// Null from a CPython allocator or wrapper factory is a failure. Py_None is a valid result.
+static FUPyConversionResult PythonizeResult(PyObject* Object, ESetErrorState SetErrorState)
+{
+	if (Object)
+	{
+		return FUPyConversionResult::Success();
+	}
+
+	if (SetErrorState == ESetErrorState::No)
+	{
+		PyErr_Clear();
+	}
+	else if (!PyErr_Occurred())
+	{
+		PyErr_SetString(PyExc_TypeError, "Failed to create Python value");
+	}
+	return FUPyConversionResult::Failure();
+}
+
 FUPyConversionResult NativizeStructInstance(PyObject* PyObj, UScriptStruct* StructType, void* StructInstance, const ESetErrorState SetErrorState)
 {
 	FUPyConversionResult Result = FUPyConversionResult::Failure();
@@ -52,7 +71,7 @@ FUPyConversionResult NativizeStructInstance(PyObject* PyObj, UScriptStruct* Stru
 FUPyConversionResult PythonizeStructInstance(UScriptStruct* StructType, const void* StructInstance, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 {
 	OutPyObj = (PyObject*)FUPyWrapperStructFactory::Get().CreateInstance(StructType, (void*)StructInstance, FUPyWrapperOwnerContext(), EUPyConversionMethod::Copy);
-	return FUPyConversionResult::Success();
+	return Internal::PythonizeResult(OutPyObj, SetErrorState);
 }
 
 FUPyConversionResult NativizeError(PyObject* PyObj, const ESetErrorState SetErrorState, const TCHAR* InErrorType, const TCHAR* InReason = nullptr)
@@ -230,21 +249,21 @@ template <typename T>
 FUPyConversionResult PythonizeSigned(const T Val, PyObject*& OutPyObj, const ESetErrorState SetErrorState, const TCHAR* InErrorType)
 {
 	OutPyObj = PyLong_FromLongLong(Val);
-	return FUPyConversionResult::Success();
+	return Internal::PythonizeResult(OutPyObj, SetErrorState);
 }
 
 template <typename T>
 FUPyConversionResult PythonizeUnsigned(const T Val, PyObject*& OutPyObj, const ESetErrorState SetErrorState, const TCHAR* InErrorType)
 {
 	OutPyObj = PyLong_FromUnsignedLongLong(Val);
-	return FUPyConversionResult::Success();
+	return Internal::PythonizeResult(OutPyObj, SetErrorState);
 }
 
 template <typename T>
 FUPyConversionResult PythonizeReal(const T Val, PyObject*& OutPyObj, const ESetErrorState SetErrorState, const TCHAR* InErrorType)
 {
 	OutPyObj = PyFloat_FromDouble(Val);
-	return FUPyConversionResult::Success();
+	return Internal::PythonizeResult(OutPyObj, SetErrorState);
 }
 
 } // namespace Internal
@@ -436,7 +455,7 @@ FUPyConversionResult Pythonize(const char* Val, PyObject*& OutPyObj, const ESetE
 		Py_INCREF(Py_None);
 		OutPyObj = Py_None;
 	}
-	return FUPyConversionResult::Success();
+	return Internal::PythonizeResult(OutPyObj, SetErrorState);
 }
 	
 FUPyConversionResult Nativize(PyObject* PyObj, FString& OutVal, const ESetErrorState SetErrorState)
@@ -447,24 +466,6 @@ FUPyConversionResult Nativize(PyObject* PyObj, FString& OutVal, const ESetErrorS
 		OutVal = UTF8_TO_TCHAR(TempChar);
 		return FUPyConversionResult::Success();
 	}
-	
-	// if (PyUnicode_Check(PyObj))
-	// {
-	// 	FUPyObjectPtr PyBytesObj = FUPyObjectPtr::StealReference(PyUnicode_AsUTF8String(PyObj));
-	// 	if (PyBytesObj)
-	// 	{
-	// 		const char* PyUtf8Buffer = PyBytes_AsString(PyBytesObj);
-	// 		OutVal = UTF8_TO_TCHAR(PyUtf8Buffer);
-	// 		return FUPyConversionResult::Success();
-	// 	}
-	// }
-
-	// if (PyObject_IsInstance(PyObj, (PyObject*)&PyWrapperNameType) == 1)
-	// {
-	// 	FPyWrapperName* PyWrappedName = (FPyWrapperName*)PyObj;
-	// 	OutVal = PyWrappedName->Value.ToString();
-	// 	return FUPyConversionResult::SuccessWithCoercion();
-	// }
 
 	UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("Nativize"), *FString::Printf(TEXT("Cannot nativize '%s' as 'String'"), *UPyUtil::GetFriendlyTypename(PyObj)));
 }
@@ -472,24 +473,17 @@ FUPyConversionResult Nativize(PyObject* PyObj, FString& OutVal, const ESetErrorS
 FUPyConversionResult Pythonize(const FString& Val, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 {
 	OutPyObj = PyUnicode_FromString(TCHAR_TO_UTF8(*Val));
-	return FUPyConversionResult::Success();
+	return Internal::PythonizeResult(OutPyObj, SetErrorState);
 }
 
 FUPyConversionResult Nativize(PyObject* PyObj, FName& OutVal, const ESetErrorState SetErrorState)
 {
-	// if (PyObject_IsInstance(PyObj, (PyObject*)&PyWrapperNameType) == 1)
-	// {
-	// 	FPyWrapperName* PyWrappedName = (FPyWrapperName*)PyObj;
-	// 	OutVal = PyWrappedName->Value;
-	// 	return FUPyConversionResult::Success();
-	// }
-
 	FString NameStr;
 	if (Nativize(PyObj, NameStr, ESetErrorState::No))
 	{
 		if (NameStr.Len() >= NAME_SIZE)
 		{
-			UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("Nativize"), *FString::Printf(TEXT("Cannot nativize '%s' as 'Name' (lenth: %d, max length: %d)"), *UPyUtil::GetFriendlyTypename(PyObj), NameStr.Len(), NAME_SIZE - 1));
+			UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("Nativize"), *FString::Printf(TEXT("Cannot nativize '%s' as 'Name' (length: %d, max length: %d)"), *UPyUtil::GetFriendlyTypename(PyObj), NameStr.Len(), NAME_SIZE - 1));
 		}
 
 		OutVal = *NameStr;
@@ -501,20 +495,11 @@ FUPyConversionResult Nativize(PyObject* PyObj, FName& OutVal, const ESetErrorSta
 
 FUPyConversionResult Pythonize(const FName& Val, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 {
-	return Pythonize(Val.ToString(), OutPyObj);
-	// OutPyObj = (PyObject*)FPyWrapperNameFactory::Get().CreateInstance(Val);
-	// return FUPyConversionResult::Success();
+	return Pythonize(Val.ToString(), OutPyObj, SetErrorState);
 }
 
 FUPyConversionResult Nativize(PyObject* PyObj, FText& OutVal, const ESetErrorState SetErrorState)
 {
-	// if (PyObject_IsInstance(PyObj, (PyObject*)&PyWrapperTextType) == 1)
-	// {
-	// 	FPyWrapperText* PyWrappedText = (FPyWrapperText*)PyObj;
-	// 	OutVal = PyWrappedText->Value;
-	// 	return FUPyConversionResult::Success();
-	// }
-
 	FString TextStr;
 	if (Nativize(PyObj, TextStr, ESetErrorState::No))
 	{
@@ -527,9 +512,7 @@ FUPyConversionResult Nativize(PyObject* PyObj, FText& OutVal, const ESetErrorSta
 
 FUPyConversionResult Pythonize(const FText& Val, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 {
-	return Pythonize(Val.ToString(), OutPyObj);
-	// OutPyObj = (PyObject*)FPyWrapperTextFactory::Get().CreateInstance(Val);
-	// return FUPyConversionResult::Success();
+	return Pythonize(Val.ToString(), OutPyObj, SetErrorState);
 }
 
 FUPyConversionResult Nativize(PyObject* PyObj, FFieldPath& OutVal, const ESetErrorState SetErrorState)
@@ -547,29 +530,17 @@ FUPyConversionResult Nativize(PyObject* PyObj, FFieldPath& OutVal, const ESetErr
 FUPyConversionResult Pythonize(const FFieldPath& Val, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 {
 	OutPyObj = (PyObject*)FUPyWrapperFieldPathFactory::Get().CreateInstance(Val);
-	return FUPyConversionResult::Success();
+	return Internal::PythonizeResult(OutPyObj, SetErrorState);
 }
 
 
 FUPyConversionResult Nativize(PyObject* PyObj, void*& OutVal, const ESetErrorState SetErrorState)
 {
-	// CObject was removed in Python 3.2
-#if !(PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 2)
-	if (PyCObject_Check(PyObj))
-	{
-		OutVal = PyCObject_AsVoidPtr(PyObj);
-		return FUPyConversionResult::Success();
-	}
-#endif	// !(PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 2)
-
-	// Capsule was added in Python 2.7 and 3.1
-#if PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 1
 	if (PyCapsule_CheckExact(PyObj))
 	{
 		OutVal = PyCapsule_GetPointer(PyObj, PyCapsule_GetName(PyObj));
 		return FUPyConversionResult::Success();
 	}
-#endif	// PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 1
 
 	if (PyObj == Py_None)
 	{
@@ -593,12 +564,7 @@ FUPyConversionResult Pythonize(void* Val, PyObject*& OutPyObj, const ESetErrorSt
 {
 	if (Val)
 	{
-		// Use Capsule for Python 3.1+, and CObject for older versions
-#if PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 1
 		OutPyObj = PyCapsule_New(Val, nullptr, nullptr);
-#else	// PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 1
-		OutPyObj = PyCObject_FromVoidPtr(Val, nullptr);
-#endif	// PY_MAJOR_VERSION >= 3 && PY_MINOR_VERSION >= 1
 	}
 	else
 	{
@@ -606,7 +572,7 @@ FUPyConversionResult Pythonize(void* Val, PyObject*& OutPyObj, const ESetErrorSt
 		OutPyObj = Py_None;
 	}
 
-	return FUPyConversionResult::Success();
+	return Internal::PythonizeResult(OutPyObj, SetErrorState);
 }
 
 FUPyConversionResult Nativize(PyObject* PyObj, UObject*& OutVal, const ESetErrorState SetErrorState)
@@ -664,7 +630,7 @@ FUPyConversionResult PythonizeObject(UObject* Val, PyObject*& OutPyObj, const ES
 		OutPyObj = Py_None;
 	}
 
-	return FUPyConversionResult::Success();
+	return Internal::PythonizeResult(OutPyObj, SetErrorState);
 }
 
 PyObject* PythonizeObject(UObject* Val, const ESetErrorState SetErrorState)
@@ -859,7 +825,7 @@ FUPyConversionResult PythonizeProperty(const FProperty* Prop, const void* ValueA
 	if (Prop->ArrayDim > 1)
 	{
 		OutPyObj = (PyObject*)FUPyWrapperFixedArrayFactory::Get().CreateInstance((void*)ValueAddr, Prop, FUPyWrapperOwnerContext(OwnerPyObj, OwnerPyObj ? Prop : nullptr), ConversionMethod);
-		return FUPyConversionResult::Success();
+		return Internal::PythonizeResult(OutPyObj, SetErrorState);
 	}
 
 	return PythonizeProperty_Direct(Prop, ValueAddr, OutPyObj, ConversionMethod, OwnerPyObj, SetErrorState);
@@ -1284,20 +1250,20 @@ FUPyConversionResult PythonizeProperty_Direct(const FProperty* Prop, const void*
 			Py_INCREF(Py_None);
 			OutPyObj = Py_None;
 		}
-		return FUPyConversionResult::Success();
+		return Internal::PythonizeResult(OutPyObj, SetErrorState);
 	}
 
 	if (const FStructProperty* CastProp = CastField<FStructProperty>(Prop))
 	{
 		OutPyObj = (PyObject*)FUPyWrapperStructFactory::Get().CreateInstance(CastProp->Struct, (void*)ValueAddr, OwnerContext, ConversionMethod);
-		return FUPyConversionResult::Success();
+		return Internal::PythonizeResult(OutPyObj, SetErrorState);
 	}
 
 	if (const FDelegateProperty* CastProp = CastField<FDelegateProperty>(Prop))
 	{
 		const FScriptDelegate* Value = CastProp->GetPropertyValuePtr(ValueAddr);
 		OutPyObj = (PyObject*)FUPyWrapperDelegateFactory::Get().CreateInstance(CastProp->SignatureFunction, (FScriptDelegate*)Value, CastProp, OwnerContext, ConversionMethod);
-		return FUPyConversionResult::Success();
+		return Internal::PythonizeResult(OutPyObj, SetErrorState);
 	}
 
 	if (const FMulticastDelegateProperty* CastProp = CastField<FMulticastDelegateProperty>(Prop))
@@ -1306,33 +1272,25 @@ FUPyConversionResult PythonizeProperty_Direct(const FProperty* Prop, const void*
 		// every operation. Passing null prevents the wrapper from caching a stale pointer.
 		const FMulticastScriptDelegate* Value = CastField<FMulticastSparseDelegateProperty>(CastProp) ? nullptr : CastProp->GetMulticastDelegate(ValueAddr);
 		OutPyObj = (PyObject*)FUPyWrapperMulticastDelegateFactory::Get().CreateInstance(CastProp->SignatureFunction, (FMulticastScriptDelegate*)Value, (void*)ValueAddr, CastProp, OwnerContext, ConversionMethod);
-		return FUPyConversionResult::Success();
+		return Internal::PythonizeResult(OutPyObj, SetErrorState);
 	}
-
-	// TODO: We're just not handling sparse delegates at this time
-	/*if (const FMulticastSparseDelegateProperty* CastProp = CastField<FMulticastSparseDelegateProperty>(Prop))
-	{
-		const FMulticastScriptDelegate* Value = CastProp->GetMulticastDelegate(ValueAddr);
-		OutPyObj = (PyObject*)FPyWrapperMulticastDelegateFactory::Get().CreateInstance(CastProp->SignatureFunction, (FMulticastScriptDelegate*)Value, OwnerContext, ConversionMethod);
-		return FUPyConversionResult::Success();
-	}*/
 
 	if (const FArrayProperty* CastProp = CastField<FArrayProperty>(Prop))
 	{
 		OutPyObj = (PyObject*)FUPyWrapperArrayFactory::Get().CreateInstance((void*)ValueAddr, CastProp, OwnerContext, ConversionMethod);
-		return FUPyConversionResult::Success();
+		return Internal::PythonizeResult(OutPyObj, SetErrorState);
 	}
 
 	if (const FSetProperty* CastProp = CastField<FSetProperty>(Prop))
 	{
 		OutPyObj = (PyObject*)FUPyWrapperSetFactory::Get().CreateInstance((void*)ValueAddr, CastProp, OwnerContext, ConversionMethod);
-		return FUPyConversionResult::Success();
+		return Internal::PythonizeResult(OutPyObj, SetErrorState);
 	}
 
 	if (const FMapProperty* CastProp = CastField<FMapProperty>(Prop))
 	{
 		OutPyObj = (PyObject*)FUPyWrapperMapFactory::Get().CreateInstance((void*)ValueAddr, CastProp, OwnerContext, ConversionMethod);
-		return FUPyConversionResult::Success();
+		return Internal::PythonizeResult(OutPyObj, SetErrorState);
 	}
 
 #undef PYTHONIZE_GETTER_PROPERTY

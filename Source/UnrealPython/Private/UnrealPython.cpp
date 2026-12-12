@@ -3,6 +3,7 @@
 #include "UPyCommon.h"
 #include "UPyManager.h"
 #include "Core/UPyModuleInitializer.h"
+#include "Core/UPyVirtualMachine.h"
 #if WITH_EDITOR
 #include "ToolMenus.h"
 #include "Core/UPyGIL.h"
@@ -27,14 +28,14 @@ void FUnrealPythonModule::StartupModule()
 	PyManager->Initialize();
 
 #if WITH_EDITOR
-	if (Py_IsInitialized())
+	if (FUPyVirtualMachine::Get().IsInitialized())
 	{
 		CmdExec = new FUnrealPythonCommandExecutor();
 		IModularFeatures::Get().RegisterModularFeature(IConsoleCommandExecutor::ModularFeatureName(), CmdExec);
 		// OutputLog observes this feature and must still be loaded when it is removed.
 		FCoreDelegates::OnPreExit.AddRaw(this, &FUnrealPythonModule::UnregisterCommandExecutor);
 
-		UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateLambda([]()
+		MenuStartupHandle = UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateLambda([]()
 		{
 			UToolMenus::Get()->RegisterStringCommandHandler("UnrealPython", FToolMenuExecuteString::CreateLambda([](const FString& InString, const FToolMenuContext& InContext)
 			{
@@ -75,7 +76,7 @@ void FUnrealPythonModule::ShutdownModule()
 	FCoreDelegates::OnPreExit.RemoveAll(this);
 	UnregisterCommandExecutor();
 
-	UToolMenus::UnRegisterStartupCallback(this);
+	UToolMenus::UnRegisterStartupCallback(MenuStartupHandle);
 	UToolMenus::UnregisterOwner(this);
 	if (UToolMenus* ToolMenus = UToolMenus::TryGet())
 	{
@@ -83,7 +84,10 @@ void FUnrealPythonModule::ShutdownModule()
 	}
 #endif
 
-	UUPyManager::Get()->Shutdown();
+	if (FUPyVirtualMachine::Get().IsInitialized())
+	{
+		UUPyManager::Get()->Shutdown();
+	}
 }
 
 FUnrealPythonModule& FUnrealPythonModule::Get()

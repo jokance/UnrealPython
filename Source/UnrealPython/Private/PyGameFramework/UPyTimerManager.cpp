@@ -1,10 +1,10 @@
 
 #include "PyGameFramework/UPyTimerManager.h"
+#include "Core/UPyGIL.h"
 #include "Utils/UPyUtil.h"
 
 TMap<int32, FTSTicker::FDelegateHandle> UUPyTimerManager::ActiveTimers;
 int32 UUPyTimerManager::NextTimerId = 1;
-FUPyAutoGILPtr UUPyTimerManager::OnTimerFunc;
 
 int32 UUPyTimerManager::SetTimer(float Rate)
 {
@@ -18,9 +18,9 @@ int32 UUPyTimerManager::SetOnceTimer(float Delay)
 
 int32 UUPyTimerManager::SetTimerInternal(float Rate, bool bLoop)
 {
-	if (Rate < 0.0f)
+	if (!FMath::IsFinite(Rate) || Rate < 0.0f)
 	{
-		UE_LOG(LogUnrealPython, Warning, TEXT("UUPyTimerManager::SetTimer - Rate must be non-negative"));
+		UE_LOG(LogUnrealPython, Warning, TEXT("UUPyTimerManager::SetTimer - Rate must be finite and non-negative"));
 		return 0;
 	}
 	
@@ -60,57 +60,14 @@ bool UUPyTimerManager::OnTimerCallback(int32 Handle)
 
 	FUPyScopedGIL GIL;
 	
-	// Lazy cache the on_timer function
-	if (!OnTimerFunc.Get())
-	{
-		// Import unreal_timer module
-		PyObject* TimerModule = PyImport_ImportModule("unreal_timer");
-		if (!TimerModule)
-		{
-			if (PyErr_Occurred())
-			{
-				UPyUtil::LogPythonError();
-			}
-			UE_LOG(LogUnrealPython, Error, TEXT("UUPyTimerManager: Failed to import unreal_timer module"));
-			return false;
-		}
-		
-		// Get on_timer function
-		PyObject* Func = PyObject_GetAttrString(TimerModule, "on_timer");
-		Py_DECREF(TimerModule);
-		
-		if (!Func || !PyCallable_Check(Func))
-		{
-			Py_XDECREF(Func);
-			if (PyErr_Occurred())
-			{
-				UPyUtil::LogPythonError();
-			}
-			UE_LOG(LogUnrealPython, Error, TEXT("UUPyTimerManager: unreal_timer.on_timer not found or not callable"));
-			return false;
-		}
-		
-		OnTimerFunc = FUPyAutoGILPtr(FUPyObjectPtr::StealReference(Func));
-	}
-	
-	// Call on_timer(handle)
-	FUPyObjectPtr PyHandle = FUPyObjectPtr::StealReference(PyLong_FromLong(Handle));
-	FUPyObjectPtr Args = PyHandle ? FUPyObjectPtr::StealReference(PyTuple_Pack(1, PyHandle.Get())) : FUPyObjectPtr();
-	if (!Args)
-	{
-		UPyUtil::LogPythonError();
-		return false;
-	}
-
-	FUPyObjectPtr Result = FUPyObjectPtr::StealReference(PyObject_CallObject(OnTimerFunc.Get(), Args));
-
+	// Look up the current callback so rebinding unreal_timer.on_timer takes effect immediately.
+	const FUPyObjectPtr Module = FUPyObjectPtr::StealReference(PyImport_ImportModule("unreal_timer"));
+	const FUPyObjectPtr Result = FUPyObjectPtr::StealReference(
+		Module ? PyObject_CallMethod(Module, "on_timer", "i", Handle) : nullptr);
 	if (!Result)
 	{
-		if (PyErr_Occurred())
-		{
-			UPyUtil::LogPythonError();
-		}
-		UE_LOG(LogUnrealPython, Error, TEXT("UUPyTimerManager: Failed to call unreal_timer.on_timer (handle=%u)"), Handle);
+		UPyUtil::LogPythonError();
+		UE_LOG(LogUnrealPython, Error, TEXT("Failed to call unreal_timer.on_timer (handle=%d)"), Handle);
 		return false;
 	}
 
@@ -157,14 +114,4 @@ void UUPyTimerManager::Shutdown()
 {
 	ClearAllTimers();
 	NextTimerId = 1;
-
-	if (Py_IsInitialized())
-	{
-		FUPyScopedGIL GIL;
-		OnTimerFunc.Get().Reset();
-	}
-	else
-	{
-		OnTimerFunc.Get().Release();
-	}
 }

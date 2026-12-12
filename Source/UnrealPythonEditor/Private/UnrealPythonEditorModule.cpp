@@ -48,7 +48,7 @@ void FUnrealPythonEditorModule::RegisterMenus()
 				FToolMenuEntry::InitMenuEntry(
 					"GeneratePython",
 					LOCTEXT("GeneratePython_Label", "Generate Python"),
-					LOCTEXT("GeneratePython_Tooltip", "Generate Python scripts."),
+					LOCTEXT("GeneratePython_Tooltip", "Export native module metadata to native_module.json for the next GenPy run."),
 					FSlateIcon(FAppStyle::GetAppStyleSetName(), "DeveloperTools.MenuIcon"),
 					FUIAction(FExecuteAction::CreateRaw(this, &FUnrealPythonEditorModule::OnGeneratePythonClicked))
 				)

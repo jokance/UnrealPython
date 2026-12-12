@@ -2,7 +2,6 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "Core/UPyGIL.h"
 #include "UPyTimerManager.generated.h"
 
 /**
@@ -44,7 +43,7 @@ public:
 	UFUNCTION(BlueprintCallable, Category = "Python|Timer")
 	static void ClearAllTimers();
 
-	/** Stop all timers and release cached Python state before interpreter shutdown. */
+	/** Stop all timers before interpreter shutdown. */
 	static void Shutdown();
 
 private:
@@ -53,7 +52,4 @@ private:
 	
 	static TMap<int32, FTSTicker::FDelegateHandle> ActiveTimers;
 	static int32 NextTimerId;
-	
-	/** Cached Python on_timer function for better performance */
-	static FUPyAutoGILPtr OnTimerFunc;
 };

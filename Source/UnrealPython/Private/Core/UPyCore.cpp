@@ -1123,7 +1123,7 @@ void InitializeUPyObjectIterator(UPyGenUtil::FNativePythonModule& ModuleInfo)
 
 	if (PyType_Ready(PyType) == 0)
 	{
-		ModuleInfo.AddType(PyType);
+		ModuleInfo.AddType(PyType, true);
 	}
 }
 
