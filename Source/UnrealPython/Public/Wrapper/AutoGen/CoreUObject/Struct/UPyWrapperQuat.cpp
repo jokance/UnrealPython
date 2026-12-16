@@ -294,6 +294,10 @@ struct FNumberFuncs_Quat
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_add_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -324,6 +328,10 @@ struct FNumberFuncs_Quat
 		if (!UPyIsQuat((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_iadd_Attempt0(InSelf, InRHS);
@@ -356,6 +364,10 @@ struct FNumberFuncs_Quat
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_imul_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -386,6 +398,10 @@ struct FNumberFuncs_Quat
 		if (!UPyIsQuat((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_isub_Attempt0(InSelf, InRHS);
@@ -429,6 +445,10 @@ struct FNumberFuncs_Quat
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_mul_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -466,6 +486,10 @@ struct FNumberFuncs_Quat
 		if (!UPyIsQuat((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_sub_Attempt0(InSelf, InRHS);
@@ -1659,9 +1683,17 @@ namespace UPyConversion
 {
 	FUPyConversionResult NativizeStructInstance(PyObject* PyObj, FQuat& OutVal, const ESetErrorState SetErrorState)
 	{
-		if (FUPyWrapperQuat* PyVector = UPyIsQuat(PyObj))
+		if (FUPyWrapperQuat* PyStruct = UPyIsQuat(PyObj))
 		{
-			OutVal = *PyVector->ValuePtr();
+			if (!FUPyWrapperStruct::ValidateInternalState(PyStruct))
+			{
+				if (SetErrorState == ESetErrorState::No)
+				{
+					PyErr_Clear();
+				}
+				return FUPyConversionResult::Failure();
+			}
+			OutVal = *PyStruct->ValuePtr();
 			return FUPyConversionResult::Success();
 		}
 
@@ -1671,6 +1703,18 @@ namespace UPyConversion
 	FUPyConversionResult PythonizeStructInstance(const FQuat& InVal, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 	{
 		OutPyObj = FUPyWrapperQuat::CreateInstance(InVal, FUPyWrapperOwnerContext(), EUPyConversionMethod::Copy);
+		if (!OutPyObj)
+		{
+			if (SetErrorState == ESetErrorState::No)
+			{
+				PyErr_Clear();
+			}
+			else if (!PyErr_Occurred())
+			{
+				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PythonizeStructInstance"), TEXT("Failed to pythonize 'FQuat'"));
+			}
+			return FUPyConversionResult::Failure();
+		}
 		return FUPyConversionResult::Success();
 	}
 }

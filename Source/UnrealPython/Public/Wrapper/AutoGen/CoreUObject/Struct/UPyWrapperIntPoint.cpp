@@ -141,9 +141,17 @@ namespace UPyConversion
 {
 	FUPyConversionResult NativizeStructInstance(PyObject* PyObj, FIntPoint& OutVal, const ESetErrorState SetErrorState)
 	{
-		if (FUPyWrapperIntPoint* PyVector = UPyIsIntPoint(PyObj))
+		if (FUPyWrapperIntPoint* PyStruct = UPyIsIntPoint(PyObj))
 		{
-			OutVal = *PyVector->ValuePtr();
+			if (!FUPyWrapperStruct::ValidateInternalState(PyStruct))
+			{
+				if (SetErrorState == ESetErrorState::No)
+				{
+					PyErr_Clear();
+				}
+				return FUPyConversionResult::Failure();
+			}
+			OutVal = *PyStruct->ValuePtr();
 			return FUPyConversionResult::Success();
 		}
 
@@ -153,6 +161,18 @@ namespace UPyConversion
 	FUPyConversionResult PythonizeStructInstance(const FIntPoint& InVal, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 	{
 		OutPyObj = FUPyWrapperIntPoint::CreateInstance(InVal, FUPyWrapperOwnerContext(), EUPyConversionMethod::Copy);
+		if (!OutPyObj)
+		{
+			if (SetErrorState == ESetErrorState::No)
+			{
+				PyErr_Clear();
+			}
+			else if (!PyErr_Occurred())
+			{
+				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PythonizeStructInstance"), TEXT("Failed to pythonize 'FIntPoint'"));
+			}
+			return FUPyConversionResult::Failure();
+		}
 		return FUPyConversionResult::Success();
 	}
 }

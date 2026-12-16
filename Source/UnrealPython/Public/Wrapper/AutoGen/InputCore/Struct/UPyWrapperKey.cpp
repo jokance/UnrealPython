@@ -145,6 +145,10 @@ struct FFuncs_Key
 
 	static PyObject* RichCmp(FUPyWrapperKey* InSelf, PyObject* InOther, int InOp)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		bool bHandled = false;
 		bool bResult = false;
 		switch (InOp)
@@ -352,9 +356,17 @@ namespace UPyConversion
 {
 	FUPyConversionResult NativizeStructInstance(PyObject* PyObj, FKey& OutVal, const ESetErrorState SetErrorState)
 	{
-		if (FUPyWrapperKey* PyVector = UPyIsKey(PyObj))
+		if (FUPyWrapperKey* PyStruct = UPyIsKey(PyObj))
 		{
-			OutVal = *PyVector->ValuePtr();
+			if (!FUPyWrapperStruct::ValidateInternalState(PyStruct))
+			{
+				if (SetErrorState == ESetErrorState::No)
+				{
+					PyErr_Clear();
+				}
+				return FUPyConversionResult::Failure();
+			}
+			OutVal = *PyStruct->ValuePtr();
 			return FUPyConversionResult::Success();
 		}
 
@@ -364,6 +376,18 @@ namespace UPyConversion
 	FUPyConversionResult PythonizeStructInstance(const FKey& InVal, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 	{
 		OutPyObj = FUPyWrapperKey::CreateInstance(InVal, FUPyWrapperOwnerContext(), EUPyConversionMethod::Copy);
+		if (!OutPyObj)
+		{
+			if (SetErrorState == ESetErrorState::No)
+			{
+				PyErr_Clear();
+			}
+			else if (!PyErr_Occurred())
+			{
+				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PythonizeStructInstance"), TEXT("Failed to pythonize 'FKey'"));
+			}
+			return FUPyConversionResult::Failure();
+		}
 		return FUPyConversionResult::Success();
 	}
 }

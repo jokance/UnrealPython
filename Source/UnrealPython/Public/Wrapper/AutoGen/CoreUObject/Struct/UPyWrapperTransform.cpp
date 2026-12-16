@@ -156,6 +156,10 @@ struct FNumberFuncs_Transform
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_imul_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -185,6 +189,10 @@ struct FNumberFuncs_Transform
 		if (!UPyIsTransform((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_mul_Attempt0(InSelf, InRHS);
@@ -750,9 +758,17 @@ namespace UPyConversion
 {
 	FUPyConversionResult NativizeStructInstance(PyObject* PyObj, FTransform& OutVal, const ESetErrorState SetErrorState)
 	{
-		if (FUPyWrapperTransform* PyVector = UPyIsTransform(PyObj))
+		if (FUPyWrapperTransform* PyStruct = UPyIsTransform(PyObj))
 		{
-			OutVal = *PyVector->ValuePtr();
+			if (!FUPyWrapperStruct::ValidateInternalState(PyStruct))
+			{
+				if (SetErrorState == ESetErrorState::No)
+				{
+					PyErr_Clear();
+				}
+				return FUPyConversionResult::Failure();
+			}
+			OutVal = *PyStruct->ValuePtr();
 			return FUPyConversionResult::Success();
 		}
 
@@ -762,6 +778,18 @@ namespace UPyConversion
 	FUPyConversionResult PythonizeStructInstance(const FTransform& InVal, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 	{
 		OutPyObj = FUPyWrapperTransform::CreateInstance(InVal, FUPyWrapperOwnerContext(), EUPyConversionMethod::Copy);
+		if (!OutPyObj)
+		{
+			if (SetErrorState == ESetErrorState::No)
+			{
+				PyErr_Clear();
+			}
+			else if (!PyErr_Occurred())
+			{
+				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PythonizeStructInstance"), TEXT("Failed to pythonize 'FTransform'"));
+			}
+			return FUPyConversionResult::Failure();
+		}
 		return FUPyConversionResult::Success();
 	}
 }

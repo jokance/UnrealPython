@@ -117,6 +117,10 @@ struct FNumberFuncs_Matrix
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_add_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -147,6 +151,10 @@ struct FNumberFuncs_Matrix
 		if (!UPyIsMatrix((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_iadd_Attempt0(InSelf, InRHS);
@@ -191,6 +199,10 @@ struct FNumberFuncs_Matrix
 		if (!UPyIsMatrix((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_imul_Attempt0(InSelf, InRHS);
@@ -241,6 +253,10 @@ struct FNumberFuncs_Matrix
 		if (!UPyIsMatrix((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_mul_Attempt0(InSelf, InRHS);
@@ -744,9 +760,17 @@ namespace UPyConversion
 {
 	FUPyConversionResult NativizeStructInstance(PyObject* PyObj, FMatrix& OutVal, const ESetErrorState SetErrorState)
 	{
-		if (FUPyWrapperMatrix* PyVector = UPyIsMatrix(PyObj))
+		if (FUPyWrapperMatrix* PyStruct = UPyIsMatrix(PyObj))
 		{
-			OutVal = *PyVector->ValuePtr();
+			if (!FUPyWrapperStruct::ValidateInternalState(PyStruct))
+			{
+				if (SetErrorState == ESetErrorState::No)
+				{
+					PyErr_Clear();
+				}
+				return FUPyConversionResult::Failure();
+			}
+			OutVal = *PyStruct->ValuePtr();
 			return FUPyConversionResult::Success();
 		}
 
@@ -756,6 +780,18 @@ namespace UPyConversion
 	FUPyConversionResult PythonizeStructInstance(const FMatrix& InVal, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 	{
 		OutPyObj = FUPyWrapperMatrix::CreateInstance(InVal, FUPyWrapperOwnerContext(), EUPyConversionMethod::Copy);
+		if (!OutPyObj)
+		{
+			if (SetErrorState == ESetErrorState::No)
+			{
+				PyErr_Clear();
+			}
+			else if (!PyErr_Occurred())
+			{
+				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PythonizeStructInstance"), TEXT("Failed to pythonize 'FMatrix'"));
+			}
+			return FUPyConversionResult::Failure();
+		}
 		return FUPyConversionResult::Success();
 	}
 }

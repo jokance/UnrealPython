@@ -704,6 +704,33 @@ def test_bug39_autogen_enum_containers() -> None:
     assert isinstance(actors, list)
 
 
+def test_bug40_uninitialized_autogen_struct() -> None:
+    """BUG-40: Uninitialized AutoGen structs via __new__ must raise cleanly across operators, RichCmp, and NativizeStructInstance."""
+    uninit_vec = ue.Vector.__new__(ue.Vector)
+    valid_vec: ue.Vector = ue.Vector(1.0, 2.0, 3.0)
+
+    def assert_raises(fn: Callable[[], object], label: str) -> None:
+        raised = False
+        try:
+            fn()
+        except Exception:
+            raised = True
+        assert raised, f"expected exception for {label}"
+
+    assert_raises(lambda: uninit_vec + valid_vec, "uninit + valid")
+    assert_raises(lambda: valid_vec + uninit_vec, "valid + uninit")
+    assert_raises(lambda: -uninit_vec, "-uninit")
+    assert_raises(lambda: uninit_vec == valid_vec, "uninit == valid")
+    assert_raises(lambda: valid_vec == uninit_vec, "valid == uninit")
+    assert_raises(lambda: ue.Vector.Dist(uninit_vec, valid_vec), "Dist(uninit, valid)")
+    assert_raises(lambda: uninit_vec.X, "uninit.X")
+
+    uninit_hit = ue.HitResult.__new__(ue.HitResult)
+    valid_hit: ue.HitResult = ue.HitResult()
+    assert_raises(lambda: uninit_hit == valid_hit, "uninit_hit == valid_hit")
+    assert_raises(lambda: uninit_hit.bBlockingHit, "uninit_hit.bBlockingHit")
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -724,6 +751,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-29_descriptor_uaf_and_reparent", test_bug29_descriptor_uaf_and_reparent),
     ("BUG-38_del_autogen_property", test_bug38_del_autogen_property),
     ("BUG-39_autogen_enum_containers", test_bug39_autogen_enum_containers),
+    ("BUG-40_uninitialized_autogen_struct", test_bug40_uninitialized_autogen_struct),
 ]
 
 

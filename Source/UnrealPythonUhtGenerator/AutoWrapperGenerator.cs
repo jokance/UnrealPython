@@ -2106,6 +2106,10 @@ internal static class AutoWrapperGenerator
 
 			builder.AppendLine($"\tstatic PyObject* RichCmp({cppType}* InSelf, PyObject* InOther, int InOp)");
 			builder.AppendLine("\t{");
+			builder.AppendLine("\t\tif (!FUPyWrapperStruct::ValidateInternalState(InSelf))");
+			builder.AppendLine("\t\t{");
+			builder.AppendLine("\t\t\treturn nullptr;");
+			builder.AppendLine("\t\t}");
 			builder.AppendLine("\t\tbool bHandled = false;");
 			builder.AppendLine("\t\tbool bResult = false;");
 			builder.AppendLine("\t\tswitch (InOp)");
@@ -2387,6 +2391,10 @@ internal static class AutoWrapperGenerator
 				helperBuilder.AppendLine("\t\t\tPy_RETURN_NOTIMPLEMENTED;");
 				helperBuilder.AppendLine("\t\t}");
 			}
+			helperBuilder.AppendLine("\t\tif (!FUPyWrapperStruct::ValidateInternalState(InSelf))");
+			helperBuilder.AppendLine("\t\t{");
+			helperBuilder.AppendLine($"\t\t\treturn {finalFailureReturn};");
+			helperBuilder.AppendLine("\t\t}");
 
 			foreach (string attemptName in attemptNames)
 			{

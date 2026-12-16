@@ -248,6 +248,10 @@ struct FFuncs_Color
 
 	static PyObject* RichCmp(FUPyWrapperColor* InSelf, PyObject* InOther, int InOp)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		bool bHandled = false;
 		bool bResult = false;
 		switch (InOp)
@@ -321,6 +325,10 @@ struct FNumberFuncs_Color
 		if (!UPyIsColor((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_iadd_Attempt0(InSelf, InRHS);
@@ -646,9 +654,17 @@ namespace UPyConversion
 {
 	FUPyConversionResult NativizeStructInstance(PyObject* PyObj, FColor& OutVal, const ESetErrorState SetErrorState)
 	{
-		if (FUPyWrapperColor* PyVector = UPyIsColor(PyObj))
+		if (FUPyWrapperColor* PyStruct = UPyIsColor(PyObj))
 		{
-			OutVal = *PyVector->ValuePtr();
+			if (!FUPyWrapperStruct::ValidateInternalState(PyStruct))
+			{
+				if (SetErrorState == ESetErrorState::No)
+				{
+					PyErr_Clear();
+				}
+				return FUPyConversionResult::Failure();
+			}
+			OutVal = *PyStruct->ValuePtr();
 			return FUPyConversionResult::Success();
 		}
 
@@ -658,6 +674,18 @@ namespace UPyConversion
 	FUPyConversionResult PythonizeStructInstance(const FColor& InVal, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 	{
 		OutPyObj = FUPyWrapperColor::CreateInstance(InVal, FUPyWrapperOwnerContext(), EUPyConversionMethod::Copy);
+		if (!OutPyObj)
+		{
+			if (SetErrorState == ESetErrorState::No)
+			{
+				PyErr_Clear();
+			}
+			else if (!PyErr_Occurred())
+			{
+				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PythonizeStructInstance"), TEXT("Failed to pythonize 'FColor'"));
+			}
+			return FUPyConversionResult::Failure();
+		}
 		return FUPyConversionResult::Success();
 	}
 }

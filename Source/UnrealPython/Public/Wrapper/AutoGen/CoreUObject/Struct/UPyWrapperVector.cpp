@@ -239,6 +239,10 @@ struct FFuncs_Vector
 
 	static PyObject* RichCmp(FUPyWrapperVector* InSelf, PyObject* InOther, int InOp)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		bool bHandled = false;
 		bool bResult = false;
 		switch (InOp)
@@ -324,6 +328,10 @@ struct FNumberFuncs_Vector
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_add_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -362,6 +370,10 @@ struct FNumberFuncs_Vector
 		if (!UPyIsVector((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_iadd_Attempt0(InSelf, InRHS);
@@ -407,6 +419,10 @@ struct FNumberFuncs_Vector
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_imul_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -445,6 +461,10 @@ struct FNumberFuncs_Vector
 		if (!UPyIsVector((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_isub_Attempt0(InSelf, InRHS);
@@ -489,6 +509,10 @@ struct FNumberFuncs_Vector
 		if (!UPyIsVector((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_itruediv_Attempt0(InSelf, InRHS);
@@ -540,6 +564,10 @@ struct FNumberFuncs_Vector
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_mul_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -568,6 +596,10 @@ struct FNumberFuncs_Vector
 
 	static PyObject* Op_neg(FUPyWrapperVector* InSelf)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_neg_Attempt0(InSelf);
 			if (AttemptResult != nullptr)
@@ -597,6 +629,10 @@ struct FNumberFuncs_Vector
 		if (!UPyIsVector((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_or_Attempt0(InSelf, InRHS);
@@ -639,6 +675,10 @@ struct FNumberFuncs_Vector
 		if (!UPyIsVector((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_sub_Attempt0(InSelf, InRHS);
@@ -690,6 +730,10 @@ struct FNumberFuncs_Vector
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_truediv_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -727,6 +771,10 @@ struct FNumberFuncs_Vector
 		if (!UPyIsVector((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_xor_Attempt0(InSelf, InRHS);
@@ -1322,9 +1370,17 @@ namespace UPyConversion
 {
 	FUPyConversionResult NativizeStructInstance(PyObject* PyObj, FVector& OutVal, const ESetErrorState SetErrorState)
 	{
-		if (FUPyWrapperVector* PyVector = UPyIsVector(PyObj))
+		if (FUPyWrapperVector* PyStruct = UPyIsVector(PyObj))
 		{
-			OutVal = *PyVector->ValuePtr();
+			if (!FUPyWrapperStruct::ValidateInternalState(PyStruct))
+			{
+				if (SetErrorState == ESetErrorState::No)
+				{
+					PyErr_Clear();
+				}
+				return FUPyConversionResult::Failure();
+			}
+			OutVal = *PyStruct->ValuePtr();
 			return FUPyConversionResult::Success();
 		}
 
@@ -1334,6 +1390,18 @@ namespace UPyConversion
 	FUPyConversionResult PythonizeStructInstance(const FVector& InVal, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 	{
 		OutPyObj = FUPyWrapperVector::CreateInstance(InVal, FUPyWrapperOwnerContext(), EUPyConversionMethod::Copy);
+		if (!OutPyObj)
+		{
+			if (SetErrorState == ESetErrorState::No)
+			{
+				PyErr_Clear();
+			}
+			else if (!PyErr_Occurred())
+			{
+				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PythonizeStructInstance"), TEXT("Failed to pythonize 'FVector'"));
+			}
+			return FUPyConversionResult::Failure();
+		}
 		return FUPyConversionResult::Success();
 	}
 }

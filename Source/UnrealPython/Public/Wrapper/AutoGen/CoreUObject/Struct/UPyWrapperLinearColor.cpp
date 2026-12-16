@@ -270,6 +270,10 @@ struct FFuncs_LinearColor
 
 	static PyObject* RichCmp(FUPyWrapperLinearColor* InSelf, PyObject* InOther, int InOp)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		bool bHandled = false;
 		bool bResult = false;
 		switch (InOp)
@@ -343,6 +347,10 @@ struct FNumberFuncs_LinearColor
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_add_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -373,6 +381,10 @@ struct FNumberFuncs_LinearColor
 		if (!UPyIsLinearColor((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_iadd_Attempt0(InSelf, InRHS);
@@ -418,6 +430,10 @@ struct FNumberFuncs_LinearColor
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_imul_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -456,6 +472,10 @@ struct FNumberFuncs_LinearColor
 		if (!UPyIsLinearColor((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_isub_Attempt0(InSelf, InRHS);
@@ -500,6 +520,10 @@ struct FNumberFuncs_LinearColor
 		if (!UPyIsLinearColor((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_itruediv_Attempt0(InSelf, InRHS);
@@ -551,6 +575,10 @@ struct FNumberFuncs_LinearColor
 		{
 			Py_RETURN_NOTIMPLEMENTED;
 		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		{
 			PyObject* AttemptResult = Op_mul_Attempt0(InSelf, InRHS);
 			if (AttemptResult != nullptr)
@@ -588,6 +616,10 @@ struct FNumberFuncs_LinearColor
 		if (!UPyIsLinearColor((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_sub_Attempt0(InSelf, InRHS);
@@ -630,6 +662,10 @@ struct FNumberFuncs_LinearColor
 		if (!UPyIsLinearColor((PyObject*)InSelf))
 		{
 			Py_RETURN_NOTIMPLEMENTED;
+		}
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
 		}
 		{
 			PyObject* AttemptResult = Op_truediv_Attempt0(InSelf, InRHS);
@@ -944,9 +980,17 @@ namespace UPyConversion
 {
 	FUPyConversionResult NativizeStructInstance(PyObject* PyObj, FLinearColor& OutVal, const ESetErrorState SetErrorState)
 	{
-		if (FUPyWrapperLinearColor* PyVector = UPyIsLinearColor(PyObj))
+		if (FUPyWrapperLinearColor* PyStruct = UPyIsLinearColor(PyObj))
 		{
-			OutVal = *PyVector->ValuePtr();
+			if (!FUPyWrapperStruct::ValidateInternalState(PyStruct))
+			{
+				if (SetErrorState == ESetErrorState::No)
+				{
+					PyErr_Clear();
+				}
+				return FUPyConversionResult::Failure();
+			}
+			OutVal = *PyStruct->ValuePtr();
 			return FUPyConversionResult::Success();
 		}
 
@@ -956,6 +1000,18 @@ namespace UPyConversion
 	FUPyConversionResult PythonizeStructInstance(const FLinearColor& InVal, PyObject*& OutPyObj, const ESetErrorState SetErrorState)
 	{
 		OutPyObj = FUPyWrapperLinearColor::CreateInstance(InVal, FUPyWrapperOwnerContext(), EUPyConversionMethod::Copy);
+		if (!OutPyObj)
+		{
+			if (SetErrorState == ESetErrorState::No)
+			{
+				PyErr_Clear();
+			}
+			else if (!PyErr_Occurred())
+			{
+				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PythonizeStructInstance"), TEXT("Failed to pythonize 'FLinearColor'"));
+			}
+			return FUPyConversionResult::Failure();
+		}
 		return FUPyConversionResult::Success();
 	}
 }

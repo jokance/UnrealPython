@@ -151,6 +151,10 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <typename FieldType, FieldType WrappedType::*FieldPtr>
 	static PyObject* IntrinsicFieldGetter(TUPyWrapperInlineStruct* InSelf, void* InClosure)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		return UPyConversion::Pythonize(GetTypedStruct(InSelf).*FieldPtr);
 	}
 
@@ -158,6 +162,11 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <typename FieldType, FieldType WrappedType::*FieldPtr>
 	static int IntrinsicFieldSetter(TUPyWrapperInlineStruct* InSelf, PyObject* InValue, void* InClosure)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+
 		if (!InValue)
 		{
 			UPyUtil::SetPythonError(PyExc_TypeError, InSelf, TEXT("Cannot delete attribute from type"));
@@ -176,6 +185,10 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <typename FieldType, FieldType WrappedType::*FieldPtr>
 	static PyObject* StructFieldGetter(TUPyWrapperInlineStruct* InSelf, void* InClosure)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		return UPyConversion::PythonizeStructInstance(GetTypedStruct(InSelf).*FieldPtr);
 	}
 
@@ -183,6 +196,11 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <typename FieldType, FieldType WrappedType::*FieldPtr>
 	static int StructFieldSetter(TUPyWrapperInlineStruct* InSelf, PyObject* InValue, void* InClosure)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return -1;
+		}
+
 		if (!InValue)
 		{
 			UPyUtil::SetPythonError(PyExc_TypeError, InSelf, TEXT("Cannot delete attribute from type"));
@@ -201,6 +219,10 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <void(WrappedType::*FuncPtr)()>
 	static PyObject* CallFunc_NoParams_NoReturn(TUPyWrapperInlineStruct* InSelf)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		(GetTypedStruct(InSelf).*FuncPtr)();
 		Py_RETURN_NONE;
 	}
@@ -209,6 +231,10 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <void(WrappedType::*FuncPtr)() const>
 	static PyObject* CallConstFunc_NoParams_NoReturn(TUPyWrapperInlineStruct* InSelf)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		(GetTypedStruct(InSelf).*FuncPtr)();
 		Py_RETURN_NONE;
 	}
@@ -217,6 +243,10 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <typename ReturnType, ReturnType(WrappedType::*FuncPtr)()>
 	static PyObject* CallFunc_NoParams_IntrinsicReturn(TUPyWrapperInlineStruct* InSelf)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		return UPyConversion::Pythonize((GetTypedStruct(InSelf).*FuncPtr)());
 	}
 
@@ -224,6 +254,10 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <typename ReturnType, ReturnType(WrappedType::*FuncPtr)() const>
 	static PyObject* CallConstFunc_NoParams_IntrinsicReturn(TUPyWrapperInlineStruct* InSelf)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		return UPyConversion::Pythonize((GetTypedStruct(InSelf).*FuncPtr)());
 	}
 
@@ -231,6 +265,10 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <typename ReturnType, ReturnType(WrappedType::*FuncPtr)()>
 	static PyObject* CallFunc_NoParams_StructReturn(TUPyWrapperInlineStruct* InSelf)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		return UPyConversion::PythonizeStructInstance((GetTypedStruct(InSelf).*FuncPtr)());
 	}
 
@@ -238,6 +276,10 @@ struct TUPyWrapperInlineStruct : public FUPyWrapperStruct
 	template <typename ReturnType, ReturnType(WrappedType::*FuncPtr)() const>
 	static PyObject* CallConstFunc_NoParams_StructReturn(TUPyWrapperInlineStruct* InSelf)
 	{
+		if (!FUPyWrapperStruct::ValidateInternalState(InSelf))
+		{
+			return nullptr;
+		}
 		return UPyConversion::PythonizeStructInstance((GetTypedStruct(InSelf).*FuncPtr)());
 	}
 };
