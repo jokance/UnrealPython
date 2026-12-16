@@ -317,6 +317,51 @@ FUPyWrapperStruct* FUPyWrapperStructFactory::CreateInstance(const PyTypeObject* 
 	}, InConversionMethod == EUPyConversionMethod::Copy || InConversionMethod == EUPyConversionMethod::Steal);
 }
 
+void FUPyWrapperStructFactory::AddOwnedPyProp(FUPyWrapperStruct* InOwnerStruct, FUPyWrapperBase* PyProp)
+{
+	if (!InOwnerStruct || !PyProp)
+	{
+		return;
+	}
+	// Non-owning tracking: child OwnerContext already holds a strong reference to InOwnerStruct.
+	MappedOwnedPyProps.FindOrAdd(InOwnerStruct).Add(PyProp);
+}
+
+void FUPyWrapperStructFactory::RemoveOwnedPyProp(FUPyWrapperStruct* InOwnerStruct, FUPyWrapperBase* PyProp)
+{
+	if (!InOwnerStruct || !PyProp)
+	{
+		return;
+	}
+	if (TSet<FUPyWrapperBase*>* PyProps = MappedOwnedPyProps.Find(InOwnerStruct))
+	{
+		PyProps->Remove(PyProp);
+		if (PyProps->Num() == 0)
+		{
+			MappedOwnedPyProps.Remove(InOwnerStruct);
+		}
+	}
+}
+
+void FUPyWrapperStructFactory::RemoveOwnedPyProps(FUPyWrapperStruct* InOwnerStruct)
+{
+	if (!InOwnerStruct)
+	{
+		return;
+	}
+	if (TSet<FUPyWrapperBase*>* PyPropsPtr = MappedOwnedPyProps.Find(InOwnerStruct))
+	{
+		FUPyScopedGIL Gil;
+		FUPyObjectPtr KeepAlive = Py_REFCNT(InOwnerStruct) > 0 ? FUPyObjectPtr::NewReference(reinterpret_cast<PyObject*>(InOwnerStruct)) : FUPyObjectPtr();
+		TSet<FUPyWrapperBase*> PyProps = MoveTemp(*PyPropsPtr);
+		MappedOwnedPyProps.Remove(InOwnerStruct);
+		for (FUPyWrapperBase* PyProp : PyProps)
+		{
+			InvalidateOwnedPyProp(PyProp);
+		}
+	}
+}
+
 // template <typename PyStructType>
 // PyStructType* FUPyWrapperStructFactory::CreateInstance(void* InUnrealInstance, const FUPyWrapperOwnerContext& InOwnerContext, const EUPyConversionMethod InConversionMethod)
 // {

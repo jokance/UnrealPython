@@ -165,6 +165,10 @@ void FUPyWrapperOwnerContext::AddOwnedPyProp(FUPyWrapperBase* PyProp) const
 	{
 		FUPyWrapperObjectFactory::Get().AddOwnedPyProp(Object, PyProp);
 	}
+	if (OwnerObject.IsValid() && PyObject_IsInstance(OwnerObject.GetPtr(), (PyObject*)&UPyWrapperStructType) == 1)
+	{
+		FUPyWrapperStructFactory::Get().AddOwnedPyProp(reinterpret_cast<FUPyWrapperStruct*>(OwnerObject.GetPtr()), PyProp);
+	}
 }
 
 void FUPyWrapperOwnerContext::RemoveOwnedPyProp(FUPyWrapperBase* PyProp) const
@@ -172,5 +176,9 @@ void FUPyWrapperOwnerContext::RemoveOwnedPyProp(FUPyWrapperBase* PyProp) const
 	if (UObject* Object = FindChangeNotifyObject())
 	{
 		FUPyWrapperObjectFactory::Get().RemoveOwnedPyProp(Object, PyProp);
+	}
+	if (OwnerObject.IsValid() && PyObject_IsInstance(OwnerObject.GetPtr(), (PyObject*)&UPyWrapperStructType) == 1)
+	{
+		FUPyWrapperStructFactory::Get().RemoveOwnedPyProp(reinterpret_cast<FUPyWrapperStruct*>(OwnerObject.GetPtr()), PyProp);
 	}
 }

@@ -383,6 +383,37 @@ def test_bug16_rename_and_new_object_safety() -> None:
     assert obj1.GetName() == "Bug16ObjA"
 
 
+def test_bug17_standalone_struct_reinit_invalidates_children() -> None:
+    """BUG-17: Re-calling __init__ on a standalone heap struct must invalidate child Reference wrappers."""
+    hit = ue.HitResult()
+    normal_ref = hit.Normal
+    normal_ref.X = 3.0
+    assert hit.Normal.X == 3.0
+    hit.__init__()
+    try:
+        _ = normal_ref.X
+    except Exception:
+        pass
+    else:
+        raise AssertionError("Child struct Reference wrapper survived parent HitResult.__init__() (Heap UAF)")
+
+    st = ue.UPyTestStruct()
+    inner_ref = st.InnerStruct
+    arr_ref = st.StringArray
+    inner_ref.IntValue = 77
+    arr_ref.Append("abc")
+    assert st.InnerStruct.IntValue == 77
+    assert len(st.StringArray) == 1
+    st.__init__()
+    for label, fn in (("inner_ref.IntValue", lambda: inner_ref.IntValue), ("len(arr_ref)", lambda: len(arr_ref))):
+        try:
+            fn()
+        except Exception:
+            pass
+        else:
+            raise AssertionError(f"Child wrapper {label} survived parent UPyTestStruct.__init__()")
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -396,6 +427,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-14_delegates_copy_struct_sparse_and_equality", test_bug14_delegates_copy_struct_sparse_and_equality),
     ("BUG-15_none_class_reflection_and_iterators", test_bug15_none_class_reflection_and_iterators),
     ("BUG-16_rename_and_new_object_safety", test_bug16_rename_and_new_object_safety),
+    ("BUG-17_standalone_struct_reinit_invalidates_children", test_bug17_standalone_struct_reinit_invalidates_children),
 ]
 
 

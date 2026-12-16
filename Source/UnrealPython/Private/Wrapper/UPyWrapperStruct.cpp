@@ -178,6 +178,7 @@ int FUPyWrapperStruct::Init(FUPyWrapperStruct* InSelf, const FUPyWrapperOwnerCon
 void FUPyWrapperStruct::Deinit(FUPyWrapperStruct* InSelf)
 {
 	FUPyReferenceCollector::Get().RemoveWrappedInstance(InSelf);
+	FUPyWrapperStructFactory::Get().RemoveOwnedPyProps(InSelf);
 
 	if (InSelf->StructInstance)
 	{

@@ -143,6 +143,12 @@ public:
 
 	FUPyWrapperStruct* CreateInstance(const PyTypeObject* InPyType, const UScriptStruct* InStruct, void* InUnrealInstance, const FUPyWrapperOwnerContext& InOwnerContext, const EUPyConversionMethod InConversionMethod);
 
+	void AddOwnedPyProp(FUPyWrapperStruct* InOwnerStruct, FUPyWrapperBase* PyProp);
+	void RemoveOwnedPyProp(FUPyWrapperStruct* InOwnerStruct, FUPyWrapperBase* PyProp);
+	void RemoveOwnedPyProps(FUPyWrapperStruct* InOwnerStruct);
+
+	TMap<FUPyWrapperStruct*, TSet<FUPyWrapperBase*>> MappedOwnedPyProps;
+
 	// template<typename PyStructType>
 	// PyStructType* CreateInstance(void* InUnrealInstance, const FUPyWrapperOwnerContext& InOwnerContext, const EUPyConversionMethod InConversionMethod);
 };
