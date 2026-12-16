@@ -430,6 +430,89 @@ def test_bug27_property_def_equality() -> None:
     assert ue.UPyTestObject.TestPropertyDefEquality() is True
 
 
+def test_bug28_generated_struct() -> None:
+    """BUG-28: UUPyGeneratedStruct native super ctor/dtor, GetStructTypeHash, alignment, and _post_init wrapper invalidation."""
+    escaped: list[object] = []
+
+    @ue.ustruct()
+    class PyBug28VirtualDerivedStruct(ue.UPyTestNativeBaseStruct):
+        ExtraInt = ue.uproperty(int)
+        ExtraName = ue.uproperty(str)
+
+        def _post_init(self) -> None:
+            self.ExtraInt = 88
+            self.ExtraName = "ready"
+            escaped.append(self)
+
+    # 1) Native base vtable construction, alignment, GetStructTypeHash, and native destructor
+    script_struct: ue.ScriptStruct = PyBug28VirtualDerivedStruct.StaticStruct()
+    assert ue.UPyTestObject.TestGeneratedStructVirtualBase(script_struct) is True
+    assert len(escaped) == 1
+
+    # Escaped temporary wrapper from _post_init must have been invalidated on return
+    escaped_ref = escaped[0]
+    escaped_raised = False
+    try:
+        _ = escaped_ref.ExtraInt
+    except Exception:
+        escaped_raised = True
+    assert escaped_raised, "escaped _post_init self wrapper was not invalidated"
+
+    # 2) Creating instance in Python allocates with 16-byte alignment and preserves BaseToken + _post_init values
+    inst = PyBug28VirtualDerivedStruct()
+    assert inst.BaseToken == 0x12345678
+    assert inst.ExtraInt == 88
+    assert inst.ExtraName == "ready"
+    assert len(escaped) == 2
+    escaped_ref2 = escaped[1]
+    escaped_raised2 = False
+    try:
+        _ = escaped_ref2.ExtraName
+    except Exception:
+        escaped_raised2 = True
+    assert escaped_raised2, "second escaped _post_init self wrapper was not invalidated"
+
+    # 3) Hashing generated structs inside ue.Set and ue.Map (must not crash on null CppStructOps)
+    @ue.ustruct()
+    class PyBug28HashableKey(ue.StructBase):
+        KeyId = ue.uproperty(int)
+        Tag = ue.uproperty(str)
+
+    k1 = PyBug28HashableKey()
+    k1.KeyId = 10
+    k1.Tag = "alpha"
+    k2 = PyBug28HashableKey()
+    k2.KeyId = 10
+    k2.Tag = "alpha"
+    k3 = PyBug28HashableKey()
+    k3.KeyId = 20
+    k3.Tag = "beta"
+
+    s = ue.Set(PyBug28HashableKey)
+    s.Add(k1)
+    assert k2 in s
+    assert k3 not in s
+
+    m = ue.Map(PyBug28HashableKey, int)
+    m[k1] = 123
+    assert m[k2] == 123
+    assert k3 not in m
+
+    # 4) Aligned stack allocation in InvokePythonCallableFromUnrealFunctionThunk (16-byte FTransform param)
+    @ue.uclass()
+    class PyBug28AlignedFuncHost(ue.Object):
+        @ue.ufunction(Params=[ue.Transform], Ret=ue.Transform)
+        def EchoTransform(self, InTransform: ue.Transform) -> ue.Transform:
+            return InTransform
+
+    host: ue.Object = ue.NewObject(PyBug28AlignedFuncHost)
+    tf: ue.Transform = ue.Transform()
+    tf.SetLocation(ue.Vector(1.0, 2.0, 3.0))
+    out_tf: ue.Transform = host.EchoTransform(tf)
+    out_loc: ue.Vector = out_tf.GetLocation()
+    assert out_loc.X == 1.0 and out_loc.Y == 2.0 and out_loc.Z == 3.0
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -446,6 +529,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-17_standalone_struct_reinit_invalidates_children", test_bug17_standalone_struct_reinit_invalidates_children),
     ("BUG-26_generated_class_get_authoritative_class", test_bug26_generated_class_get_authoritative_class),
     ("BUG-27_property_def_equality", test_bug27_property_def_equality),
+    ("BUG-28_generated_struct", test_bug28_generated_struct),
 ]
 
 

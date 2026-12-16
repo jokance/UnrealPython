@@ -6,6 +6,7 @@
 
 #include UE_INLINE_GENERATED_CPP_BY_NAME(UPyTest)
 
+int32 FUPyTestNativeBaseStruct::DestructCount = 0;
 int32 FUPyTestStruct::ConstantValue = 100;
 int32 UUPyTestObject::OtherConstantValue = 1000;
 
@@ -349,6 +350,34 @@ bool UUPyTestObject::TestPropertyDefEquality()
 	UPyUtil::FPropertyDef MapStrStr(FMapProperty::StaticClass(), nullptr, StrDef, StrDef);
 	UPyUtil::FPropertyDef MapNullKey(FMapProperty::StaticClass(), nullptr, nullptr, StrDef);
 	return (ArrInt == ArrInt2) && !(ArrInt == ArrStr) && !(ArrInt == ArrNull) && !(ArrNull == ArrInt) && !(MapIntStr == MapStrStr) && !(MapIntStr == MapNullKey);
+}
+
+bool UUPyTestObject::TestGeneratedStructVirtualBase(UScriptStruct* InStruct)
+{
+	if (!InStruct || !InStruct->IsChildOf(FUPyTestNativeBaseStruct::StaticStruct()))
+	{
+		return false;
+	}
+	if (InStruct->GetMinAlignment() < alignof(FUPyTestNativeBaseStruct))
+	{
+		return false;
+	}
+	void* Buf = FMemory::Malloc(FMath::Max(InStruct->GetStructureSize(), 1), InStruct->GetMinAlignment());
+	if (!Buf || !IsAligned(Buf, InStruct->GetMinAlignment()))
+	{
+		FMemory::Free(Buf);
+		return false;
+	}
+	InStruct->InitializeStruct(Buf);
+	const FUPyTestNativeBaseStruct* Base = static_cast<const FUPyTestNativeBaseStruct*>(Buf);
+	const bool bMagicOk = (Base->GetMagic() == 77) && (Base->BaseToken == 0x12345678);
+	const uint32 HashValue = InStruct->GetStructTypeHash(Buf);
+	(void)HashValue;
+	const int32 DestructBefore = FUPyTestNativeBaseStruct::DestructCount;
+	InStruct->DestroyStruct(Buf);
+	const bool bDestructOk = (FUPyTestNativeBaseStruct::DestructCount == DestructBefore + 1);
+	FMemory::Free(Buf);
+	return bMagicOk && bDestructOk;
 }
 
 void UUPyTestObject::EmitScriptError()

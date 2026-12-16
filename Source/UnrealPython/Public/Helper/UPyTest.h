@@ -53,6 +53,35 @@ struct FUPyTestObjectHolderStruct
 };
 
 USTRUCT(BlueprintType)
+struct FUPyTestNativeBaseStruct
+{
+	GENERATED_BODY()
+
+public:
+	FUPyTestNativeBaseStruct()
+		: BaseToken(0x12345678)
+	{
+	}
+	virtual ~FUPyTestNativeBaseStruct()
+	{
+		++DestructCount;
+	}
+
+	virtual int32 GetMagic() const
+	{
+		return 77;
+	}
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Python|Internal")
+	int32 BaseToken;
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Python|Internal")
+	FTransform AlignedTransform;
+
+	static int32 DestructCount;
+};
+
+USTRUCT(BlueprintType)
 struct FUPyTestDelegateStruct
 {
 	GENERATED_BODY()
@@ -418,6 +447,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
 	static bool TestPropertyDefEquality();
+
+	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
+	static bool TestGeneratedStructVirtualBase(UScriptStruct* InStruct);
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
 	static void EmitScriptError();

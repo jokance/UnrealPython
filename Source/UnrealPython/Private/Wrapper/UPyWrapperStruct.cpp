@@ -20,7 +20,7 @@ const IUPyWrapperStructAllocationPolicy* GetPyWrapperStructAllocationPolicy(cons
 	{
 		virtual void* AllocateStruct(const FUPyWrapperStruct* InSelf, const UScriptStruct* InStruct) const override
 		{
-			return FMemory::Malloc(FMath::Max(InStruct->GetStructureSize(), 1));
+			return FMemory::Malloc(FMath::Max(InStruct->GetStructureSize(), 1), InStruct->GetMinAlignment());
 		}
 
 		virtual void FreeStruct(const FUPyWrapperStruct* InSelf, void* InAlloc) const override

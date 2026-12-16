@@ -4,6 +4,7 @@
 #include "Core/UPyCore.h"
 #include "Wrapper/UPyWrapperTypeRegistry.h"
 #include "Wrapper/UPyWrapperTypeFactory.h"
+#include "StructUtils/UserDefinedStruct.h"
 
 namespace
 {
@@ -452,9 +453,102 @@ void UUPyGeneratedStruct::PostRename(UObject* OldOuter, const FName OldName)
 	}
 }
 
+const UScriptStruct* UUPyGeneratedStruct::GetNativeSuperStruct() const
+{
+	for (const UStruct* Current = GetSuperStruct(); Current; Current = Current->GetSuperStruct())
+	{
+		if (const UScriptStruct* ScriptStruct = Cast<UScriptStruct>(Current))
+		{
+			if (ScriptStruct->GetCppStructOps())
+			{
+				return ScriptStruct;
+			}
+		}
+	}
+	return nullptr;
+}
+
+void UUPyGeneratedStruct::Link(FArchive& Ar, bool bRelinkExistingProperties)
+{
+	Super::Link(Ar, bRelinkExistingProperties);
+
+	if (const UScriptStruct* NativeSuper = GetNativeSuperStruct())
+	{
+		if (const ICppStructOps* NativeOps = NativeSuper->GetCppStructOps())
+		{
+			if (!NativeOps->HasZeroConstructor())
+			{
+				StructFlags = EStructFlags(StructFlags & ~STRUCT_ZeroConstructor);
+			}
+			if (NativeOps->HasDestructor())
+			{
+				StructFlags = EStructFlags(StructFlags & ~STRUCT_NoDestructor);
+			}
+			if (!NativeOps->IsPlainOldData())
+			{
+				StructFlags = EStructFlags(StructFlags & ~STRUCT_IsPlainOldData);
+			}
+		}
+	}
+
+	if (PyPostInitFunction.IsValid())
+	{
+		StructFlags = EStructFlags(StructFlags & ~STRUCT_ZeroConstructor);
+	}
+}
+
 void UUPyGeneratedStruct::InitializeStruct(void* Dest, int32 ArrayDim) const
 {
-	Super::InitializeStruct(Dest, ArrayDim);
+	if (const UScriptStruct* NativeSuper = GetNativeSuperStruct())
+	{
+		uint8* DestBytes = static_cast<uint8*>(Dest);
+		check(DestBytes);
+		const int32 Stride = GetStructureSize();
+		FMemory::Memzero(DestBytes, ArrayDim * Stride);
+
+		ICppStructOps* NativeOps = NativeSuper->GetCppStructOps();
+		const int32 InitializedSize = NativeOps->GetSize();
+		if (!NativeOps->HasZeroConstructor())
+		{
+			for (int32 ArrayIndex = 0; ArrayIndex < ArrayDim; ++ArrayIndex)
+			{
+				void* PropertyDest = DestBytes + ArrayIndex * Stride;
+				checkf(IsAligned(PropertyDest, NativeOps->GetAlignment()),
+					TEXT("Destination address for property does not match requirement of %d byte alignment for %s"),
+					NativeOps->GetAlignment(),
+					*GetPathNameSafe(this));
+				NativeOps->Construct(PropertyDest);
+			}
+		}
+
+		if (PropertiesSize > InitializedSize)
+		{
+			bool bHitBase = false;
+			for (FProperty* Property = PropertyLink; Property && !bHitBase; Property = Property->PropertyLinkNext)
+			{
+				if (!Property->IsInContainer(InitializedSize))
+				{
+					for (int32 ArrayIndex = 0; ArrayIndex < ArrayDim; ++ArrayIndex)
+					{
+						Property->InitializeValue_InContainer(DestBytes + ArrayIndex * Stride);
+					}
+				}
+				else
+				{
+					bHitBase = true;
+				}
+			}
+		}
+	}
+	else
+	{
+		Super::InitializeStruct(Dest, ArrayDim);
+	}
+
+	if (!PyPostInitFunction || HasAnyFlags(RF_NewerVersionExists) || !Py_IsInitialized())
+	{
+		return;
+	}
 
 	// Execute Python code within this block
 	{
@@ -469,20 +563,86 @@ void UUPyGeneratedStruct::InitializeStruct(void* Dest, int32 ArrayDim) const
 			{
 				void* StructInstance = static_cast<uint8*>(Dest) + (ArrIndex * Stride);
 				FUPyObjectPtr PySelf = FUPyObjectPtr::StealReference((PyObject*)FUPyWrapperStructFactory::Get().CreateInstance((UUPyGeneratedStruct*)this, StructInstance, FUPyWrapperOwnerContext(Py_None), EUPyConversionMethod::Reference));
-				if (PySelf && ensureAlwaysMsgf(PySelf->ob_type == PyType, TEXT("Struct instance (struct: %s) had an unexpected PyType when calling InitializeStruct! Self is '%s' but we expected '%s'"), *GetPathName(), *UPyUtil::GetFriendlyTypename(PySelf), *UPyUtil::GetFriendlyTypename(PyType)))
+				if (PySelf)
 				{
-					FUPyObjectPtr PyArgs = FUPyObjectPtr::StealReference(PyTuple_New(1));
-					PyTuple_SetItem(PyArgs, 0, PySelf.Release()); // SetItem steals the reference
-
-					FUPyObjectPtr Result = FUPyObjectPtr::StealReference(PyObject_CallObject((PyObject*)PyPostInitFunction.GetPtr(), PyArgs));
-					if (!Result)
+					ON_SCOPE_EXIT
 					{
-						UPyUtil::ReThrowPythonError();
+						// Always invalidate the temporary non-owning wrapper before returning so escaped
+						// references cannot dangle or alias the caller's struct memory.
+						FUPyWrapperStruct::Deinit(reinterpret_cast<FUPyWrapperStruct*>(PySelf.GetPtr()));
+					};
+
+					if (ensureAlwaysMsgf(PySelf->ob_type == PyType, TEXT("Struct instance (struct: %s) had an unexpected PyType when calling InitializeStruct! Self is '%s' but we expected '%s'"), *GetPathName(), *UPyUtil::GetFriendlyTypename(PySelf), *UPyUtil::GetFriendlyTypename(PyType)))
+					{
+						FUPyObjectPtr PyArgs = FUPyObjectPtr::StealReference(PyTuple_New(1));
+						Py_INCREF(PySelf.GetPtr());
+						PyTuple_SetItem(PyArgs, 0, PySelf.GetPtr()); // SetItem steals the reference
+
+						FUPyObjectPtr Result = FUPyObjectPtr::StealReference(PyObject_CallObject((PyObject*)PyPostInitFunction.GetPtr(), PyArgs));
+						if (!Result)
+						{
+							UPyUtil::ReThrowPythonError();
+						}
 					}
 				}
 			}
 		}
 	}
+}
+
+void UUPyGeneratedStruct::DestroyStruct(void* Dest, int32 ArrayDim) const
+{
+	if (StructFlags & (STRUCT_IsPlainOldData | STRUCT_NoDestructor))
+	{
+		return;
+	}
+
+	if (const UScriptStruct* NativeSuper = GetNativeSuperStruct())
+	{
+		uint8* Data = static_cast<uint8*>(Dest);
+		const int32 Stride = GetStructureSize();
+		ICppStructOps* NativeOps = NativeSuper->GetCppStructOps();
+		const int32 ClearedSize = NativeOps->GetSize();
+
+		if (PropertiesSize > ClearedSize)
+		{
+			bool bHitBase = false;
+			for (FProperty* P = DestructorLink; P && !bHitBase; P = P->DestructorLinkNext)
+			{
+				if (!P->IsInContainer(ClearedSize))
+				{
+					if (!P->HasAnyPropertyFlags(CPF_NoDestructor))
+					{
+						for (int32 ArrayIndex = 0; ArrayIndex < ArrayDim; ++ArrayIndex)
+						{
+							P->DestroyValue_InContainer(Data + ArrayIndex * Stride);
+						}
+					}
+				}
+				else
+				{
+					bHitBase = true;
+				}
+			}
+		}
+
+		if (NativeOps->HasDestructor())
+		{
+			for (int32 ArrayIndex = 0; ArrayIndex < ArrayDim; ++ArrayIndex)
+			{
+				NativeOps->Destruct(Data + ArrayIndex * Stride);
+			}
+		}
+	}
+	else
+	{
+		Super::DestroyStruct(Dest, ArrayDim);
+	}
+}
+
+uint32 UUPyGeneratedStruct::GetStructTypeHash(const void* Src) const
+{
+	return UUserDefinedStruct::GetUserDefinedStructTypeHash(Src, this);
 }
 
 void UUPyGeneratedStruct::BeginDestroy()

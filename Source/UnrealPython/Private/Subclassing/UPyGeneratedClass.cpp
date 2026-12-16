@@ -1279,6 +1279,11 @@ void UUPyGeneratedClass::PostInitInstance(UObject* InObj, FObjectInstancingGraph
 	}
 #endif
 
+	if (!Py_IsInitialized())
+	{
+		return;
+	}
+
 	// Execute Python code within this block
 	{
 		FUPyScopedGIL GIL;

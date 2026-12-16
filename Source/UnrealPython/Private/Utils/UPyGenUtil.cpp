@@ -825,7 +825,7 @@ bool UnpackReturnValues(PyObject* InRetVals, const FOutParmRec* InOutputParms, c
 bool InvokePythonCallableFromUnrealFunctionThunk(FUPyObjectPtr InSelf, PyObject* InCallable, const UFunction* InFunc, UObject* Context, FFrame& Stack, RESULT_DECL)
 {
 	// Allocate memory to store our local argument data
-	void* LocalStruct = FMemory_Alloca(FMath::Max<int32>(1, InFunc->GetStructureSize()));
+	void* LocalStruct = FMemory_Alloca_Aligned(FMath::Max<int32>(1, InFunc->GetStructureSize()), InFunc->GetMinAlignment());
 	InFunc->InitializeStruct(LocalStruct);
 	ON_SCOPE_EXIT
 	{
@@ -966,7 +966,7 @@ void DiscardUnrealFunctionThunk(const UFunction* InFunc, FFrame& Stack)
 {
 	check(InFunc);
 
-	void* LocalStruct = FMemory_Alloca(FMath::Max<int32>(1, InFunc->GetStructureSize()));
+	void* LocalStruct = FMemory_Alloca_Aligned(FMath::Max<int32>(1, InFunc->GetStructureSize()), InFunc->GetMinAlignment());
 	InFunc->InitializeStruct(LocalStruct);
 	ON_SCOPE_EXIT
 	{

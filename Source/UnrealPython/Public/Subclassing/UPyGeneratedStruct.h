@@ -37,7 +37,10 @@ public:
 	}
 
 	//~ UStruct interface
+	virtual void Link(FArchive& Ar, bool bRelinkExistingProperties) override;
 	virtual void InitializeStruct(void* Dest, int32 ArrayDim = 1) const override;
+	virtual void DestroyStruct(void* Dest, int32 ArrayDim = 1) const override;
+	virtual uint32 GetStructTypeHash(const void* Src) const override;
 
 	//~ IPythonResourceOwner interface
 	virtual void ReleasePythonResources() override;
@@ -60,6 +63,8 @@ public:
 	static UUPyGeneratedStruct* GenerateStruct(PyTypeObject* InPyType, const FUPyUStructDefinitionOptions* InOptions = nullptr);
 
 private:
+	const UScriptStruct* GetNativeSuperStruct() const;
+
 	/** Python type this struct was generated from */
 	FUPyTypeObjectPtr PyType;
 

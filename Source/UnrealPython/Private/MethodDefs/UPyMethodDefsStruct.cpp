@@ -11,8 +11,8 @@ static PyObject* PostInit(PyObject* InSelf)
 
 static PyObject* StaticStruct2Py(PyTypeObject* InType)
 {
-	const UScriptStruct* Struct = FUPyWrapperTypeRegistry::Get().FindStruct(InType);
-	return UPyConversion::Pythonize(Struct);
+	UScriptStruct* Struct = const_cast<UScriptStruct*>(FUPyWrapperTypeRegistry::Get().FindStruct(InType));
+	return UPyConversion::PythonizeStruct(Struct);
 }
 
 PyMethodDef StructPyMethodDefs[] = {
