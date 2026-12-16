@@ -1,5 +1,6 @@
 
 #include "Wrapper/UPyWrapperMap.h"
+#include "Wrapper/UPyReferenceCollector.h"
 #include "Wrapper/UPyWrapperTypeRegistry.h"
 #include "Wrapper/UPyWrapperTypeFactory.h"
 #include "Core/UPyConversion.h"
@@ -488,6 +489,7 @@ int FUPyWrapperMap::Init(FUPyWrapperMap* InSelf, const UPyUtil::FPropertyDef& In
 
 	InSelf->MapProp = MoveTemp(MapProp);
 	InSelf->MapInstance = MapValue;
+	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Map);
 
 	// FUPyWrapperMapFactory::Get().MapInstance(InSelf->MapInstance, InSelf);
 	return 0;
@@ -572,6 +574,7 @@ int FUPyWrapperMap::Init(FUPyWrapperMap* InSelf, const FUPyWrapperOwnerContext& 
 	InSelf->OwnerContext = InOwnerContext;
 	InSelf->MapProp = MoveTemp(PropToUse);
 	InSelf->MapInstance = MapInstanceToUse;
+	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Map);
 
 	// todo(hzn): 是否有必要所有的结构体都加入map
 	if (InOwnerContext.HasOwner())
@@ -583,6 +586,8 @@ int FUPyWrapperMap::Init(FUPyWrapperMap* InSelf, const FUPyWrapperOwnerContext& 
 
 void FUPyWrapperMap::Deinit(FUPyWrapperMap* InSelf)
 {
+	FUPyReferenceCollector::Get().RemoveWrappedInstance(InSelf);
+
 	if (InSelf->MapInstance)
 	{
 		FUPyWrapperMapFactory::Get().UnmapInstance(InSelf->MapInstance);

@@ -1,5 +1,6 @@
 
 #include "Wrapper/UPyWrapperFixedArray.h"
+#include "Wrapper/UPyReferenceCollector.h"
 #include "Wrapper/UPyWrapperTypeRegistry.h"
 #include "Wrapper/UPyWrapperTypeFactory.h"
 #include "Core/UPyConversion.h"
@@ -158,6 +159,7 @@ int FUPyWrapperFixedArray::Init(FUPyWrapperFixedArray* InSelf, const UPyUtil::FP
 
 	InSelf->ArrayProp = MoveTemp(ArrayProp);
 	InSelf->ArrayInstance = ArrayValue;
+	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::FixedArray);
 
 	// FUPyWrapperFixedArrayFactory::Get().MapInstance(InSelf->ArrayInstance, InSelf);
 	return 0;
@@ -216,6 +218,7 @@ int FUPyWrapperFixedArray::Init(FUPyWrapperFixedArray* InSelf, const FUPyWrapper
 	InSelf->OwnerContext = InOwnerContext;
 	InSelf->ArrayProp = MoveTemp(PropToUse);
 	InSelf->ArrayInstance = ArrayInstanceToUse;
+	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::FixedArray);
 
 	// todo(hzn): 是否有必要所有的结构体都加入map
 	if (InOwnerContext.HasOwner())
@@ -227,6 +230,8 @@ int FUPyWrapperFixedArray::Init(FUPyWrapperFixedArray* InSelf, const FUPyWrapper
 
 void FUPyWrapperFixedArray::Deinit(FUPyWrapperFixedArray* InSelf)
 {
+	FUPyReferenceCollector::Get().RemoveWrappedInstance(InSelf);
+
 	if (InSelf->ArrayInstance)
 	{
 		FUPyWrapperFixedArrayFactory::Get().UnmapInstance(InSelf->ArrayInstance);

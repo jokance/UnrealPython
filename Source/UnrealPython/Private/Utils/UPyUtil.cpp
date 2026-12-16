@@ -915,7 +915,10 @@ UObject* NewObject(UClass* InObjClass, UObject* InObjectOuter, const FName InObj
 			return nullptr;
 		}
 
-		UObject* ObjectInstance = ::NewObject<UObject>(InObjectOuter, InObjClass, InObjectName, RF_Transactional);
+		UObject* ObjectInstance = nullptr;
+		Py_BEGIN_ALLOW_THREADS
+		ObjectInstance = ::NewObject<UObject>(InObjectOuter, InObjClass, InObjectName, RF_Transactional);
+		Py_END_ALLOW_THREADS
 		if (!ObjectInstance)
 		{
 			SetPythonError(PyExc_Exception, InErrorCtxt, TEXT("NewObject returned a null instance"));

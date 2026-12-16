@@ -1220,16 +1220,30 @@ FUPyConversionResult PythonizeProperty_Direct(const FProperty* Prop, const void*
 		UPYCONVERSION_PROPERTY_RETURN(PythonizeEnumEntry(EnumInternalProp ? EnumInternalProp->GetSignedIntPropertyValue(ValueAddr) : 0, CastProp->GetEnum(), OutPyObj, SetErrorState));
 	}
 
+	if (const FSoftClassProperty* CastProp = CastField<FSoftClassProperty>(Prop))
+	{
+		const FSoftObjectPtr SoftPtr = *CastProp->GetPropertyValuePtr(ValueAddr);
+		UClass* Value = nullptr;
+		Py_BEGIN_ALLOW_THREADS
+		Value = Cast<UClass>(SoftPtr.LoadSynchronous());
+		Py_END_ALLOW_THREADS
+		UPYCONVERSION_PROPERTY_RETURN(PythonizeClass(Value, OutPyObj, SetErrorState));
+	}
+
 	if (const FClassProperty* CastProp = CastField<FClassProperty>(Prop))
 	{
 		UClass* Value = Cast<UClass>(CastProp->LoadObjectPropertyValue(ValueAddr));
 		UPYCONVERSION_PROPERTY_RETURN(PythonizeClass(Value, OutPyObj, SetErrorState));
 	}
 
-	if (const FSoftClassProperty* CastProp = CastField<FSoftClassProperty>(Prop))
+	if (const FSoftObjectProperty* CastProp = CastField<FSoftObjectProperty>(Prop))
 	{
-		UClass* Value = Cast<UClass>(CastProp->LoadObjectPropertyValue(ValueAddr));
-		UPYCONVERSION_PROPERTY_RETURN(PythonizeClass(Value, OutPyObj, SetErrorState));
+		const FSoftObjectPtr SoftPtr = *CastProp->GetPropertyValuePtr(ValueAddr);
+		UObject* Value = nullptr;
+		Py_BEGIN_ALLOW_THREADS
+		Value = SoftPtr.LoadSynchronous();
+		Py_END_ALLOW_THREADS
+		UPYCONVERSION_PROPERTY_RETURN(Pythonize(Value, OutPyObj, SetErrorState));
 	}
 
 	if (const FObjectPropertyBase* CastProp = CastField<FObjectPropertyBase>(Prop))

@@ -73,7 +73,45 @@ def test_bug02_tupyptr_reentrant_dealloc() -> None:
     assert multi_reentry_count == 1
 
 
+def test_bug01_parallel_gc_no_gil_deadlock() -> None:
+    """BUG-01: Parallel GC must not deadlock when triggered while GameThread holds GIL, and must keep refs alive."""
+    ue.KismetSystemLibrary.ExecuteConsoleCommand(None, "gc.AllowParallelGC 1", None)
+
+    kept_in_array: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    kept_in_array.Int = 111
+    arr: ue.Array = ue.Array(ue.UPyTestObject)
+    arr.Append(kept_in_array)
+
+    kept_in_map: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    kept_in_map.Int = 222
+    mapping: ue.Map = ue.Map(str, ue.UPyTestObject)
+    mapping["k"] = kept_in_map
+
+    kept_in_set: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    kept_in_set.Int = 333
+    obj_set: ue.Set = ue.Set(ue.UPyTestObject)
+    obj_set.Add(kept_in_set)
+
+    # Also keep standalone structs active in FUPyReferenceCollector
+    structs: list[ue.HitResult] = [ue.HitResult() for _ in range(16)]
+
+    # Drop Python locals holding the UObjects; only the standalone containers keep them alive for UE GC
+    del kept_in_array, kept_in_map, kept_in_set
+
+    # Trigger parallel GC repeatedly while GameThread holds GIL (AutoGen KismetSystemLibrary.CollectGarbage)
+    for _ in range(10):
+        ue.KismetSystemLibrary.CollectGarbage()
+        ue.CollectGarbage()
+
+    assert len(arr) == 1 and arr[0].Int == 111
+    assert mapping["k"].Int == 222
+    recovered = list(obj_set)
+    assert len(recovered) == 1 and recovered[0].Int == 333
+    assert len(structs) == 16
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
+    ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
 ]
 

@@ -1,5 +1,6 @@
 
 #include "Wrapper/UPyWrapperStruct.h"
+#include "Wrapper/UPyReferenceCollector.h"
 #include "Wrapper/UPyWrapperTypeRegistry.h"
 #include "Wrapper/UPyWrapperTypeFactory.h"
 #include "StructUtils/UserDefinedStruct.h"
@@ -98,6 +99,7 @@ int FUPyWrapperStruct::Init(FUPyWrapperStruct* InSelf)
 
 	InSelf->ScriptStruct = (UScriptStruct*)Struct;
 	InSelf->StructInstance = StructInstance;
+	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Struct);
 
 	// todo(hzn): 是否要MapInstance
 	// FUPyWrapperStructFactory::Get().MapInstance(InSelf->StructInstance, InSelf);
@@ -155,6 +157,7 @@ int FUPyWrapperStruct::Init(FUPyWrapperStruct* InSelf, const FUPyWrapperOwnerCon
 	InSelf->OwnerContext = InOwnerContext;
 	InSelf->ScriptStruct = InStruct;
 	InSelf->StructInstance = StructInstanceToUse;
+	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Struct);
 
 	// todo(hzn): 是否有必要所有的结构体都加入map
 	if (InOwnerContext.HasOwner())
@@ -166,6 +169,8 @@ int FUPyWrapperStruct::Init(FUPyWrapperStruct* InSelf, const FUPyWrapperOwnerCon
 
 void FUPyWrapperStruct::Deinit(FUPyWrapperStruct* InSelf)
 {
+	FUPyReferenceCollector::Get().RemoveWrappedInstance(InSelf);
+
 	if (InSelf->StructInstance)
 	{
 		FUPyWrapperStructFactory::Get().UnmapInstance(InSelf->StructInstance);

@@ -484,7 +484,10 @@ struct TUPyWrapperDelegateImpl
 		if (DelegateSignature.Func->ChildProperties == nullptr)
 		{
 			// Simple case, no parameters or return value
-			FDelegateInvocation::Call(DelegateToCall, nullptr);
+			const DelegateType DelegateCopy = *DelegateToCall;
+			Py_BEGIN_ALLOW_THREADS
+			FDelegateInvocation::Call(&DelegateCopy, nullptr);
+			Py_END_ALLOW_THREADS
 			Py_RETURN_NONE;
 		}
 
@@ -511,7 +514,10 @@ struct TUPyWrapperDelegateImpl
 				}
 			}
 		}
-		FDelegateInvocation::Call(DelegateToCall, DelegateParams.GetMemory());
+		const DelegateType DelegateCopy = *DelegateToCall;
+		Py_BEGIN_ALLOW_THREADS
+		FDelegateInvocation::Call(&DelegateCopy, DelegateParams.GetMemory());
+		Py_END_ALLOW_THREADS
 		return UPyGenUtil::PackReturnValues(DelegateParams.GetMemory(), DelegateSignature.OutputParams, *UPyUtil::GetErrorContext(InSelf), TEXT("delegate"));
 	}
 };

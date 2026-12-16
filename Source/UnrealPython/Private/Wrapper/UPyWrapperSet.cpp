@@ -1,5 +1,6 @@
 
 #include "Wrapper/UPyWrapperSet.h"
+#include "Wrapper/UPyReferenceCollector.h"
 #include "Wrapper/UPyWrapperTypeRegistry.h"
 #include "Core/UPyConversion.h"
 // #include "PyReferenceCollector.h"
@@ -220,6 +221,8 @@ int FUPyWrapperSet::Init(FUPyWrapperSet* InSelf, const UPyUtil::FPropertyDef& In
 		return -1;
 	}
 
+	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Set);
+
 	// FUPyWrapperSetFactory::Get().MapInstance(InSelf->SetInstance, InSelf);
 	return 0;
 }
@@ -303,6 +306,8 @@ int FUPyWrapperSet::Init(FUPyWrapperSet* InSelf, const FUPyWrapperOwnerContext& 
 		return -1;
 	}
 
+	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Set);
+
 	// todo(hzn): 是否有必要所有的结构体都加入map
 	if (InOwnerContext.HasOwner())
 	{
@@ -313,6 +318,8 @@ int FUPyWrapperSet::Init(FUPyWrapperSet* InSelf, const FUPyWrapperOwnerContext& 
 
 void FUPyWrapperSet::Deinit(FUPyWrapperSet* InSelf)
 {
+	FUPyReferenceCollector::Get().RemoveWrappedInstance(InSelf);
+
 	if (InSelf->SetInstance)
 	{
 		FUPyWrapperSetFactory::Get().UnmapInstance(InSelf->SetInstance);

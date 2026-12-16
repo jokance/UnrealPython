@@ -1,6 +1,6 @@
 #include "Wrapper/UPyReferenceCollector.h"
 
-#include "Core/UPyGIL.h"
+#include "Misc/ScopeLock.h"
 #include "Wrapper/UPyWrapperArray.h"
 #include "Wrapper/UPyWrapperDelegate.h"
 #include "Wrapper/UPyWrapperFixedArray.h"
@@ -16,78 +16,105 @@ FUPyReferenceCollector& FUPyReferenceCollector::Get()
 	return Instance;
 }
 
-void FUPyReferenceCollector::AddWrappedInstance(FUPyWrapperBase* InInstance)
+void FUPyReferenceCollector::AddWrappedInstance(FUPyWrapperBase* InInstance, EUPyWrappedInstanceKind InKind)
 {
-	PythonWrappedInstances.Add(InInstance);
+	if (!InInstance)
+	{
+		return;
+	}
+
+	FScopeLock ScopeLock(&WrappedInstancesLock);
+	PythonWrappedInstances.Add(InInstance, InKind);
 }
 
 void FUPyReferenceCollector::RemoveWrappedInstance(FUPyWrapperBase* InInstance)
 {
+	if (!InInstance)
+	{
+		return;
+	}
+
+	FScopeLock ScopeLock(&WrappedInstancesLock);
 	PythonWrappedInstances.Remove(InInstance);
 }
 
 void FUPyReferenceCollector::Shutdown()
 {
+	FScopeLock ScopeLock(&WrappedInstancesLock);
 	PythonWrappedInstances.Reset();
 }
 
 void FUPyReferenceCollector::AddReferencedObjects(FReferenceCollector& InCollector)
 {
-	if (!Py_IsInitialized() || PythonWrappedInstances.IsEmpty())
+	// Never acquire the Python GIL here: parallel UE GC runs AddReferencedObjects on worker
+	// threads while the GameThread may already hold the GIL inside a C++ call that triggered GC.
+	FScopeLock ScopeLock(&WrappedInstancesLock);
+	if (PythonWrappedInstances.IsEmpty())
 	{
 		return;
 	}
 
-	FUPyScopedGIL GIL;
-	for (FUPyWrapperBase* WrappedInstance : PythonWrappedInstances)
+	for (const TPair<FUPyWrapperBase*, EUPyWrappedInstanceKind>& Entry : PythonWrappedInstances)
 	{
-		PyObject* PyInstance = reinterpret_cast<PyObject*>(WrappedInstance);
-		if (PyObject_TypeCheck(PyInstance, &UPyWrapperStructType))
+		FUPyWrapperBase* WrappedInstance = Entry.Key;
+		switch (Entry.Value)
 		{
-			FUPyWrapperStruct* Self = reinterpret_cast<FUPyWrapperStruct*>(WrappedInstance);
-			TObjectPtr<const UScriptStruct> ScriptStruct = Self->ScriptStruct;
-			InCollector.AddReferencedObject(ScriptStruct);
-			Self->ScriptStruct = ScriptStruct;
-			if (Self->ScriptStruct && Self->StructInstance && !Self->OwnerContext.HasOwner())
+		case EUPyWrappedInstanceKind::Struct:
 			{
-				AddReferencedObjectsFromStruct(InCollector, Self->ScriptStruct, Self->StructInstance);
+				FUPyWrapperStruct* Self = reinterpret_cast<FUPyWrapperStruct*>(WrappedInstance);
+				TObjectPtr<const UScriptStruct> ScriptStruct = Self->ScriptStruct;
+				InCollector.AddReferencedObject(ScriptStruct);
+				Self->ScriptStruct = ScriptStruct;
+				if (Self->ScriptStruct && Self->StructInstance && !Self->OwnerContext.HasOwner())
+				{
+					AddReferencedObjectsFromStruct(InCollector, Self->ScriptStruct, Self->StructInstance);
+				}
 			}
-		}
-		else if (PyObject_TypeCheck(PyInstance, &UPyWrapperArrayType))
-		{
-			FUPyWrapperArray* Self = reinterpret_cast<FUPyWrapperArray*>(WrappedInstance);
-			if (Self->ArrayProp && Self->ArrayInstance && !Self->OwnerContext.HasOwner())
+			break;
+
+		case EUPyWrappedInstanceKind::Array:
 			{
-				Self->ArrayProp.AddReferencedObjects(InCollector);
-				AddReferencedObjectsFromProperty(InCollector, Self->ArrayProp.Get(), Self->ArrayInstance);
+				FUPyWrapperArray* Self = reinterpret_cast<FUPyWrapperArray*>(WrappedInstance);
+				if (Self->ArrayProp && Self->ArrayInstance && !Self->OwnerContext.HasOwner())
+				{
+					Self->ArrayProp.AddReferencedObjects(InCollector);
+					AddReferencedObjectsFromProperty(InCollector, Self->ArrayProp.Get(), Self->ArrayInstance);
+				}
 			}
-		}
-		else if (PyObject_TypeCheck(PyInstance, &UPyWrapperFixedArrayType))
-		{
-			FUPyWrapperFixedArray* Self = reinterpret_cast<FUPyWrapperFixedArray*>(WrappedInstance);
-			if (Self->ArrayProp && Self->ArrayInstance && !Self->OwnerContext.HasOwner())
+			break;
+
+		case EUPyWrappedInstanceKind::FixedArray:
 			{
-				Self->ArrayProp.AddReferencedObjects(InCollector);
-				AddReferencedObjectsFromProperty(InCollector, Self->ArrayProp.Get(), Self->ArrayInstance);
+				FUPyWrapperFixedArray* Self = reinterpret_cast<FUPyWrapperFixedArray*>(WrappedInstance);
+				if (Self->ArrayProp && Self->ArrayInstance && !Self->OwnerContext.HasOwner())
+				{
+					Self->ArrayProp.AddReferencedObjects(InCollector);
+					AddReferencedObjectsFromProperty(InCollector, Self->ArrayProp.Get(), Self->ArrayInstance);
+				}
 			}
-		}
-		else if (PyObject_TypeCheck(PyInstance, &UPyWrapperSetType))
-		{
-			FUPyWrapperSet* Self = reinterpret_cast<FUPyWrapperSet*>(WrappedInstance);
-			if (Self->SetProp && Self->SetInstance && !Self->OwnerContext.HasOwner())
+			break;
+
+		case EUPyWrappedInstanceKind::Set:
 			{
-				Self->SetProp.AddReferencedObjects(InCollector);
-				AddReferencedObjectsFromProperty(InCollector, Self->SetProp.Get(), Self->SetInstance);
+				FUPyWrapperSet* Self = reinterpret_cast<FUPyWrapperSet*>(WrappedInstance);
+				if (Self->SetProp && Self->SetInstance && !Self->OwnerContext.HasOwner())
+				{
+					Self->SetProp.AddReferencedObjects(InCollector);
+					AddReferencedObjectsFromProperty(InCollector, Self->SetProp.Get(), Self->SetInstance);
+				}
 			}
-		}
-		else if (PyObject_TypeCheck(PyInstance, &UPyWrapperMapType))
-		{
-			FUPyWrapperMap* Self = reinterpret_cast<FUPyWrapperMap*>(WrappedInstance);
-			if (Self->MapProp && Self->MapInstance && !Self->OwnerContext.HasOwner())
+			break;
+
+		case EUPyWrappedInstanceKind::Map:
 			{
-				Self->MapProp.AddReferencedObjects(InCollector);
-				AddReferencedObjectsFromProperty(InCollector, Self->MapProp.Get(), Self->MapInstance);
+				FUPyWrapperMap* Self = reinterpret_cast<FUPyWrapperMap*>(WrappedInstance);
+				if (Self->MapProp && Self->MapInstance && !Self->OwnerContext.HasOwner())
+				{
+					Self->MapProp.AddReferencedObjects(InCollector);
+					AddReferencedObjectsFromProperty(InCollector, Self->MapProp.Get(), Self->MapInstance);
+				}
 			}
+			break;
 		}
 	}
 }

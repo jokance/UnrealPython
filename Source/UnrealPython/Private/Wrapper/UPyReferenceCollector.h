@@ -1,10 +1,20 @@
 #pragma once
 
+#include "HAL/CriticalSection.h"
 #include "UObject/GCObject.h"
 
 struct FUPyWrapperBase;
 class FProperty;
 class UStruct;
+
+enum class EUPyWrappedInstanceKind : uint8
+{
+	Struct,
+	Array,
+	FixedArray,
+	Set,
+	Map,
+};
 
 /** Keeps Unreal references owned by live Python wrapper instances visible to UE GC. */
 class FUPyReferenceCollector : public FGCObject
@@ -12,7 +22,7 @@ class FUPyReferenceCollector : public FGCObject
 public:
 	static FUPyReferenceCollector& Get();
 
-	void AddWrappedInstance(FUPyWrapperBase* InInstance);
+	void AddWrappedInstance(FUPyWrapperBase* InInstance, EUPyWrappedInstanceKind InKind);
 	void RemoveWrappedInstance(FUPyWrapperBase* InInstance);
 	void Shutdown();
 
@@ -27,5 +37,6 @@ private:
 	static void AddReferencedObjectsFromStructInternal(FReferenceCollector& InCollector, const UStruct* InStruct, void* InStructAddr, bool& OutValueChanged);
 	static void AddReferencedObjectsFromPropertyInternal(FReferenceCollector& InCollector, const FProperty* InProp, void* InBaseAddr, bool& OutValueChanged);
 
-	TSet<FUPyWrapperBase*> PythonWrappedInstances;
+	mutable FCriticalSection WrappedInstancesLock;
+	TMap<FUPyWrapperBase*, EUPyWrappedInstanceKind> PythonWrappedInstances;
 };
