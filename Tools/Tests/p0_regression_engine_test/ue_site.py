@@ -211,6 +211,26 @@ def test_bug11_fixed_array_in_container() -> None:
     assert obj.FixedIntArray != [10, 20, 31]
 
 
+def test_bug12_fixed_array_empty_sequence() -> None:
+    """BUG-12: Empty sequence cast/assign/compare/concat on FixedArray must not hit check(InArrayDim > 0)."""
+    obj: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    arr = obj.FixedIntArray
+    assert (arr == []) is False
+    assert (arr != []) is True
+    try:
+        obj.FixedIntArray = []
+    except (TypeError, ValueError):
+        pass
+    else:
+        raise AssertionError("Assigning [] to FixedArray should have raised an error")
+    try:
+        _ = arr + []
+    except (TypeError, ValueError):
+        pass
+    else:
+        raise AssertionError("Concatenating [] with FixedArray should have raised an error")
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -219,6 +239,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-05_instanced_struct_custom_aro", test_bug05_instanced_struct_custom_aro),
     ("BUG-06_shutdown_containers_pre_exit", test_bug06_shutdown_containers_pre_exit),
     ("BUG-11_fixed_array_in_container", test_bug11_fixed_array_in_container),
+    ("BUG-12_fixed_array_empty_sequence", test_bug12_fixed_array_empty_sequence),
 ]
 
 

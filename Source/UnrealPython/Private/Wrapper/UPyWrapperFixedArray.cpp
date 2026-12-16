@@ -147,6 +147,12 @@ int FUPyWrapperFixedArray::Init(FUPyWrapperFixedArray* InSelf, const UPyUtil::FP
 		return BaseInit;
 	}
 
+	if (InLen <= 0)
+	{
+		UPyUtil::SetPythonError(PyExc_ValueError, InSelf, TEXT("FixedArray length must be greater than zero"));
+		return -1;
+	}
+
 	UPyUtil::FConstPropOnScope ArrayProp = UPyUtil::FConstPropOnScope::OwnedReference(UPyUtil::CreateProperty(InPropDef, InLen));
 	if (!ArrayProp)
 	{
@@ -345,6 +351,12 @@ FUPyWrapperFixedArray* FUPyWrapperFixedArray::CastPyObject(PyObject* InPyObject,
 		int32 ElementCount = 0;
 		if (UPyUtil::ValidateContainerLenValue(SequenceLen, ElementCount, *UPyUtil::GetErrorContext(InType)) == 0)
 		{
+			if (ElementCount <= 0)
+			{
+				UPyUtil::SetPythonError(PyExc_ValueError, InType, TEXT("Cannot cast an empty sequence to a FixedArray"));
+				return nullptr;
+			}
+
 			FUPyObjectPtr PyObjIter = FUPyObjectPtr::StealReference(PyObject_GetIter(InPyObject));
 			if (PyObjIter)
 			{
