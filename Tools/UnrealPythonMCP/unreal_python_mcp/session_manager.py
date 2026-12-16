@@ -3,14 +3,44 @@
 from __future__ import annotations
 
 import collections
+import ctypes
 import json
 import os
+import sys
 import time
 import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+
+
+def _is_local_pid_alive(pid: int) -> bool:
+    if pid <= 0:
+        return False
+    if sys.platform == "win32":
+        PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+        STILL_ACTIVE = 259
+        kernel32 = ctypes.windll.kernel32
+        handle = kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+        if not handle:
+            return False
+        try:
+            exit_code = ctypes.c_ulong(0)
+            if not kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)):
+                return False
+            return exit_code.value == STILL_ACTIVE
+        finally:
+            kernel32.CloseHandle(handle)
+    try:
+        os.kill(pid, 0)
+        return True
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    except OSError:
+        return False
 
 
 class DebugBridgeError(RuntimeError):
@@ -194,9 +224,23 @@ class SessionManager:
                     existing.token = token
                     existing.file_path = str(path)
 
-        # Probe health of all known sessions.
+        # Probe health of all known sessions and auto-clean dead local orphan discovery files.
         for session in list(self._sessions.values()):
-            self._probe_health(session)
+            alive = self._probe_health(session)
+            if (
+                not alive
+                and session.source == "discovery"
+                and session.file_path
+                and session.host in ("127.0.0.1", "localhost")
+                and session.pid > 0
+                and not _is_local_pid_alive(session.pid)
+            ):
+                try:
+                    Path(session.file_path).unlink(missing_ok=True)
+                except OSError:
+                    pass
+                session.file_path = ""
+                discovered_ids.discard(session.session_id)
 
         # Remove stale discovery sessions that are offline AND have no cached crash telemetry AND file deleted.
         for sid, session in list(self._sessions.items()):
@@ -270,11 +314,21 @@ class SessionManager:
 
     def _cache_telemetry(self, session: DebugSession, method: str, result: dict[str, Any]) -> None:
         if method == "log.query":
+            seen = {item.get("seq") for item in session.cached_logs if "seq" in item}
             for entry in result.get("entries", []):
-                session.cached_logs.append(entry)
+                seq = entry.get("seq")
+                if seq is None or seq not in seen:
+                    session.cached_logs.append(entry)
+                    if seq is not None:
+                        seen.add(seq)
         elif method == "python.get_exceptions":
+            seen = {item.get("seq") for item in session.cached_exceptions if "seq" in item}
             for exc in result.get("exceptions", []):
-                session.cached_exceptions.append(exc)
+                seq = exc.get("seq")
+                if seq is None or seq not in seen:
+                    session.cached_exceptions.append(exc)
+                    if seq is not None:
+                        seen.add(seq)
 
     def call_rpc(
         self,
@@ -328,3 +382,194 @@ class SessionManager:
             self._cache_telemetry(session, method, result)
             result.setdefault("session_id", session.session_id)
         return result
+
+    def wait_for(
+        self,
+        kind: str,
+        target: str = "",
+        category: str = "",
+        since_seq: int = 0,
+        world_id: str = "",
+        timeout_sec: float = 10.0,
+        poll_interval_ms: int = 150,
+        session_id: str = "",
+    ) -> dict[str, Any]:
+        kind_l = kind.lower().strip()
+        if kind_l not in ("log_contains", "widget_visible", "actor_exists", "python_expr"):
+            raise DebugBridgeError(
+                -32602,
+                f"Unsupported wait_for kind '{kind}'.",
+                "Valid kinds: log_contains, widget_visible, actor_exists, python_expr.",
+            )
+        if not target.strip():
+            raise DebugBridgeError(-32602, "Parameter 'target' must not be empty for runtime_wait_for.")
+
+        clamped_timeout = max(0.2, min(float(timeout_sec), 60.0))
+        poll_sec = max(0.05, min(poll_interval_ms / 1000.0, 2.0))
+        start = time.perf_counter()
+        deadline = start + clamped_timeout
+        attempts = 0
+        last_seen: dict[str, Any] = {}
+
+        while True:
+            attempts += 1
+            if kind_l == "log_contains":
+                res = self.call_rpc(
+                    "log.query",
+                    {"since_seq": since_seq, "category": category, "contains": target, "limit": 10},
+                    session_id=session_id,
+                )
+                last_seen = res
+                if res.get("count", 0) > 0:
+                    return {
+                        "matched": True,
+                        "kind": kind_l,
+                        "attempts": attempts,
+                        "elapsed_ms": round((time.perf_counter() - start) * 1000.0, 2),
+                        "match": res["entries"][0],
+                        "session_id": res.get("session_id", session_id),
+                    }
+            elif kind_l == "widget_visible":
+                res = self.call_rpc(
+                    "ui.inspect_widgets",
+                    {"world_id": world_id, "name_filter": "", "max_depth": 8, "max_widgets": 300},
+                    session_id=session_id,
+                )
+                last_seen = {"root_widget_count": res.get("root_widget_count", 0)}
+
+                def _find_visible_widget(nodes: list[dict[str, Any]]) -> dict[str, Any] | None:
+                    needle = target.lower()
+                    for node in nodes:
+                        name = str(node.get("name") or "")
+                        cls = str(node.get("class") or "")
+                        txt = str(node.get("text") or "")
+                        if node.get("is_visible") and (
+                            needle in name.lower() or needle in cls.lower() or needle in txt.lower()
+                        ):
+                            return node
+                        found_child = _find_visible_widget(node.get("children", []))
+                        if found_child is not None:
+                            return found_child
+                    return None
+
+                matched_w = _find_visible_widget(res.get("widgets", []))
+                if matched_w is not None:
+                    return {
+                        "matched": True,
+                        "kind": kind_l,
+                        "attempts": attempts,
+                        "elapsed_ms": round((time.perf_counter() - start) * 1000.0, 2),
+                        "match": matched_w,
+                        "session_id": res.get("session_id", session_id),
+                    }
+            elif kind_l == "actor_exists":
+                res = self.call_rpc(
+                    "world.query_actors",
+                    {"world_id": world_id, "name_filter": target, "limit": 5},
+                    session_id=session_id,
+                )
+                if res.get("count", 0) == 0:
+                    res = self.call_rpc(
+                        "world.query_actors",
+                        {"world_id": world_id, "class_filter": target, "limit": 5},
+                        session_id=session_id,
+                    )
+                last_seen = {"total_matched": res.get("total_matched", 0)}
+                if res.get("count", 0) > 0:
+                    return {
+                        "matched": True,
+                        "kind": kind_l,
+                        "attempts": attempts,
+                        "elapsed_ms": round((time.perf_counter() - start) * 1000.0, 2),
+                        "match": res["actors"][0],
+                        "session_id": res.get("session_id", session_id),
+                    }
+            elif kind_l == "python_expr":
+                res = self.call_rpc(
+                    "python.eval",
+                    {"expression": target, "world_id": world_id},
+                    session_id=session_id,
+                )
+                last_seen = res
+                if res.get("succeeded") and bool(res.get("value")):
+                    return {
+                        "matched": True,
+                        "kind": kind_l,
+                        "attempts": attempts,
+                        "elapsed_ms": round((time.perf_counter() - start) * 1000.0, 2),
+                        "match": res.get("value"),
+                        "session_id": res.get("session_id", session_id),
+                    }
+
+            if time.perf_counter() >= deadline:
+                return {
+                    "matched": False,
+                    "kind": kind_l,
+                    "target": target,
+                    "attempts": attempts,
+                    "elapsed_ms": round((time.perf_counter() - start) * 1000.0, 2),
+                    "last_seen": last_seen,
+                }
+            time.sleep(poll_sec)
+
+    def diff_actor(
+        self,
+        actor: str,
+        session_a: str,
+        session_b: str,
+        world_id_a: str = "",
+        world_id_b: str = "",
+        property_filter: str = "",
+        max_properties: int = 120,
+    ) -> dict[str, Any]:
+        params_a = {"actor": actor, "world_id": world_id_a, "property_filter": property_filter, "max_properties": max_properties}
+        params_b = {"actor": actor, "world_id": world_id_b, "property_filter": property_filter, "max_properties": max_properties}
+        insp_a = self.call_rpc("actor.inspect", params_a, session_id=session_a)
+        insp_b = self.call_rpc("actor.inspect", params_b, session_id=session_b)
+
+        loc_a = insp_a.get("location", {})
+        loc_b = insp_b.get("location", {})
+        loc_delta = {
+            "dx": round(float(loc_b.get("x", 0.0)) - float(loc_a.get("x", 0.0)), 4),
+            "dy": round(float(loc_b.get("y", 0.0)) - float(loc_a.get("y", 0.0)), 4),
+            "dz": round(float(loc_b.get("z", 0.0)) - float(loc_a.get("z", 0.0)), 4),
+        }
+
+        props_a: dict[str, Any] = insp_a.get("properties", {})
+        props_b: dict[str, Any] = insp_b.get("properties", {})
+        changed: dict[str, dict[str, Any]] = {}
+        only_in_a: dict[str, Any] = {}
+        only_in_b: dict[str, Any] = {}
+
+        for key in sorted(set(props_a.keys()) | set(props_b.keys())):
+            if key not in props_b:
+                only_in_a[key] = props_a[key]
+            elif key not in props_a:
+                only_in_b[key] = props_b[key]
+            elif props_a[key] != props_b[key]:
+                changed[key] = {"a": props_a[key], "b": props_b[key]}
+
+        in_sync = (
+            not changed
+            and not only_in_a
+            and not only_in_b
+            and insp_a.get("hidden") == insp_b.get("hidden")
+            and insp_a.get("tags") == insp_b.get("tags")
+            and all(abs(v) < 1e-3 for v in loc_delta.values())
+        )
+
+        return {
+            "actor": actor,
+            "session_a": insp_a.get("session_id", session_a),
+            "session_b": insp_b.get("session_id", session_b),
+            "in_sync": in_sync,
+            "location_a": loc_a,
+            "location_b": loc_b,
+            "location_delta": loc_delta,
+            "hidden_diff": None if insp_a.get("hidden") == insp_b.get("hidden") else {"a": insp_a.get("hidden"), "b": insp_b.get("hidden")},
+            "tags_diff": None if insp_a.get("tags") == insp_b.get("tags") else {"a": insp_a.get("tags"), "b": insp_b.get("tags")},
+            "changed_properties_count": len(changed),
+            "changed_properties": changed,
+            "only_in_a": only_in_a,
+            "only_in_b": only_in_b,
+        }

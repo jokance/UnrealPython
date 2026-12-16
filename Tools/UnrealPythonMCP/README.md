@@ -63,20 +63,27 @@ Enabled automatically in non-Shipping, non-commandlet builds (binding `127.0.0.1
 
 When testing multiplayer in PIE (Dedicated/Listen Server + Clients), disable **Editor Preferences -> Level Editor -> Play -> Multiplayer Options -> Run Under One Process**. Each PIE instance will launch as an independent OS process with its own isolated Python 3.14 VM, log buffer, and `Saved/UnrealPythonDebug/session_<PID>.json` file, allowing one MCP server to discover and route to every instance cleanly by `session_id`.
 
-### 5. Android Device Debugging (`adb forward`)
+### 5. Android & iOS Device Debugging (`adb_forward.py` / `iproxy_forward.py`)
 
-1. Launch your Android Development build with `-UPyDebugPort=19876 -UPyDebugToken=devtoken`.
-2. On your host machine, run:
-   ```powershell
-   python Plugins\UnrealPython\Tools\UnrealPythonMCP\adb_forward.py --device-port 19876 --local-port 19876 --token devtoken
-   ```
-3. Call MCP tool `runtime_connect_remote(host="127.0.0.1", port=19876, token="devtoken", alias="android")`.
+* **Android (zero-arg auto-discovery)**: Development Android builds automatically log a `UPY_DEBUG_READY` line containing port and token. Simply run:
+  ```powershell
+  python Plugins\UnrealPython\Tools\UnrealPythonMCP\adb_forward.py
+  ```
+  Or specify `--device-port 19876 --local-port 19876 --token devtoken` explicitly.
+* **iOS (USB via `libimobiledevice` `iproxy`)**:
+  ```bash
+  python Plugins/UnrealPython/Tools/UnrealPythonMCP/iproxy_forward.py --device-port 19876 --token <token>
+  ```
+* Then call MCP tool `runtime_connect_remote(host="127.0.0.1", port=19876, token="<token>", alias="mobile")`.
 
 ---
 
-## All 21 MCP Tools
+## All 28 MCP Tools, 4 Resources & 4 Prompts
 
-* **Session & Control**: `runtime_list_sessions`, `runtime_connect_remote`, `runtime_get_status`, `runtime_control`, `console_exec`
+* **Session, Control & Waiting**: `runtime_list_sessions`, `runtime_connect_remote`, `runtime_get_status`, `runtime_control`, `runtime_wait_for`, `console_exec`
 * **Logs, Exceptions & Hot Reload**: `log_query`, `python_get_exceptions`, `python_reload`, `python_eval`, `python_exec`
-* **World, UI, Capture & Input**: `world_query_actors`, `actor_inspect`, `ui_inspect_widgets`, `viewport_capture`, `input_simulate`
-* **Python 3.14 Inspection & Diagnostics (`sys.monitoring`)**: `python_inspect_object`, `python_list_modules`, `python_inspect_memory`, `python_trace_function`, `python_soft_breakpoint`, `python_profile_capture`
+* **World, Actor, UI, Visual Grounding & Input**: `world_query_actors`, `actor_inspect`, `actor_set_property`, `actor_teleport`, `ui_inspect_widgets`, `ui_set_text`, `viewport_capture` (`annotate_widgets` / `highlight_actors`), `input_simulate` (`type_text` / `click_widget` / `click_screen` / `key_*` / `axis`)
+* **Multiplayer Replication Diagnostics**: `net_inspect_replication`, `net_diff_actor`
+* **Python 3.14 Inspection, Watchers & Insights (`sys.monitoring`)**: `python_inspect_object`, `python_list_modules`, `python_inspect_memory`, `python_trace_function` (`emit_insights=True`), `python_watch_attr`, `python_soft_breakpoint`, `python_profile_capture`
+* **MCP Resources**: `ue://sessions`, `ue://status`, `ue://logs/recent`, `ue://exceptions/recent`
+* **MCP Prompts**: `diagnose_recent_errors`, `hot_reload_and_verify`, `profile_frame_spikes`, `debug_multiplayer_desync`

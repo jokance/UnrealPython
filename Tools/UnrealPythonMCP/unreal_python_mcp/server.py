@@ -203,6 +203,35 @@ def create_server(saved_dir: Path | None = None, permission_mode: str = "debug")
         return _run_rpc("runtime_control", "debug", "runtime.control", params, session_id=session_id)
 
     @mcp.tool()
+    def runtime_wait_for(
+        kind: str,
+        target: str,
+        category: str = "",
+        since_seq: int = 0,
+        world_id: str = "",
+        timeout_sec: float = 10.0,
+        poll_interval_ms: int = 150,
+        session_id: str = "",
+    ) -> str:
+        """Wait for a runtime condition without manual polling loops. Kinds: log_contains, widget_visible, actor_exists, python_expr."""
+        try:
+            required = "debug" if kind.lower().strip() == "python_expr" else "readonly"
+            manager.check_permission(required, "runtime_wait_for")
+            result = manager.wait_for(
+                kind=kind,
+                target=target,
+                category=category,
+                since_seq=since_seq,
+                world_id=world_id,
+                timeout_sec=timeout_sec,
+                poll_interval_ms=poll_interval_ms,
+                session_id=session_id,
+            )
+            return _dump({"ok": True, **result})
+        except DebugBridgeError as exc:
+            return _dump(exc.to_dict())
+
+    @mcp.tool()
     def world_query_actors(
         world_id: str = "",
         class_filter: str = "",
@@ -250,6 +279,58 @@ def create_server(saved_dir: Path | None = None, permission_mode: str = "debug")
         return _run_rpc("actor_inspect", "readonly", "actor.inspect", params, session_id=session_id)
 
     @mcp.tool()
+    def actor_set_property(
+        actor: str,
+        property: str,
+        value: str,
+        world_id: str = "",
+        session_id: str = "",
+    ) -> str:
+        """Set a reflected UProperty on a live Actor via Unreal property text import (debug mode)."""
+        params = {
+            "actor": actor,
+            "property": property,
+            "value": value,
+            "world_id": world_id,
+        }
+        return _run_rpc("actor_set_property", "debug", "actor.set_property", params, session_id=session_id)
+
+    @mcp.tool()
+    def actor_teleport(
+        actor: str,
+        x: float | None = None,
+        y: float | None = None,
+        z: float | None = None,
+        pitch: float | None = None,
+        yaw: float | None = None,
+        roll: float | None = None,
+        sweep: bool = False,
+        world_id: str = "",
+        session_id: str = "",
+    ) -> str:
+        """Move and/or rotate a live Actor cleanly using SetActorLocationAndRotation (debug mode)."""
+        params: dict[str, Any] = {"actor": actor, "sweep": sweep, "world_id": world_id}
+        if x is not None or y is not None or z is not None:
+            loc: dict[str, float] = {}
+            if x is not None:
+                loc["x"] = x
+            if y is not None:
+                loc["y"] = y
+            if z is not None:
+                loc["z"] = z
+            params["location"] = loc
+        if pitch is not None or yaw is not None or roll is not None:
+            rot: dict[str, float] = {}
+            if pitch is not None:
+                rot["pitch"] = pitch
+            if yaw is not None:
+                rot["yaw"] = yaw
+            if roll is not None:
+                rot["roll"] = roll
+            params["rotation"] = rot
+        return _run_rpc("actor_teleport", "debug", "actor.teleport", params, session_id=session_id)
+
+    @mcp.tool()
     def ui_inspect_widgets(
         world_id: str = "",
         include_non_viewport: bool = False,
@@ -269,20 +350,36 @@ def create_server(saved_dir: Path | None = None, permission_mode: str = "debug")
         return _run_rpc("ui_inspect_widgets", "readonly", "ui.inspect_widgets", params, session_id=session_id)
 
     @mcp.tool()
+    def ui_set_text(
+        widget: str,
+        text: str,
+        world_id: str = "",
+        session_id: str = "",
+    ) -> str:
+        """Set text on an EditableTextBox, EditableText, MultiLineEditableTextBox, TextBlock, or RichTextBlock (broadcasting OnTextChanged)."""
+        params = {"widget": widget, "text": text, "world_id": world_id}
+        return _run_rpc("ui_set_text", "debug", "ui.set_text", params, session_id=session_id)
+
+    @mcp.tool()
     def viewport_capture(
         world_id: str = "",
         max_width: int = 1280,
         include_ui: bool = True,
+        annotate_widgets: bool = False,
+        highlight_actors: list[str] | None = None,
         include_base64: bool = False,
         session_id: str = "",
     ) -> str:
-        """Capture the active game viewport (including Slate/UMG UI by default) to PNG under Saved/UnrealPythonDebug/captures/."""
-        params = {
+        """Capture the active game viewport (with Slate/UMG UI and optional numbered widget/actor bounding-box annotations)."""
+        params: dict[str, Any] = {
             "world_id": world_id,
             "max_width": max_width,
             "include_ui": include_ui,
+            "annotate_widgets": annotate_widgets,
             "include_base64": include_base64,
         }
+        if highlight_actors:
+            params["highlight_actors"] = highlight_actors
         return _run_rpc("viewport_capture", "readonly", "viewport.capture", params, session_id=session_id, timeout_sec=20.0)
 
     @mcp.tool()
@@ -292,19 +389,21 @@ def create_server(saved_dir: Path | None = None, permission_mode: str = "debug")
         key: str = "",
         value: float = 0.0,
         widget: str = "",
+        text: str = "",
         x: float | None = None,
         y: float | None = None,
         button: str = "LeftMouseButton",
         player_index: int = 0,
         session_id: str = "",
     ) -> str:
-        """Simulate player input: key_press, key_down, key_up, axis, click_widget, click_screen."""
+        """Simulate player input: key_press, key_down, key_up, axis, click_widget, click_screen, type_text."""
         params: dict[str, Any] = {
             "action": action,
             "world_id": world_id,
             "key": key,
             "value": value,
             "widget": widget,
+            "text": text,
             "button": button,
             "player_index": player_index,
         }
@@ -312,6 +411,49 @@ def create_server(saved_dir: Path | None = None, permission_mode: str = "debug")
             params["x"] = x
             params["y"] = y
         return _run_rpc("input_simulate", "debug", "input.simulate", params, session_id=session_id)
+
+    @mcp.tool()
+    def net_inspect_replication(
+        world_id: str = "",
+        class_filter: str = "",
+        name_filter: str = "",
+        limit: int = 60,
+        session_id: str = "",
+    ) -> str:
+        """Inspect UNetDriver connections (ping/bandwidth/owner) and replicated Actors (Role/RemoteRole/NetDormancy/Frequency)."""
+        params = {
+            "world_id": world_id,
+            "class_filter": class_filter,
+            "name_filter": name_filter,
+            "limit": limit,
+        }
+        return _run_rpc("net_inspect_replication", "readonly", "net.inspect_replication", params, session_id=session_id)
+
+    @mcp.tool()
+    def net_diff_actor(
+        actor: str,
+        session_a: str,
+        session_b: str,
+        world_id_a: str = "",
+        world_id_b: str = "",
+        property_filter: str = "",
+        max_properties: int = 120,
+    ) -> str:
+        """Compare a replicated Actor's transform and reflected UProperties across two live sessions (e.g. DedicatedServer vs Client)."""
+        try:
+            manager.check_permission("readonly", "net_diff_actor")
+            result = manager.diff_actor(
+                actor=actor,
+                session_a=session_a,
+                session_b=session_b,
+                world_id_a=world_id_a,
+                world_id_b=world_id_b,
+                property_filter=property_filter,
+                max_properties=max_properties,
+            )
+            return _dump({"ok": True, **result})
+        except DebugBridgeError as exc:
+            return _dump(exc.to_dict())
 
     @mcp.tool()
     def python_inspect_object(
@@ -361,21 +503,47 @@ def create_server(saved_dir: Path | None = None, permission_mode: str = "debug")
     def python_trace_function(
         action: str = "list",
         target: str = "",
+        emit_insights: bool = False,
         since_seq: int = 0,
         limit: int = 100,
         world_id: str = "",
         session_id: str = "",
     ) -> str:
-        """Non-blocking Python 3.14 sys.monitoring function tracer. Actions: add, remove, list, get_events, clear."""
+        """Non-blocking Python 3.14 sys.monitoring function tracer (optionally emitting Unreal Insights CPU scopes). Actions: add, remove, list, get_events, clear."""
         params = {
             "action": action,
             "target": target,
+            "emit_insights": emit_insights,
             "since_seq": since_seq,
             "limit": limit,
             "world_id": world_id,
         }
         required_mode = "readonly" if action.lower() in ("list", "get_events") else "debug"
         return _run_rpc("python_trace_function", required_mode, "python.trace_function", params, session_id=session_id)
+
+    @mcp.tool()
+    def python_watch_attr(
+        action: str = "list",
+        target: str = "",
+        attr: str = "",
+        watch_id: str = "",
+        since_seq: int = 0,
+        limit: int = 100,
+        world_id: str = "",
+        session_id: str = "",
+    ) -> str:
+        """Watch mutations to an object attribute or module global (recording old/new values + caller stack). Actions: add, remove, list, get_events, clear."""
+        params = {
+            "action": action,
+            "target": target,
+            "attr": attr,
+            "watch_id": watch_id,
+            "since_seq": since_seq,
+            "limit": limit,
+            "world_id": world_id,
+        }
+        required_mode = "readonly" if action.lower() in ("list", "get_events") else "debug"
+        return _run_rpc("python_watch_attr", required_mode, "python.watch_attr", params, session_id=session_id)
 
     @mcp.tool()
     def python_soft_breakpoint(
@@ -427,6 +595,75 @@ def create_server(saved_dir: Path | None = None, permission_mode: str = "debug")
         }
         required_mode = "readonly" if action.lower() in ("status", "get_report") else "debug"
         return _run_rpc("python_profile_capture", required_mode, "python.profile_capture", params, session_id=session_id)
+
+    # ------------------------------------------------------------------
+    # MCP Resources (live read-only snapshots)
+    # ------------------------------------------------------------------
+
+    @mcp.resource("ue://sessions")
+    def resource_sessions() -> str:
+        """Current list of discovered local and connected remote UnrealPythonDebug sessions."""
+        return runtime_list_sessions()
+
+    @mcp.resource("ue://status")
+    def resource_status() -> str:
+        """Runtime status of the default active UnrealPythonDebug session."""
+        return runtime_get_status()
+
+    @mcp.resource("ue://logs/recent")
+    def resource_recent_logs() -> str:
+        """Recent 100 log entries from the default active session (or crash cache)."""
+        return log_query(limit=100)
+
+    @mcp.resource("ue://exceptions/recent")
+    def resource_recent_exceptions() -> str:
+        """Recent 30 structured Python exceptions from the default active session (or crash cache)."""
+        return python_get_exceptions(limit=30)
+
+    # ------------------------------------------------------------------
+    # MCP Prompts (reusable AI debugging playbooks)
+    # ------------------------------------------------------------------
+
+    @mcp.prompt()
+    def diagnose_recent_errors() -> str:
+        """Playbook to diagnose recent runtime Python/UE errors and inspect offending state."""
+        return (
+            "1. Call `runtime_list_sessions` and `runtime_get_status` to confirm the target UE instance.\n"
+            "2. Call `python_get_exceptions(limit=20)` and `log_query(min_verbosity='Warning', limit=100)`.\n"
+            "3. For the latest exception, inspect the failing module/object with `python_inspect_object` and verify UObject validity.\n"
+            "4. Summarize root cause, affected file/line, and propose a minimal fix."
+        )
+
+    @mcp.prompt()
+    def hot_reload_and_verify(module_name: str = "") -> str:
+        """Playbook to hot-reload modified Python gameplay scripts and verify runtime behavior."""
+        target = f"modules=['{module_name}']" if module_name else "all modified modules"
+        return (
+            f"1. Call `python_reload` for {target} and check `succeeded`, `rejected`, and `failed`.\n"
+            "2. If `restart_required` is true, report why the change was rejected instead of assuming it took effect.\n"
+            "3. Otherwise verify the updated behavior with `python_eval`, `ui_inspect_widgets`, or `viewport_capture(annotate_widgets=True)`.\n"
+            "4. Confirm `python_get_exceptions` shows no new runtime exceptions."
+        )
+
+    @mcp.prompt()
+    def profile_frame_spikes(duration_sec: float = 5.0) -> str:
+        """Playbook to capture runtime Python CPU hotspots, frame spikes, and memory/GC telemetry."""
+        return (
+            f"1. Call `python_profile_capture(action='start', duration_sec={duration_sec})`.\n"
+            "2. Call `python_inspect_memory` to record `PythonOwnedObjects` and GC counts.\n"
+            f"3. After {duration_sec}s, call `python_profile_capture(action='stop', top_n=25)`.\n"
+            "4. Highlight top `cumtime_ms`/`tottime_ms` hotspots, peak frame spikes, and any growing `PythonOwnedObjects` classes."
+        )
+
+    @mcp.prompt()
+    def debug_multiplayer_desync(actor_name: str) -> str:
+        """Playbook to investigate replication mismatch between DedicatedServer and Client sessions."""
+        return (
+            "1. Call `runtime_list_sessions` to identify the DedicatedServer session and Client session IDs.\n"
+            f"2. Call `net_inspect_replication(name_filter='{actor_name}')` on both sessions to check NetRole, Owner, and NetDormancy.\n"
+            f"3. Call `net_diff_actor(actor='{actor_name}', session_a=<server_sid>, session_b=<client_sid>)`.\n"
+            "4. Report diverging properties/transform deltas and inspect the corresponding Python gameplay logic."
+        )
 
     return mcp, manager
 

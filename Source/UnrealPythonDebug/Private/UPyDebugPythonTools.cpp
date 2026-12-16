@@ -10,6 +10,7 @@
 #include "Engine/World.h"
 #include "Interfaces/IPluginManager.h"
 #include "Misc/Paths.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
@@ -29,6 +30,65 @@ namespace UPyDebugPythonInternal
 	bool bAgentBootstrapped = false;
 	bool bNeedsFrameTick = false;
 	bool bHasSoftBreakpoints = false;
+
+	PyObject* PyInsightsBegin(PyObject* /*Self*/, PyObject* Args)
+	{
+		const char* EventName = nullptr;
+		const char* FileName = nullptr;
+		unsigned int LineNumber = 0;
+		if (!PyArg_ParseTuple(Args, "s|sI", &EventName, &FileName, &LineNumber))
+		{
+			return nullptr;
+		}
+#if CPUPROFILERTRACE_ENABLED
+		if (EventName && EventName[0] != '\0')
+		{
+			FCpuProfilerTrace::OutputBeginDynamicEvent(EventName, FileName, LineNumber);
+		}
+#endif
+		Py_RETURN_NONE;
+	}
+
+	PyObject* PyInsightsEnd(PyObject* /*Self*/, PyObject* /*Args*/)
+	{
+#if CPUPROFILERTRACE_ENABLED
+		FCpuProfilerTrace::OutputEndEvent();
+#endif
+		Py_RETURN_NONE;
+	}
+
+	PyMethodDef InsightsBeginDef = {
+		"_cpp_insights_begin",
+		PyInsightsBegin,
+		METH_VARARGS,
+		"Begin an Unreal Insights dynamic CPU profiler scope from Python."
+	};
+
+	PyMethodDef InsightsEndDef = {
+		"_cpp_insights_end",
+		PyInsightsEnd,
+		METH_NOARGS,
+		"End an Unreal Insights dynamic CPU profiler scope from Python."
+	};
+
+	void BindInsightsCallbacks(PyObject* AgentMod)
+	{
+		if (!AgentMod)
+		{
+			return;
+		}
+		if (PyObject* BeginFn = PyCFunction_New(&InsightsBeginDef, nullptr))
+		{
+			PyObject_SetAttrString(AgentMod, "_cpp_insights_begin", BeginFn);
+			Py_DECREF(BeginFn);
+		}
+		if (PyObject* EndFn = PyCFunction_New(&InsightsEndDef, nullptr))
+		{
+			PyObject_SetAttrString(AgentMod, "_cpp_insights_end", EndFn);
+			Py_DECREF(EndFn);
+		}
+		PyErr_Clear();
+	}
 
 	FString SerializeJsonObject(const TSharedRef<FJsonObject>& Obj)
 	{
@@ -213,6 +273,8 @@ bool FUPyDebugPythonTools::EnsureAgentInstalled()
 		return false;
 	}
 
+	UPyDebugPythonInternal::BindInsightsCallbacks(AgentMod);
+
 	FUPyObjectPtr Ret = FUPyObjectPtr::StealReference(PyObject_CallMethod(AgentMod, "install_hooks", nullptr));
 	if (!Ret)
 	{
@@ -230,6 +292,8 @@ void FUPyDebugPythonTools::OnFrameTick(float DeltaTime)
 	{
 		return;
 	}
+
+	TRACE_CPUPROFILER_EVENT_SCOPE(UPyDebugPythonTools_OnFrameTick);
 
 	FUPyScopedGIL GIL;
 	FString ImportErr;
@@ -343,6 +407,7 @@ FUPyDebugRpcResponse FUPyDebugPythonTools::HandleInspectMemory(const TSharedPtr<
 
 FUPyDebugRpcResponse FUPyDebugPythonTools::HandlePythonRpc(const FString& Method, const TSharedPtr<FJsonObject>& Params)
 {
+	TRACE_CPUPROFILER_EVENT_SCOPE(UPyDebugPythonTools_HandlePythonRpc);
 	if (!Py_IsInitialized())
 	{
 		FUPyDebugRpcResponse Err;

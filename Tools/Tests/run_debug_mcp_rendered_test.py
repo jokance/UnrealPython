@@ -139,11 +139,17 @@ async def _run_mcp_checks(saved_debug_dir: Path, helper_path: Path, target_pid: 
         async with ClientSession(read_stream, write_stream) as mcp_session:
             await mcp_session.initialize()
 
-            # 0. Verify all 21 tools exposed over real MCP stdio wire
+            # 0. Verify all 28 tools, 4 resources, and 4 prompts exposed over real MCP stdio wire
             tools_resp = await mcp_session.list_tools()
             tool_names = {t.name for t in tools_resp.tools}
-            _assert(len(tool_names) == 21, f"Expected 21 MCP tools, got {len(tool_names)}: {sorted(tool_names)}")
-            print(f"[PASS] MCP stdio handshake & list_tools: {len(tool_names)} tools registered")
+            _assert(len(tool_names) == 28, f"Expected 28 MCP tools, got {len(tool_names)}: {sorted(tool_names)}")
+            resources_resp = await mcp_session.list_resources()
+            _assert(len(resources_resp.resources) >= 4, f"Expected >=4 MCP resources, got {len(resources_resp.resources)}")
+            prompts_resp = await mcp_session.list_prompts()
+            _assert(len(prompts_resp.prompts) >= 4, f"Expected >=4 MCP prompts, got {len(prompts_resp.prompts)}")
+            prompt_msg = await mcp_session.get_prompt("diagnose_recent_errors", {})
+            _assert(len(prompt_msg.messages) >= 1, "Empty prompt response.")
+            print(f"[PASS] MCP stdio handshake: {len(tool_names)} tools, {len(resources_resp.resources)} resources, {len(prompts_resp.prompts)} prompts")
 
             # 1. Session discovery + remote attach
             discovered = await _wait_for_session(mcp_session, target_pid, timeout_sec)
@@ -224,23 +230,51 @@ async def _run_mcp_checks(saved_debug_dir: Path, helper_path: Path, target_pid: 
             # Allow frames for Slate layout & render
             await asyncio.sleep(0.35)
 
-            # 4. ui_inspect_widgets on real live UMG tree
+            # 4. runtime_wait_for(widget_visible) & ui_inspect_widgets on real live UMG tree
+            wf_ui = await _call_tool(
+                mcp_session,
+                "runtime_wait_for",
+                {"kind": "widget_visible", "target": "BtnLogin", "timeout_sec": 5.0, "session_id": sid},
+            )
+            _assert(wf_ui["ok"] and wf_ui["matched"] is True, f"runtime_wait_for(widget_visible) failed: {wf_ui}")
+            wf_log = await _call_tool(
+                mcp_session,
+                "runtime_wait_for",
+                {"kind": "log_contains", "target": "UPY_MCP_RENDERED_INIT", "timeout_sec": 3.0, "session_id": sid},
+            )
+            _assert(wf_log["ok"] and wf_log["matched"] is True, f"runtime_wait_for(log_contains) failed: {wf_log}")
+            print(f"[PASS] runtime_wait_for: widget_visible & log_contains matched cleanly")
+
             ui_tree = await _call_tool(mcp_session, "ui_inspect_widgets", {"max_depth": 8, "session_id": sid})
             _assert(ui_tree["ok"] and ui_tree["root_widget_count"] >= 1, f"Expected live viewport widget: {ui_tree}")
 
-            def _find_first_button(nodes: list[dict[str, Any]]) -> dict[str, Any] | None:
+            def _find_first_by_class(nodes: list[dict[str, Any]], cls_name: str) -> dict[str, Any] | None:
                 for node in nodes:
-                    if node.get("class") == "Button":
+                    if node.get("class") == cls_name:
                         return node
-                    found = _find_first_button(node.get("children", []))
+                    found = _find_first_by_class(node.get("children", []), cls_name)
                     if found is not None:
                         return found
                 return None
 
-            first_btn = _find_first_button(ui_tree["widgets"])
+            first_btn = _find_first_by_class(ui_tree["widgets"], "Button")
             _assert(first_btn is not None, f"Expected at least one UButton in WBP_Login tree: {json.dumps(ui_tree)[:800]}")
             btn_path = first_btn["path"]
-            print(f"[PASS] ui_inspect_widgets: inspected live WBP_Login tree (serialized={ui_tree['total_widgets_serialized']}, button={first_btn['name']})")
+            first_input = _find_first_by_class(ui_tree["widgets"], "EditableTextBox")
+            _assert(first_input is not None, f"Expected EditableTextBox in WBP_Login tree")
+            set_txt = await _call_tool(
+                mcp_session,
+                "ui_set_text",
+                {"widget": first_input["path"], "text": "agent_tester", "session_id": sid},
+            )
+            _assert(set_txt["ok"] and set_txt["new_text"] == "agent_tester", f"ui_set_text failed: {set_txt}")
+            type_res = await _call_tool(
+                mcp_session,
+                "input_simulate",
+                {"action": "type_text", "widget": first_input["path"], "text": "hero_007", "session_id": sid},
+            )
+            _assert(type_res["ok"] and type_res["new_text"] == "hero_007", f"type_text failed: {type_res}")
+            print(f"[PASS] ui_inspect_widgets + ui_set_text + input_simulate(type_text): button={first_btn['name']}, input={first_input['name']}='hero_007'")
 
             # Bind a Python OnClicked callback to the discovered live UButton to prove click_widget triggers Python gameplay logic
             bind_code = (
@@ -256,11 +290,12 @@ async def _run_mcp_checks(saved_debug_dir: Path, helper_path: Path, target_pid: 
             bind_res = await _call_tool(mcp_session, "python_exec", {"code": bind_code, "session_id": sid})
             _assert(bind_res["ok"] and bind_res["succeeded"] and "BOUND_OK" in bind_res["stdout"], f"Button bind failed: {bind_res}")
 
-            # 5. viewport_capture real PNG + base64 (including rendered Slate/UMG UI)!
+            # 5. viewport_capture real PNG + base64 + Visual Grounding numbered widget bounding boxes!
+            await asyncio.sleep(0.15)
             cap = await _call_tool(
                 mcp_session,
                 "viewport_capture",
-                {"max_width": 640, "include_base64": True, "session_id": sid},
+                {"max_width": 640, "annotate_widgets": True, "include_base64": True, "session_id": sid},
             )
             _assert(cap["ok"], f"viewport_capture failed: {cap}")
             cap_path = Path(cap["file_path"])
@@ -268,9 +303,9 @@ async def _run_mcp_checks(saved_debug_dir: Path, helper_path: Path, target_pid: 
             png_bytes = cap_path.read_bytes()
             _assert(png_bytes[:8] == b"\x89PNG\r\n\x1a\n", "Captured file does not have valid PNG signature.")
             _assert(cap.get("base64_png") and base64.b64decode(cap["base64_png"])[:8] == b"\x89PNG\r\n\x1a\n", "Invalid base64_png.")
-            # Verify captured image is not a blank solid-black buffer (UMG UI should produce rich compressed PNG > 10KB)
             _assert(len(png_bytes) > 8000, f"Captured PNG unexpectedly tiny ({len(png_bytes)} bytes) — may be blank black!")
-            print(f"[PASS] viewport_capture: real PNG {cap['width']}x{cap['height']} ({cap['bytes']} bytes) saved to {cap_path.name}")
+            _assert(len(cap.get("annotations", [])) >= 3, f"Expected numbered widget annotations: {cap.get('annotations')}")
+            print(f"[PASS] viewport_capture(annotate_widgets=True): {cap['width']}x{cap['height']} ({cap['bytes']} bytes, {len(cap['annotations'])} annotations) -> {cap_path.name}")
 
             # 6. input_simulate: click_widget, key_press, axis, click_screen
             clk = await _call_tool(
@@ -297,12 +332,24 @@ async def _run_mcp_checks(saved_debug_dir: Path, helper_path: Path, target_pid: 
             _assert(obj_insp["ok"] and obj_insp["handle"].startswith("pyh:"), f"python_inspect_object failed: {obj_insp}")
             print(f"[PASS] python_inspect_memory & object: owned={mem['python_owned_uobject_count']}, classes={mem['python_owned_by_class']}")
 
-            # 8. world_query_actors & actor_inspect
+            # 8. world_query_actors, actor_inspect, actor_set_property, actor_teleport
             actors = await _call_tool(mcp_session, "world_query_actors", {"limit": 10, "session_id": sid})
             _assert(actors["ok"] and actors["total_matched"] >= 1, f"world_query_actors failed: {actors}")
             actor_detail = await _call_tool(mcp_session, "actor_inspect", {"actor": actors["actors"][0]["path"], "session_id": sid})
             _assert(actor_detail["ok"], f"actor_inspect failed: {actor_detail}")
-            print(f"[PASS] world_query_actors & actor_inspect: total={actors['total_matched']}, actor={actor_detail['name']}")
+            set_prop = await _call_tool(
+                mcp_session,
+                "actor_set_property",
+                {"actor": actors["actors"][0]["path"], "property": "CustomTimeDilation", "value": "1.25", "session_id": sid},
+            )
+            _assert(set_prop["ok"] and "1.25" in set_prop["new_value"], f"actor_set_property failed: {set_prop}")
+            tp = await _call_tool(
+                mcp_session,
+                "actor_teleport",
+                {"actor": actors["actors"][0]["path"], "x": 12.0, "y": 34.0, "z": 56.0, "session_id": sid},
+            )
+            _assert(tp["ok"], f"actor_teleport failed: {tp}")
+            print(f"[PASS] world_query_actors + actor_inspect + actor_set_property + actor_teleport: actor={actor_detail['name']}")
 
             # 9. runtime_control: pause -> step_frames -> verify auto-repause -> resume -> set_time_dilation
             p_res = await _call_tool(mcp_session, "runtime_control", {"action": "pause", "session_id": sid})
@@ -335,14 +382,33 @@ async def _run_mcp_checks(saved_debug_dir: Path, helper_path: Path, target_pid: 
             _assert(v2["ok"] and v2["value"] == 41, f"Expected reloaded calc_bonus(10)==41, got: {v2}")
             print("[PASS] python_reload: live hot reload verified (calc_bonus(10) == 41)")
 
-            # 11. Phase 3 over MCP stdio: trace_function, soft_breakpoint, profile_capture
-            tr = await _call_tool(mcp_session, "python_trace_function", {"action": "add", "target": "rendered_helper.calc_bonus", "session_id": sid})
-            _assert(tr["ok"] and tr["trace"]["backend"] == "sys.monitoring", f"trace add failed: {tr}")
+            # 11. Phase 3 over MCP stdio: trace_function (+ Unreal Insights), watch_attr, soft_breakpoint, profile_capture
+            tr = await _call_tool(
+                mcp_session,
+                "python_trace_function",
+                {"action": "add", "target": "rendered_helper.calc_bonus", "emit_insights": True, "session_id": sid},
+            )
+            _assert(
+                tr["ok"] and tr["trace"]["backend"] == "sys.monitoring" and tr["trace"]["insights_available"] is True,
+                f"trace add with Insights failed: {tr}",
+            )
             await asyncio.sleep(0.2)
             tr_ev = await _call_tool(mcp_session, "python_trace_function", {"action": "get_events", "limit": 20, "session_id": sid})
             _assert(tr_ev["ok"] and tr_ev["count"] >= 2, f"trace events failed: {tr_ev}")
             await _call_tool(mcp_session, "python_trace_function", {"action": "clear", "session_id": sid})
-            print(f"[PASS] python_trace_function: sys.monitoring captured {tr_ev['count']} events")
+            print(f"[PASS] python_trace_function(emit_insights=True): sys.monitoring + Unreal Insights captured {tr_ev['count']} events")
+
+            wa = await _call_tool(
+                mcp_session,
+                "python_watch_attr",
+                {"action": "add", "target": "ue_site", "attr": "WATCH_TEST_VAL", "session_id": sid},
+            )
+            _assert(wa["ok"], f"watch_attr add failed: {wa}")
+            await _call_tool(mcp_session, "python_exec", {"code": "import ue_site\nue_site.WATCH_TEST_VAL = 777", "session_id": sid})
+            wa_ev = await _call_tool(mcp_session, "python_watch_attr", {"action": "get_events", "session_id": sid})
+            _assert(wa_ev["ok"] and wa_ev["count"] >= 1 and wa_ev["events"][-1]["new_value"] == "777", f"watch_attr events failed: {wa_ev}")
+            await _call_tool(mcp_session, "python_watch_attr", {"action": "clear", "session_id": sid})
+            print(f"[PASS] python_watch_attr: captured module attr mutation -> 777 with caller stack")
 
             bp = await _call_tool(
                 mcp_session,

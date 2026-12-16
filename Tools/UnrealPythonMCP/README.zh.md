@@ -62,20 +62,27 @@ pip install -e Plugins\UnrealPython\Tools\UnrealPythonMCP
 
 多人联机 PIE（Dedicated/Listen Server + 多客户端）调试时，请在 **Editor Preferences -> Level Editor -> Play -> Multiplayer Options** 中取消勾选 **`Run Under One Process`**。每个实例将以独立进程运行，各自拥有完全隔离的 Python 3.14 VM、日志缓冲与 `Saved/UnrealPythonDebug/session_<PID>.json`，宿主机单个 MCP Server 会自动发现所有实例并按 `session_id` 精确路由。
 
-### 5. Android 真机调试（`adb forward`）
+### 5. Android & iOS 真机调试（`adb_forward.py` / `iproxy_forward.py`）
 
-1. 在 Android 开发包启动参数中指定 `-UPyDebugPort=19876 -UPyDebugToken=devtoken`。
-2. 在开发机运行：
-   ```powershell
-   python Plugins\UnrealPython\Tools\UnrealPythonMCP\adb_forward.py --device-port 19876 --local-port 19876 --token devtoken
-   ```
-3. 在 Agent 中调用 `runtime_connect_remote(host="127.0.0.1", port=19876, token="devtoken", alias="android")` 即可像本地 PIE 一样调试真机运行时。
+* **Android（支持 logcat 零参数自动发现）**：Android 开发包启动时会自动向日志输出包含端口和 Token 的 `UPY_DEBUG_READY` 标记，直接运行：
+  ```powershell
+  python Plugins\UnrealPython\Tools\UnrealPythonMCP\adb_forward.py
+  ```
+  也可手动传入 `--device-port 19876 --local-port 19876 --token devtoken`。
+* **iOS（依赖 `libimobiledevice` 的 `iproxy`）**：
+  ```bash
+  python Plugins/UnrealPython/Tools/UnrealPythonMCP/iproxy_forward.py --device-port 19876 --token <token>
+  ```
+* 随后在 Agent 中调用 `runtime_connect_remote(host="127.0.0.1", port=19876, token="<token>", alias="mobile")` 即可调试真机。
 
 ---
 
-## 全部 21 个 MCP 工具一览
+## 全部 28 个 MCP 工具、4 个 Resources 与 4 个 Prompts
 
-* **会话与运行控制**：`runtime_list_sessions`、`runtime_connect_remote`、`runtime_get_status`、`runtime_control`、`console_exec`
+* **会话、控制与等待**：`runtime_list_sessions`、`runtime_connect_remote`、`runtime_get_status`、`runtime_control`、`runtime_wait_for`、`console_exec`
 * **日志、异常与热重载**：`log_query`、`python_get_exceptions`、`python_reload`、`python_eval`、`python_exec`
-* **场景、UI、画面与输入**：`world_query_actors`、`actor_inspect`、`ui_inspect_widgets`、`viewport_capture`、`input_simulate`
-* **Python VM 观测与高级诊断（Python 3.14 `sys.monitoring`）**：`python_inspect_object`、`python_list_modules`、`python_inspect_memory`、`python_trace_function`、`python_soft_breakpoint`、`python_profile_capture`
+* **场景、Actor、UI、视觉标注与输入**：`world_query_actors`、`actor_inspect`、`actor_set_property`、`actor_teleport`、`ui_inspect_widgets`、`ui_set_text`、`viewport_capture`（支持 `annotate_widgets` / `highlight_actors`）、`input_simulate`（支持 `type_text` / `click_widget` / `click_screen` / `key_*` / `axis`）
+* **多人网络复制诊断**：`net_inspect_replication`、`net_diff_actor`
+* **Python 3.14 观测、属性监视与 Insights 联动**：`python_inspect_object`、`python_list_modules`、`python_inspect_memory`、`python_trace_function`（支持 `emit_insights=True`）、`python_watch_attr`、`python_soft_breakpoint`、`python_profile_capture`
+* **MCP Resources**：`ue://sessions`、`ue://status`、`ue://logs/recent`、`ue://exceptions/recent`
+* **MCP Prompts**：`diagnose_recent_errors`、`hot_reload_and_verify`、`profile_frame_spikes`、`debug_multiplayer_desync`

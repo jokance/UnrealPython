@@ -140,6 +140,59 @@ class UeDebugAgentUnitTests(unittest.TestCase):
         finally:
             sys.modules.pop("_upy_test_trace_mod", None)
 
+    def test_watch_attr_and_insights_trace(self) -> None:
+        class _PlayerState:
+            def __init__(self) -> None:
+                self.hp = 100
+                self.mp = 50
+
+        mod = types.ModuleType("_upy_test_watch_mod")
+        mod.player = _PlayerState()  # type: ignore[attr-defined]
+        mod.GLOBAL_GOLD = 10  # type: ignore[attr-defined]
+
+        def tick_logic(x: int) -> int:
+            return x + 1
+
+        mod.tick_logic = tick_logic  # type: ignore[attr-defined]
+        sys.modules["_upy_test_watch_mod"] = mod
+
+        insights_log: list[tuple[str, Any]] = []
+        orig_begin = ue_debug_agent._cpp_insights_begin
+        orig_end = ue_debug_agent._cpp_insights_end
+        ue_debug_agent._cpp_insights_begin = lambda name, f="", line=0: insights_log.append(("begin", name))
+        ue_debug_agent._cpp_insights_end = lambda: insights_log.append(("end", None))
+        try:
+            w1 = _call_agent("python.watch_attr", {"action": "add", "target": "_upy_test_watch_mod.player", "attr": "hp"})
+            self.assertTrue(w1["ok"])
+            w2 = _call_agent("python.watch_attr", {"action": "add", "target": "_upy_test_watch_mod", "attr": "GLOBAL_GOLD"})
+            self.assertTrue(w2["ok"])
+
+            mod.player.hp = 75
+            mod.player.mp = 20  # not watched
+            mod.GLOBAL_GOLD = 999
+
+            evts = _call_agent("python.watch_attr", {"action": "get_events"})
+            self.assertTrue(evts["ok"])
+            self.assertEqual(evts["result"]["count"], 2)
+            self.assertEqual(evts["result"]["events"][0]["old_value"], "100")
+            self.assertEqual(evts["result"]["events"][0]["new_value"], "75")
+            self.assertEqual(evts["result"]["events"][1]["attr"], "GLOBAL_GOLD")
+            self.assertEqual(evts["result"]["events"][1]["new_value"], "999")
+            _call_agent("python.watch_attr", {"action": "clear"})
+
+            tr = _call_agent(
+                "python.trace_function",
+                {"action": "add", "target": "_upy_test_watch_mod.tick_logic", "emit_insights": True},
+            )
+            self.assertTrue(tr["ok"] and tr["result"]["trace"]["emit_insights"])
+            self.assertEqual(tick_logic(41), 42)
+            self.assertEqual(insights_log, [("begin", "Py:_upy_test_watch_mod.tick_logic"), ("end", None)])
+            _call_agent("python.trace_function", {"action": "clear"})
+        finally:
+            ue_debug_agent._cpp_insights_begin = orig_begin
+            ue_debug_agent._cpp_insights_end = orig_end
+            sys.modules.pop("_upy_test_watch_mod", None)
+
     def test_profiler_capture(self) -> None:
         start = _call_agent("python.profile_capture", {"action": "start", "duration_sec": 5.0, "max_frames": 3})
         self.assertTrue(start["ok"])
@@ -198,6 +251,21 @@ class _MockBridgeHandler(http.server.BaseHTTPRequestHandler):
         if method == "runtime.status":
             self._send_json(200, {"jsonrpc": "2.0", "id": req_id, "result": {"pid": 9999, "worlds": []}})
             return
+        if method == "actor.inspect":
+            self._send_json(
+                200,
+                {
+                    "jsonrpc": "2.0",
+                    "id": req_id,
+                    "result": {
+                        "location": {"x": 10.0, "y": 20.0, "z": 30.0},
+                        "hidden": False,
+                        "tags": ["Hero"],
+                        "properties": {"Health": "100"},
+                    },
+                },
+            )
+            return
         self._send_json(200, {"jsonrpc": "2.0", "id": req_id, "result": {"echo_method": method}})
 
 
@@ -243,13 +311,36 @@ class ExternalMcpServerUnitTests(unittest.TestCase):
         logs = mgr.call_rpc("log.query", {"since_seq": 0})
         self.assertEqual(logs["count"], 1)
 
+        # Orphan dead PID discovery file must be auto-cleaned on refresh_sessions().
+        orphan_file = self.saved_dir / "session_99999999.json"
+        orphan_file.write_text(
+            json.dumps(
+                {
+                    "session_id": "upy-dead-orphan",
+                    "pid": 99999999,
+                    "host": "127.0.0.1",
+                    "port": 1,
+                    "token": "dead",
+                }
+            ),
+            encoding="utf-8",
+        )
+        mgr.refresh_sessions()
+        self.assertFalse(orphan_file.exists(), "Orphan dead-PID session file should be automatically deleted.")
+
+        # Test wait_for(log_contains) and diff_actor against mock server.
+        wf = mgr.wait_for(kind="log_contains", target="boot ok", timeout_sec=1.0)
+        self.assertTrue(wf["matched"])
+        diff = mgr.diff_actor(actor="HeroActor", session_a="upy-mock-1", session_b="upy-mock-1")
+        self.assertTrue(diff["in_sync"])
+
         # Simulate game crash / server shutdown; cached logs must remain readable.
         self.httpd.shutdown()
         cached = mgr.call_rpc("log.query", {"since_seq": 0})
         self.assertTrue(cached.get("cached_after_disconnect"))
         self.assertEqual(cached["count"], 1)
 
-    def test_fastmcp_registers_all_21_tools(self) -> None:
+    def test_fastmcp_registers_all_28_tools_resources_and_prompts(self) -> None:
         mcp, _mgr = create_server(saved_dir=self.saved_dir, permission_mode="full")
         tools = asyncio.run(mcp.list_tools())
         names = {t.name for t in tools}
@@ -258,6 +349,7 @@ class ExternalMcpServerUnitTests(unittest.TestCase):
             "runtime_connect_remote",
             "runtime_get_status",
             "runtime_control",
+            "runtime_wait_for",
             "log_query",
             "python_get_exceptions",
             "python_reload",
@@ -266,17 +358,34 @@ class ExternalMcpServerUnitTests(unittest.TestCase):
             "console_exec",
             "world_query_actors",
             "actor_inspect",
+            "actor_set_property",
+            "actor_teleport",
             "ui_inspect_widgets",
+            "ui_set_text",
             "viewport_capture",
             "input_simulate",
+            "net_inspect_replication",
+            "net_diff_actor",
             "python_inspect_object",
             "python_list_modules",
             "python_inspect_memory",
             "python_trace_function",
+            "python_watch_attr",
             "python_soft_breakpoint",
             "python_profile_capture",
         }
+        self.assertEqual(len(expected), 28)
         self.assertTrue(expected.issubset(names), f"Missing tools: {expected - names}")
+
+        resources = asyncio.run(mcp.list_resources())
+        res_uris = {str(r.uri) for r in resources}
+        self.assertTrue({"ue://sessions", "ue://status", "ue://logs/recent", "ue://exceptions/recent"}.issubset(res_uris))
+
+        prompts = asyncio.run(mcp.list_prompts())
+        prompt_names = {p.name for p in prompts}
+        self.assertTrue(
+            {"diagnose_recent_errors", "hot_reload_and_verify", "profile_frame_spikes", "debug_multiplayer_desync"}.issubset(prompt_names)
+        )
 
 
 if __name__ == "__main__":

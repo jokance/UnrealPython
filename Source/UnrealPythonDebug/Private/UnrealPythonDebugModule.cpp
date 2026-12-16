@@ -139,7 +139,21 @@ void FUnrealPythonDebugModule::StartDebugBridge()
 	ListenPort = Server->GetActualPort();
 	WriteSessionDiscoveryFile();
 
-	UE_LOG(LogUnrealPythonDebug, Log, TEXT("UnrealPythonDebug server listening on %s:%d (session=%s)."), *BindAddress, ListenPort, *SessionId);
+	const bool bLogToken =
+#if PLATFORM_ANDROID || PLATFORM_IOS
+		true;
+#else
+		FParse::Param(FCommandLine::Get(), TEXT("UPyDebugLogToken"));
+#endif
+	if (bLogToken)
+	{
+		UE_LOG(LogUnrealPythonDebug, Display, TEXT("UPY_DEBUG_READY host=%s port=%d token=%s session=%s pid=%u"),
+			*BindAddress, ListenPort, *AuthToken, *SessionId, FPlatformProcess::GetCurrentProcessId());
+	}
+	else
+	{
+		UE_LOG(LogUnrealPythonDebug, Log, TEXT("UnrealPythonDebug server listening on %s:%d (session=%s)."), *BindAddress, ListenPort, *SessionId);
+	}
 }
 
 void FUnrealPythonDebugModule::StopDebugBridge()

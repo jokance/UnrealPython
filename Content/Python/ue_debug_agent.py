@@ -37,7 +37,12 @@ _TOOL_ID_TIMEOUT: int = 5
 _MAX_EXCEPTIONS: int = 200
 _MAX_TRACE_EVENTS: int = 500
 _MAX_BP_HITS: int = 200
+_MAX_WATCH_EVENTS: int = 300
 _MAX_HANDLES: int = 512
+
+# Populated at runtime by C++ UPyDebugPythonTools::BindInsightsCallbacks when running inside UE.
+_cpp_insights_begin: Callable[..., None] | None = None
+_cpp_insights_end: Callable[[], None] | None = None
 
 
 def _safe_repr(value: Any, max_len: int = 300) -> str:
@@ -303,13 +308,13 @@ class _EvalTimeoutGuard:
 
 
 class _TraceManager:
-    """Phase 3 non-blocking function tracer powered by Python 3.14 sys.monitoring."""
+    """Phase 3 non-blocking function tracer powered by Python 3.14 sys.monitoring (+ optional Unreal Insights scopes)."""
 
     def __init__(self) -> None:
-        self._targets: dict[str, tuple[types.CodeType, str]] = {}
-        self._code_to_target: dict[types.CodeType, str] = {}
+        self._targets: dict[str, tuple[types.CodeType, str, bool]] = {}
+        self._code_to_target: dict[types.CodeType, tuple[str, bool]] = {}
         self._events: collections.deque[dict[str, Any]] = collections.deque(maxlen=_MAX_TRACE_EVENTS)
-        self._call_starts: dict[int, list[float]] = {}
+        self._call_starts: dict[int, list[tuple[float, bool]]] = {}
         self._seq: int = 0
         self._current_frame: int = 0
         self._monitoring_active: bool = False
@@ -329,12 +334,17 @@ class _TraceManager:
         self._events.append(payload)
 
     def _on_py_start(self, code: types.CodeType, _instruction_offset: int) -> Any:
-        target = self._code_to_target.get(code)
-        if target is None:
+        entry = self._code_to_target.get(code)
+        if entry is None:
             return sys.monitoring.DISABLE if _HAS_SYS_MONITORING else None
+        target, emit_insights = entry
+        insights_opened = False
+        if emit_insights and _cpp_insights_begin is not None:
+            _cpp_insights_begin(f"Py:{target}", code.co_filename, code.co_firstlineno)
+            insights_opened = True
         key = id(code)
         stack = self._call_starts.setdefault(key, [])
-        stack.append(time.perf_counter())
+        stack.append((time.perf_counter(), insights_opened))
 
         caller_frame = sys._getframe(1)
         self._record(
@@ -347,11 +357,17 @@ class _TraceManager:
         return None
 
     def _on_py_return(self, code: types.CodeType, _instruction_offset: int, retval: Any) -> Any:
-        target = self._code_to_target.get(code)
-        if target is None:
+        entry = self._code_to_target.get(code)
+        if entry is None:
             return sys.monitoring.DISABLE if _HAS_SYS_MONITORING else None
+        target, _emit_insights = entry
         stack = self._call_starts.get(id(code))
-        elapsed_ms = (time.perf_counter() - stack.pop()) * 1000.0 if stack else 0.0
+        elapsed_ms = 0.0
+        if stack:
+            start_ts, insights_opened = stack.pop()
+            elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
+            if insights_opened and _cpp_insights_end is not None:
+                _cpp_insights_end()
         self._record(
             {
                 "event": "return",
@@ -363,11 +379,17 @@ class _TraceManager:
         return None
 
     def _on_py_unwind(self, code: types.CodeType, _instruction_offset: int, exception: BaseException) -> Any:
-        target = self._code_to_target.get(code)
-        if target is None:
+        entry = self._code_to_target.get(code)
+        if entry is None:
             return sys.monitoring.DISABLE if _HAS_SYS_MONITORING else None
+        target, _emit_insights = entry
         stack = self._call_starts.get(id(code))
-        elapsed_ms = (time.perf_counter() - stack.pop()) * 1000.0 if stack else 0.0
+        elapsed_ms = 0.0
+        if stack:
+            start_ts, insights_opened = stack.pop()
+            elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
+            if insights_opened and _cpp_insights_end is not None:
+                _cpp_insights_end()
         self._record(
             {
                 "event": "exception",
@@ -381,11 +403,16 @@ class _TraceManager:
 
     def _fallback_trace(self, frame: types.FrameType, event: str, arg: Any) -> Any:
         code = frame.f_code
-        target = self._code_to_target.get(code)
-        if target is None:
+        entry = self._code_to_target.get(code)
+        if entry is None:
             return None
+        target, emit_insights = entry
         if event == "call":
-            self._call_starts.setdefault(id(code), []).append(time.perf_counter())
+            insights_opened = False
+            if emit_insights and _cpp_insights_begin is not None:
+                _cpp_insights_begin(f"Py:{target}", code.co_filename, code.co_firstlineno)
+                insights_opened = True
+            self._call_starts.setdefault(id(code), []).append((time.perf_counter(), insights_opened))
             self._record(
                 {
                     "event": "call",
@@ -396,7 +423,12 @@ class _TraceManager:
             return self._fallback_trace
         if event == "return":
             stack = self._call_starts.get(id(code))
-            elapsed_ms = (time.perf_counter() - stack.pop()) * 1000.0 if stack else 0.0
+            elapsed_ms = 0.0
+            if stack:
+                start_ts, insights_opened = stack.pop()
+                elapsed_ms = (time.perf_counter() - start_ts) * 1000.0
+                if insights_opened and _cpp_insights_end is not None:
+                    _cpp_insights_end()
             self._record(
                 {
                     "event": "return",
@@ -453,10 +485,10 @@ class _TraceManager:
                 sys.settrace(self._fallback_prev_trace)
         self._monitoring_active = False
 
-    def add(self, target: str, code: types.CodeType) -> dict[str, Any]:
+    def add(self, target: str, code: types.CodeType, emit_insights: bool = False) -> dict[str, Any]:
         self._ensure_monitoring()
-        self._targets[target] = (code, code.co_filename)
-        self._code_to_target[code] = target
+        self._targets[target] = (code, code.co_filename, bool(emit_insights))
+        self._code_to_target[code] = (target, bool(emit_insights))
         if _HAS_SYS_MONITORING:
             mon = sys.monitoring
             local_events = mon.events.PY_START | mon.events.PY_RETURN
@@ -465,6 +497,8 @@ class _TraceManager:
             "target": target,
             "file": code.co_filename,
             "first_line": code.co_firstlineno,
+            "emit_insights": bool(emit_insights),
+            "insights_available": _cpp_insights_begin is not None,
             "backend": "sys.monitoring" if _HAS_SYS_MONITORING else "sys.settrace",
         }
 
@@ -472,7 +506,7 @@ class _TraceManager:
         entry = self._targets.pop(target, None)
         if entry is None:
             return False
-        code, _filename = entry
+        code, _filename, _emit_insights = entry
         self._code_to_target.pop(code, None)
         self._call_starts.pop(id(code), None)
         if _HAS_SYS_MONITORING and self._monitoring_active:
@@ -487,8 +521,8 @@ class _TraceManager:
 
     def list_targets(self) -> list[dict[str, Any]]:
         return [
-            {"target": name, "file": filename, "first_line": code.co_firstlineno}
-            for name, (code, filename) in self._targets.items()
+            {"target": name, "file": filename, "first_line": code.co_firstlineno, "emit_insights": emit_insights}
+            for name, (code, filename, emit_insights) in self._targets.items()
         ]
 
     def get_events(self, since_seq: int = 0, limit: int = 100) -> dict[str, Any]:
@@ -861,6 +895,174 @@ class _ProfilerManager:
         return {"active": False, "has_report": False, "hotspots": []}
 
 
+class _AttrWatchManager:
+    """Watches mutations to object attributes or module globals and records old/new values + caller stacks."""
+
+    def __init__(self) -> None:
+        self._watches: dict[str, dict[str, Any]] = {}
+        self._events: collections.deque[dict[str, Any]] = collections.deque(maxlen=_MAX_WATCH_EVENTS)
+        self._next_watch_id: int = 1
+        self._next_seq: int = 0
+        self._current_frame: int = 0
+        self._hooked_classes: dict[type, Callable[..., Any]] = {}
+        self._watched_modules: dict[int, tuple[types.ModuleType, type]] = {}
+
+    def set_frame_counter(self, frame: int) -> None:
+        self._current_frame = frame
+
+    def _record(self, watch: dict[str, Any], old_val: Any, new_val: Any, caller_frame: types.FrameType | None) -> None:
+        self._next_seq += 1
+        watch["hit_count"] += 1
+        self._events.append(
+            {
+                "seq": self._next_seq,
+                "watch_id": watch["watch_id"],
+                "target": watch["target"],
+                "attr": watch["attr"],
+                "timestamp": time.time(),
+                "frame": self._current_frame,
+                "old_value": _safe_repr(old_val, 240),
+                "new_value": _safe_repr(new_val, 240),
+                "stack": _capture_stack(caller_frame, max_depth=8, max_locals=8),
+            }
+        )
+
+    def _matching_watches(self, obj: Any, attr: str) -> list[dict[str, Any]]:
+        obj_id = id(obj)
+        matched: list[dict[str, Any]] = []
+        for watch in self._watches.values():
+            if watch["obj_id"] == obj_id and (watch["attr"] == "*" or watch["attr"] == attr):
+                matched.append(watch)
+        return matched
+
+    def _ensure_class_hook(self, cls: type) -> None:
+        if cls in self._hooked_classes:
+            return
+        orig_setattr = cls.__setattr__
+        self._hooked_classes[cls] = orig_setattr
+        manager = self
+
+        def _hooked_setattr(instance: Any, name: str, value: Any) -> None:
+            matched = manager._matching_watches(instance, name)
+            old_val = getattr(instance, name, "<unset>") if matched else None
+            orig_setattr(instance, name, value)
+            if matched:
+                caller = sys._getframe(1)
+                for w in matched:
+                    manager._record(w, old_val, value, caller)
+
+        setattr(cls, "__setattr__", _hooked_setattr)
+
+    def _ensure_module_hook(self, mod: types.ModuleType) -> None:
+        mod_id = id(mod)
+        if mod_id in self._watched_modules:
+            return
+        orig_cls = mod.__class__
+        manager = self
+
+        class _WatchedModule(orig_cls):  # type: ignore[misc, valid-type]
+            def __setattr__(self, name: str, value: Any) -> None:
+                matched = manager._matching_watches(self, name)
+                old_val = self.__dict__.get(name, "<unset>") if matched else None
+                orig_cls.__setattr__(self, name, value)
+                if matched:
+                    caller = sys._getframe(1)
+                    for w in matched:
+                        manager._record(w, old_val, value, caller)
+
+        self._watched_modules[mod_id] = (mod, orig_cls)
+        mod.__class__ = _WatchedModule
+
+    def add(self, target: str, obj: Any, attr: str) -> tuple[bool, dict[str, Any] | str]:
+        if not attr:
+            return False, "Parameter 'attr' must not be empty (use attribute name or '*')."
+
+        if isinstance(obj, types.ModuleType):
+            self._ensure_module_hook(obj)
+            kind = "module"
+            hooked_cls: type | None = None
+        else:
+            cls = type(obj)
+            try:
+                self._ensure_class_hook(cls)
+            except TypeError as exc:
+                return False, f"Cannot watch immutable/built-in type '{cls.__name__}': {exc}"
+            kind = "instance"
+            hooked_cls = cls
+
+        watch_id = f"w:{self._next_watch_id}"
+        self._next_watch_id += 1
+        try:
+            obj_ref: Any = weakref.ref(obj)
+            is_weak = True
+        except TypeError:
+            obj_ref = obj
+            is_weak = False
+
+        record: dict[str, Any] = {
+            "watch_id": watch_id,
+            "target": target,
+            "attr": attr,
+            "kind": kind,
+            "obj_id": id(obj),
+            "obj_ref": obj_ref,
+            "is_weak": is_weak,
+            "hooked_cls": hooked_cls,
+            "hit_count": 0,
+        }
+        self._watches[watch_id] = record
+        return True, self._public(record)
+
+    @staticmethod
+    def _public(w: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "watch_id": w["watch_id"],
+            "target": w["target"],
+            "attr": w["attr"],
+            "kind": w["kind"],
+            "hit_count": w["hit_count"],
+        }
+
+    def remove(self, watch_id: str) -> bool:
+        w = self._watches.pop(watch_id, None)
+        if w is None:
+            return False
+        if w["kind"] == "instance" and w["hooked_cls"] is not None:
+            cls = w["hooked_cls"]
+            if not any(other["hooked_cls"] is cls for other in self._watches.values()):
+                orig = self._hooked_classes.pop(cls, None)
+                if orig is not None:
+                    setattr(cls, "__setattr__", orig)
+        elif w["kind"] == "module":
+            mod_id = w["obj_id"]
+            if not any(other["obj_id"] == mod_id for other in self._watches.values()):
+                entry = self._watched_modules.pop(mod_id, None)
+                if entry is not None:
+                    mod, orig_cls = entry
+                    mod.__class__ = orig_cls
+        return True
+
+    def clear_all(self) -> None:
+        for wid in list(self._watches.keys()):
+            self.remove(wid)
+        self._events.clear()
+
+    def list_watches(self) -> list[dict[str, Any]]:
+        return [self._public(w) for w in self._watches.values()]
+
+    def get_events(self, since_seq: int = 0, limit: int = 100) -> dict[str, Any]:
+        matched = [evt for evt in self._events if evt["seq"] > since_seq]
+        capped = matched[: max(1, min(limit, 300))]
+        next_seq = capped[-1]["seq"] if capped else since_seq
+        return {
+            "events": capped,
+            "count": len(capped),
+            "next_seq": next_seq,
+            "latest_seq": self._next_seq,
+            "truncated": len(matched) > len(capped),
+        }
+
+
 class _DebugAgentState:
     """Singleton state for the in-process Python 3.14 debug agent."""
 
@@ -875,6 +1077,7 @@ class _DebugAgentState:
         self.tracer: _TraceManager = _TraceManager()
         self.breakpoints: _SoftBreakpointManager = _SoftBreakpointManager()
         self.profiler: _ProfilerManager = _ProfilerManager()
+        self.watcher: _AttrWatchManager = _AttrWatchManager()
 
     def install_hooks(self) -> None:
         if self.hooks_installed:
@@ -1269,6 +1472,7 @@ class _DebugAgentState:
                 "buffered_exceptions": len(self.exceptions),
                 "active_traces": len(self.tracer.list_targets()),
                 "active_breakpoints": len(self.breakpoints.list_bps()),
+                "active_watches": len(self.watcher.list_watches()),
                 "profiler_active": self.profiler.is_active(),
             }
         )
@@ -1283,7 +1487,8 @@ class _DebugAgentState:
             code = _resolve_code_object(obj)
             if code is None:
                 return self._err(-32034, f"Target '{target}' is not a Python function/method with a code object.")
-            info = self.tracer.add(target, code)
+            emit_insights = bool(params.get("emit_insights", False))
+            info = self.tracer.add(target, code, emit_insights=emit_insights)
             return self._ok({"action": "add", "trace": info})
         if action == "remove":
             target = str(params.get("target") or "")
@@ -1350,12 +1555,40 @@ class _DebugAgentState:
             return self._ok(self.profiler.get_report(top_n=top_n, sort_by=sort_by))
         return self._err(-32602, f"Unsupported profile action '{action}'.", "Valid actions: start, stop, status, get_report.")
 
+    def _handle_watch_attr(self, params: dict[str, Any], context: dict[str, Any]) -> str:
+        action = str(params.get("action") or "list").lower()
+        if action == "add":
+            target = str(params.get("target") or "")
+            attr = str(params.get("attr") or "")
+            found, obj, err_msg = _resolve_target_object(target, context, self.handles)
+            if not found:
+                return self._err(-32036, err_msg)
+            ok_add, info_or_err = self.watcher.add(target, obj, attr)
+            if not ok_add:
+                return self._err(-32036, str(info_or_err))
+            return self._ok({"action": "add", "watch": info_or_err})
+        if action == "remove":
+            watch_id = str(params.get("watch_id") or "")
+            removed = self.watcher.remove(watch_id)
+            return self._ok({"action": "remove", "watch_id": watch_id, "removed": removed})
+        if action == "list":
+            return self._ok({"action": "list", "watches": self.watcher.list_watches()})
+        if action == "get_events":
+            since_seq = int(params.get("since_seq", 0))
+            limit = int(params.get("limit", 100))
+            return self._ok(self.watcher.get_events(since_seq=since_seq, limit=limit))
+        if action == "clear":
+            self.watcher.clear_all()
+            return self._ok({"action": "clear", "cleared": True})
+        return self._err(-32602, f"Unsupported watch_attr action '{action}'.", "Valid actions: add, remove, list, get_events, clear.")
+
     def handle_rpc(self, method: str, params_json: str, context: dict[str, Any]) -> str:
         if "frame" in context:
             frame_val = int(context["frame"])
             self.current_frame = frame_val
             self.tracer.set_frame_counter(frame_val)
             self.breakpoints.set_frame_counter(frame_val)
+            self.watcher.set_frame_counter(frame_val)
 
         try:
             params: dict[str, Any] = json.loads(params_json) if params_json else {}
@@ -1382,6 +1615,8 @@ class _DebugAgentState:
             return self._handle_soft_breakpoint(params, context)
         if method == "python.profile_capture":
             return self._handle_profile_capture(params)
+        if method == "python.watch_attr":
+            return self._handle_watch_attr(params, context)
 
         return self._err(-32601, f"Unknown python RPC method: {method}")
 
@@ -1398,6 +1633,7 @@ def on_frame_tick(delta_sec: float, frame_counter: int) -> bool:
     _AGENT.current_frame = frame_counter
     _AGENT.tracer.set_frame_counter(frame_counter)
     _AGENT.breakpoints.set_frame_counter(frame_counter)
+    _AGENT.watcher.set_frame_counter(frame_counter)
     return _AGENT.profiler.on_frame_tick(delta_sec, frame_counter)
 
 

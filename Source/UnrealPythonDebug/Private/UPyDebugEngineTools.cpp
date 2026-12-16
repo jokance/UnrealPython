@@ -8,7 +8,9 @@
 #include "Blueprint/UserWidget.h"
 #include "Blueprint/WidgetTree.h"
 #include "Components/Button.h"
+#include "Components/EditableText.h"
 #include "Components/EditableTextBox.h"
+#include "Components/MultiLineEditableTextBox.h"
 #include "Components/RichTextBlock.h"
 #include "Components/SceneComponent.h"
 #include "Components/TextBlock.h"
@@ -17,6 +19,8 @@
 #include "Dom/JsonValue.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
+#include "Engine/NetConnection.h"
+#include "Engine/NetDriver.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Framework/Application/SlateApplication.h"
@@ -24,6 +28,10 @@
 #include "GameFramework/Actor.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
+#include "Runtime/Launch/Resources/Version.h"
+#if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 9)
+#include "InputKeyEventArgs.h"
+#endif
 #include "HAL/FileManager.h"
 #include "HAL/IConsoleManager.h"
 #include "HAL/PlatformProcess.h"
@@ -279,6 +287,211 @@ namespace UPyDebugEngineInternal
 			}
 		}
 		return true;
+	}
+
+	FString NetRoleToString(ENetRole Role)
+	{
+		switch (Role)
+		{
+		case ROLE_None:            return TEXT("None");
+		case ROLE_SimulatedProxy:  return TEXT("SimulatedProxy");
+		case ROLE_AutonomousProxy: return TEXT("AutonomousProxy");
+		case ROLE_Authority:       return TEXT("Authority");
+		default:                   return TEXT("Unknown");
+		}
+	}
+
+	FString NetDormancyToString(ENetDormancy Dormancy)
+	{
+		switch (Dormancy)
+		{
+		case DORM_Never:      return TEXT("Never");
+		case DORM_Awake:      return TEXT("Awake");
+		case DORM_DormantAll: return TEXT("DormantAll");
+		case DORM_DormantPartial: return TEXT("DormantPartial");
+		case DORM_Initial:    return TEXT("Initial");
+		default:              return TEXT("Unknown");
+		}
+	}
+
+	AActor* ResolveActorInWorld(UWorld* World, const FString& ActorRef)
+	{
+		if (AActor* Direct = FindObject<AActor>(nullptr, *ActorRef))
+		{
+			if (IsValid(Direct) && (!World || Direct->GetWorld() == World))
+			{
+				return Direct;
+			}
+		}
+		if (!World)
+		{
+			return nullptr;
+		}
+		for (TActorIterator<AActor> It(World); It; ++It)
+		{
+			AActor* Candidate = *It;
+			if (!IsValid(Candidate))
+			{
+				continue;
+			}
+#if WITH_EDITOR
+			const bool bLabelMatch = Candidate->GetActorLabel().Equals(ActorRef, ESearchCase::IgnoreCase);
+#else
+			const bool bLabelMatch = false;
+#endif
+			if (Candidate->GetName().Equals(ActorRef, ESearchCase::IgnoreCase) ||
+				Candidate->GetPathName().Equals(ActorRef, ESearchCase::IgnoreCase) ||
+				bLabelMatch)
+			{
+				return Candidate;
+			}
+		}
+		return nullptr;
+	}
+
+	void DrawPixelSafe(TArray<FColor>& Pixels, int32 W, int32 H, int32 X, int32 Y, const FColor& Color)
+	{
+		if (X >= 0 && X < W && Y >= 0 && Y < H)
+		{
+			Pixels[Y * W + X] = Color;
+		}
+	}
+
+	void DrawRectOutline(TArray<FColor>& Pixels, int32 W, int32 H, int32 X0, int32 Y0, int32 X1, int32 Y1, const FColor& Color, int32 Thickness = 2)
+	{
+		const int32 MinX = FMath::Clamp(X0, 0, W - 1);
+		const int32 MaxX = FMath::Clamp(X1, 0, W - 1);
+		const int32 MinY = FMath::Clamp(Y0, 0, H - 1);
+		const int32 MaxY = FMath::Clamp(Y1, 0, H - 1);
+		if (MinX >= MaxX || MinY >= MaxY)
+		{
+			return;
+		}
+		for (int32 T = 0; T < Thickness; ++T)
+		{
+			for (int32 X = MinX; X <= MaxX; ++X)
+			{
+				DrawPixelSafe(Pixels, W, H, X, MinY + T, Color);
+				DrawPixelSafe(Pixels, W, H, X, MaxY - T, Color);
+			}
+			for (int32 Y = MinY; Y <= MaxY; ++Y)
+			{
+				DrawPixelSafe(Pixels, W, H, MinX + T, Y, Color);
+				DrawPixelSafe(Pixels, W, H, MaxX - T, Y, Color);
+			}
+		}
+	}
+
+	void DrawFilledRect(TArray<FColor>& Pixels, int32 W, int32 H, int32 X0, int32 Y0, int32 X1, int32 Y1, const FColor& Color)
+	{
+		const int32 MinX = FMath::Clamp(X0, 0, W - 1);
+		const int32 MaxX = FMath::Clamp(X1, 0, W - 1);
+		const int32 MinY = FMath::Clamp(Y0, 0, H - 1);
+		const int32 MaxY = FMath::Clamp(Y1, 0, H - 1);
+		for (int32 Y = MinY; Y <= MaxY; ++Y)
+		{
+			for (int32 X = MinX; X <= MaxX; ++X)
+			{
+				Pixels[Y * W + X] = Color;
+			}
+		}
+	}
+
+	void DrawIndexBadge(TArray<FColor>& Pixels, int32 W, int32 H, int32 X, int32 Y, int32 Number, const FColor& BgColor)
+	{
+		// Minimal 3x5 bitmap glyphs for digits 0-9.
+		static constexpr uint8 Digits[10][5] = {
+			{ 0b111, 0b101, 0b101, 0b101, 0b111 }, // 0
+			{ 0b010, 0b110, 0b010, 0b010, 0b111 }, // 1
+			{ 0b111, 0b001, 0b111, 0b100, 0b111 }, // 2
+			{ 0b111, 0b001, 0b111, 0b001, 0b111 }, // 3
+			{ 0b101, 0b101, 0b111, 0b001, 0b001 }, // 4
+			{ 0b111, 0b100, 0b111, 0b001, 0b111 }, // 5
+			{ 0b111, 0b100, 0b111, 0b101, 0b111 }, // 6
+			{ 0b111, 0b001, 0b010, 0b010, 0b010 }, // 7
+			{ 0b111, 0b101, 0b111, 0b101, 0b111 }, // 8
+			{ 0b111, 0b101, 0b111, 0b001, 0b111 }, // 9
+		};
+
+		const FString Text = FString::FromInt(FMath::Clamp(Number, 0, 999));
+		constexpr int32 Scale = 2;
+		const int32 GlyphW = 3 * Scale;
+		const int32 GlyphH = 5 * Scale;
+		const int32 Pad = 3;
+		const int32 BoxW = Text.Len() * (GlyphW + Scale) + Pad * 2 - Scale;
+		const int32 BoxH = GlyphH + Pad * 2;
+		DrawFilledRect(Pixels, W, H, X, Y, X + BoxW, Y + BoxH, BgColor);
+
+		const FColor FgColor(255, 255, 255, 255);
+		int32 CursorX = X + Pad;
+		for (int32 CharIdx = 0; CharIdx < Text.Len(); ++CharIdx)
+		{
+			const int32 D = Text[CharIdx] - TEXT('0');
+			if (D >= 0 && D <= 9)
+			{
+				for (int32 Row = 0; Row < 5; ++Row)
+				{
+					const uint8 Bits = Digits[D][Row];
+					for (int32 Col = 0; Col < 3; ++Col)
+					{
+						if (Bits & (1 << (2 - Col)))
+						{
+							DrawFilledRect(
+								Pixels,
+								W,
+								H,
+								CursorX + Col * Scale,
+								Y + Pad + Row * Scale,
+								CursorX + (Col + 1) * Scale - 1,
+								Y + Pad + (Row + 1) * Scale - 1,
+								FgColor);
+						}
+					}
+				}
+			}
+			CursorX += GlyphW + Scale;
+		}
+	}
+
+	void CollectAnnotatableWidgets(UWidget* Widget, TArray<UWidget*>& OutWidgets, int32 MaxCount)
+	{
+		if (!IsValid(Widget) || OutWidgets.Num() >= MaxCount || !Widget->IsVisible())
+		{
+			return;
+		}
+
+		const bool bInteresting =
+			Widget->IsA<UButton>() ||
+			Widget->IsA<UEditableTextBox>() ||
+			Widget->IsA<UEditableText>() ||
+			Widget->IsA<UMultiLineEditableTextBox>() ||
+			Widget->IsA<UTextBlock>() ||
+			Widget->IsA<URichTextBlock>();
+
+		if (bInteresting)
+		{
+			const FVector2D Size = Widget->GetCachedGeometry().GetAbsoluteSize();
+			if (Size.X >= 4.0 && Size.Y >= 4.0)
+			{
+				OutWidgets.Add(Widget);
+			}
+		}
+
+		if (const UPanelWidget* Panel = Cast<UPanelWidget>(Widget))
+		{
+			const int32 ChildCount = Panel->GetChildrenCount();
+			for (int32 i = 0; i < ChildCount && OutWidgets.Num() < MaxCount; ++i)
+			{
+				CollectAnnotatableWidgets(Panel->GetChildAt(i), OutWidgets, MaxCount);
+			}
+		}
+		else if (const UUserWidget* UserWidget = Cast<UUserWidget>(Widget))
+		{
+			if (UserWidget->WidgetTree && UserWidget->WidgetTree->RootWidget)
+			{
+				CollectAnnotatableWidgets(UserWidget->WidgetTree->RootWidget, OutWidgets, MaxCount);
+			}
+		}
 	}
 }
 
@@ -966,6 +1179,147 @@ FUPyDebugRpcResponse FUPyDebugEngineTools::HandleViewportCapture(FUPyDebugDispat
 		Px.A = 255;
 	}
 
+	bool bAnnotateWidgets = false;
+	Params->TryGetBoolField(TEXT("annotate_widgets"), bAnnotateWidgets);
+
+	TArray<FString> HighlightActors;
+	const TArray<TSharedPtr<FJsonValue>>* HighlightActorsJson = nullptr;
+	if (Params->TryGetArrayField(TEXT("highlight_actors"), HighlightActorsJson) && HighlightActorsJson)
+	{
+		for (const TSharedPtr<FJsonValue>& Val : *HighlightActorsJson)
+		{
+			FString ActorRef;
+			if (Val.IsValid() && Val->TryGetString(ActorRef) && !ActorRef.IsEmpty())
+			{
+				HighlightActors.Add(ActorRef);
+			}
+		}
+	}
+
+	TArray<TSharedPtr<FJsonValue>> AnnotationsJson;
+	int32 NextAnnotationIdx = 1;
+
+	if (bAnnotateWidgets)
+	{
+		FVector2D ViewportOrigin = FVector2D::ZeroVector;
+		FVector2D ViewportGeoSize = FVector2D(Size.X, Size.Y);
+		if (TSharedPtr<SWidget> ViewportWidget = World->GetGameViewport()->GetGameViewportWidget())
+		{
+			const FGeometry& VpGeo = ViewportWidget->GetCachedGeometry();
+			ViewportOrigin = VpGeo.GetAbsolutePosition();
+			const FVector2D GeoSz = VpGeo.GetAbsoluteSize();
+			if (GeoSz.X > 1.0 && GeoSz.Y > 1.0)
+			{
+				ViewportGeoSize = GeoSz;
+			}
+		}
+		const double ScaleX = static_cast<double>(Size.X) / ViewportGeoSize.X;
+		const double ScaleY = static_cast<double>(Size.Y) / ViewportGeoSize.Y;
+
+		static const FColor Palette[] = {
+			FColor(235, 64, 52, 255),  // Red
+			FColor(52, 168, 83, 255),  // Green
+			FColor(66, 133, 244, 255), // Blue
+			FColor(251, 140, 0, 255),  // Orange
+			FColor(171, 71, 188, 255), // Purple
+			FColor(0, 172, 193, 255),  // Cyan
+		};
+
+		TArray<UWidget*> WidgetsToAnnotate;
+		for (TObjectIterator<UUserWidget> It; It; ++It)
+		{
+			UUserWidget* RootUW = *It;
+			if (!IsValid(RootUW) || RootUW->HasAnyFlags(RF_ClassDefaultObject | RF_ArchetypeObject))
+			{
+				continue;
+			}
+			if (RootUW->GetWorld() != World || !RootUW->IsInViewport())
+			{
+				continue;
+			}
+			UPyDebugEngineInternal::CollectAnnotatableWidgets(RootUW, WidgetsToAnnotate, 40);
+		}
+
+		for (UWidget* W : WidgetsToAnnotate)
+		{
+			const FGeometry& Geo = W->GetCachedGeometry();
+			const FVector2D LocalPos = Geo.GetAbsolutePosition() - ViewportOrigin;
+			const FVector2D LocalSize = Geo.GetAbsoluteSize();
+			const int32 X0 = FMath::RoundToInt(LocalPos.X * ScaleX);
+			const int32 Y0 = FMath::RoundToInt(LocalPos.Y * ScaleY);
+			const int32 X1 = FMath::RoundToInt((LocalPos.X + LocalSize.X) * ScaleX);
+			const int32 Y1 = FMath::RoundToInt((LocalPos.Y + LocalSize.Y) * ScaleY);
+			if (X1 <= 0 || Y1 <= 0 || X0 >= Size.X || Y0 >= Size.Y)
+			{
+				continue;
+			}
+
+			const FColor& BoxColor = Palette[(NextAnnotationIdx - 1) % UE_ARRAY_COUNT(Palette)];
+			UPyDebugEngineInternal::DrawRectOutline(Pixels, Size.X, Size.Y, X0, Y0, X1, Y1, BoxColor, 2);
+			UPyDebugEngineInternal::DrawIndexBadge(Pixels, Size.X, Size.Y, FMath::Max(0, X0), FMath::Max(0, Y0), NextAnnotationIdx, BoxColor);
+
+			TSharedRef<FJsonObject> Ann = MakeShared<FJsonObject>();
+			Ann->SetNumberField(TEXT("index"), NextAnnotationIdx);
+			Ann->SetStringField(TEXT("kind"), TEXT("widget"));
+			Ann->SetStringField(TEXT("name"), W->GetName());
+			Ann->SetStringField(TEXT("class"), W->GetClass()->GetName());
+			Ann->SetStringField(TEXT("path"), W->GetPathName());
+			TSharedRef<FJsonObject> RectObj = MakeShared<FJsonObject>();
+			RectObj->SetNumberField(TEXT("x"), X0);
+			RectObj->SetNumberField(TEXT("y"), Y0);
+			RectObj->SetNumberField(TEXT("width"), X1 - X0);
+			RectObj->SetNumberField(TEXT("height"), Y1 - Y0);
+			Ann->SetObjectField(TEXT("rect"), RectObj);
+			if (const UTextBlock* TB = Cast<UTextBlock>(W))
+			{
+				Ann->SetStringField(TEXT("text"), UPyDebugEngineInternal::TruncateString(TB->GetText().ToString(), 120));
+			}
+			else if (const UEditableTextBox* ETB = Cast<UEditableTextBox>(W))
+			{
+				Ann->SetStringField(TEXT("text"), UPyDebugEngineInternal::TruncateString(ETB->GetText().ToString(), 120));
+			}
+			AnnotationsJson.Add(MakeShared<FJsonValueObject>(Ann));
+			++NextAnnotationIdx;
+		}
+	}
+
+	if (!HighlightActors.IsEmpty())
+	{
+		if (APlayerController* PC = UGameplayStatics::GetPlayerController(World, 0))
+		{
+			const FColor ActorColor(0, 229, 255, 255);
+			for (const FString& ActorRef : HighlightActors)
+			{
+				AActor* Actor = UPyDebugEngineInternal::ResolveActorInWorld(World, ActorRef);
+				if (!IsValid(Actor))
+				{
+					continue;
+				}
+				FVector2D ScreenPos = FVector2D::ZeroVector;
+				if (PC->ProjectWorldLocationToScreen(Actor->GetActorLocation(), ScreenPos, true))
+				{
+					const int32 CX = FMath::RoundToInt(ScreenPos.X);
+					const int32 CY = FMath::RoundToInt(ScreenPos.Y);
+					UPyDebugEngineInternal::DrawRectOutline(Pixels, Size.X, Size.Y, CX - 24, CY - 24, CX + 24, CY + 24, ActorColor, 2);
+					UPyDebugEngineInternal::DrawIndexBadge(Pixels, Size.X, Size.Y, FMath::Max(0, CX - 24), FMath::Max(0, CY - 24), NextAnnotationIdx, ActorColor);
+
+					TSharedRef<FJsonObject> Ann = MakeShared<FJsonObject>();
+					Ann->SetNumberField(TEXT("index"), NextAnnotationIdx);
+					Ann->SetStringField(TEXT("kind"), TEXT("actor"));
+					Ann->SetStringField(TEXT("name"), Actor->GetName());
+					Ann->SetStringField(TEXT("class"), Actor->GetClass()->GetName());
+					Ann->SetStringField(TEXT("path"), Actor->GetPathName());
+					TSharedRef<FJsonObject> PtObj = MakeShared<FJsonObject>();
+					PtObj->SetNumberField(TEXT("x"), CX);
+					PtObj->SetNumberField(TEXT("y"), CY);
+					Ann->SetObjectField(TEXT("screen_pos"), PtObj);
+					AnnotationsJson.Add(MakeShared<FJsonValueObject>(Ann));
+					++NextAnnotationIdx;
+				}
+			}
+		}
+	}
+
 	int32 MaxWidth = 1280;
 	Params->TryGetNumberField(TEXT("max_width"), MaxWidth);
 	MaxWidth = FMath::Clamp(MaxWidth, 64, 3840);
@@ -1006,6 +1360,10 @@ FUPyDebugRpcResponse FUPyDebugEngineTools::HandleViewportCapture(FUPyDebugDispat
 	Out->SetNumberField(TEXT("height"), OutH);
 	Out->SetNumberField(TEXT("bytes"), static_cast<double>(PngBytes.Num()));
 	Out->SetNumberField(TEXT("frame"), static_cast<double>(GFrameCounter));
+	if (!AnnotationsJson.IsEmpty())
+	{
+		Out->SetArrayField(TEXT("annotations"), AnnotationsJson);
+	}
 	if (bIncludeBase64 && PngBytes.Num() <= 2 * 1024 * 1024)
 	{
 		Out->SetStringField(TEXT("base64_png"), FBase64::Encode(PngBytes.GetData(), static_cast<uint32>(PngBytes.Num())));
@@ -1059,6 +1417,30 @@ FUPyDebugRpcResponse FUPyDebugEngineTools::HandleInputSimulate(FUPyDebugDispatch
 		}
 
 		bool bHandled = false;
+#if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 9)
+		FViewport* TargetViewport = World->GetGameViewport() ? World->GetGameViewport()->Viewport : nullptr;
+		const uint64 NowCycles = FPlatformTime::Cycles64();
+		if (Action == TEXT("axis"))
+		{
+			double Value = 0.0;
+			Params->TryGetNumberField(TEXT("value"), Value);
+			bHandled = PC->InputKey(FInputKeyEventArgs(TargetViewport, INPUTDEVICEID_NONE, Key, static_cast<float>(Value), static_cast<float>(FApp::GetDeltaTime()), 1, NowCycles));
+		}
+		else if (Action == TEXT("key_down"))
+		{
+			bHandled = PC->InputKey(FInputKeyEventArgs(TargetViewport, INPUTDEVICEID_NONE, Key, IE_Pressed, NowCycles));
+		}
+		else if (Action == TEXT("key_up"))
+		{
+			bHandled = PC->InputKey(FInputKeyEventArgs(TargetViewport, INPUTDEVICEID_NONE, Key, IE_Released, NowCycles));
+		}
+		else
+		{
+			const bool bDown = PC->InputKey(FInputKeyEventArgs(TargetViewport, INPUTDEVICEID_NONE, Key, IE_Pressed, NowCycles));
+			const bool bUp = PC->InputKey(FInputKeyEventArgs(TargetViewport, INPUTDEVICEID_NONE, Key, IE_Released, NowCycles));
+			bHandled = bDown || bUp;
+		}
+#else
 		if (Action == TEXT("axis"))
 		{
 			double Value = 0.0;
@@ -1079,6 +1461,7 @@ FUPyDebugRpcResponse FUPyDebugEngineTools::HandleInputSimulate(FUPyDebugDispatch
 			const bool bUp = PC->InputKey(FInputKeyParams(Key, IE_Released, 0.0, false));
 			bHandled = bDown || bUp;
 		}
+#endif
 
 		Out->SetStringField(TEXT("key"), KeyName);
 		Out->SetBoolField(TEXT("handled"), bHandled);
@@ -1165,10 +1548,337 @@ FUPyDebugRpcResponse FUPyDebugEngineTools::HandleInputSimulate(FUPyDebugDispatch
 		return UPyDebugEngineInternal::MakeSuccess(Out);
 	}
 
+	if (Action == TEXT("type_text"))
+	{
+		FString Text;
+		if (!Params->TryGetStringField(TEXT("text"), Text))
+		{
+			return UPyDebugEngineInternal::MakeError(-32602, TEXT("Missing required parameter 'text' for type_text."));
+		}
+
+		FString WidgetRef;
+		if (Params->TryGetStringField(TEXT("widget"), WidgetRef) && !WidgetRef.IsEmpty())
+		{
+			TSharedRef<FJsonObject> ForwardParams = MakeShared<FJsonObject>();
+			ForwardParams->SetStringField(TEXT("world_id"), ResolvedWorldId);
+			ForwardParams->SetStringField(TEXT("widget"), WidgetRef);
+			ForwardParams->SetStringField(TEXT("text"), Text);
+			return HandleUISetText(Dispatcher, ForwardParams);
+		}
+
+		if (!FSlateApplication::IsInitialized())
+		{
+			return UPyDebugEngineInternal::MakeError(-32016, TEXT("SlateApplication is not initialized; provide 'widget' parameter in headless mode."));
+		}
+
+		FSlateApplication& SlateApp = FSlateApplication::Get();
+		int32 DispatchedChars = 0;
+		for (TCHAR Ch : Text)
+		{
+			FCharacterEvent CharEvt(Ch, FModifierKeysState(), 0, false);
+			SlateApp.ProcessKeyCharEvent(CharEvt);
+			++DispatchedChars;
+		}
+
+		Out->SetNumberField(TEXT("chars_dispatched"), DispatchedChars);
+		Out->SetBoolField(TEXT("handled"), DispatchedChars > 0);
+		return UPyDebugEngineInternal::MakeSuccess(Out);
+	}
+
 	return UPyDebugEngineInternal::MakeError(
 		-32602,
 		FString::Printf(TEXT("Unsupported input_simulate action '%s'."), *Action),
-		TEXT("Valid actions: key_press, key_down, key_up, axis, click_widget, click_screen."));
+		TEXT("Valid actions: key_press, key_down, key_up, axis, click_widget, click_screen, type_text."));
+}
+
+FUPyDebugRpcResponse FUPyDebugEngineTools::HandleActorSetProperty(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params)
+{
+	FString ActorRef;
+	FString PropName;
+	FString ValueStr;
+	if (!Params->TryGetStringField(TEXT("actor"), ActorRef) || ActorRef.IsEmpty() ||
+		!Params->TryGetStringField(TEXT("property"), PropName) || PropName.IsEmpty() ||
+		!Params->TryGetStringField(TEXT("value"), ValueStr))
+	{
+		return UPyDebugEngineInternal::MakeError(-32602, TEXT("Missing required parameters: 'actor', 'property', and 'value' (string)."));
+	}
+
+	FString WorldId;
+	Params->TryGetStringField(TEXT("world_id"), WorldId);
+	FString ResolvedWorldId;
+	UWorld* World = ResolveWorld(WorldId, &ResolvedWorldId);
+
+	AActor* Target = UPyDebugEngineInternal::ResolveActorInWorld(World, ActorRef);
+	if (!IsValid(Target))
+	{
+		return UPyDebugEngineInternal::MakeError(-32013, FString::Printf(TEXT("Actor '%s' not found."), *ActorRef));
+	}
+
+	FProperty* Prop = Target->GetClass()->FindPropertyByName(FName(*PropName));
+	if (!Prop || Prop->HasAnyPropertyFlags(CPF_Deprecated))
+	{
+		return UPyDebugEngineInternal::MakeError(
+			-32017,
+			FString::Printf(TEXT("Property '%s' not found on class '%s'."), *PropName, *Target->GetClass()->GetName()),
+			TEXT("Call actor_inspect to list valid reflected property names."));
+	}
+
+	void* ValuePtr = Prop->ContainerPtrToValuePtr<void>(Target);
+	FString OldValue;
+	Prop->ExportTextItem_Direct(OldValue, ValuePtr, nullptr, Target, PPF_None);
+
+	const TCHAR* ImportResult = Prop->ImportText_Direct(*ValueStr, ValuePtr, Target, PPF_None);
+	if (ImportResult == nullptr)
+	{
+		return UPyDebugEngineInternal::MakeError(
+			-32017,
+			FString::Printf(TEXT("Failed to import value '%s' into property '%s' (%s)."), *ValueStr, *PropName, *Prop->GetCPPType()));
+	}
+
+	FString NewValue;
+	Prop->ExportTextItem_Direct(NewValue, ValuePtr, nullptr, Target, PPF_None);
+
+	TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	Out->SetStringField(TEXT("world_id"), ResolvedWorldId);
+	Out->SetStringField(TEXT("actor_path"), Target->GetPathName());
+	Out->SetStringField(TEXT("property"), PropName);
+	Out->SetStringField(TEXT("old_value"), UPyDebugEngineInternal::TruncateString(OldValue, 400));
+	Out->SetStringField(TEXT("new_value"), UPyDebugEngineInternal::TruncateString(NewValue, 400));
+	return UPyDebugEngineInternal::MakeSuccess(Out);
+}
+
+FUPyDebugRpcResponse FUPyDebugEngineTools::HandleActorTeleport(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params)
+{
+	FString ActorRef;
+	if (!Params->TryGetStringField(TEXT("actor"), ActorRef) || ActorRef.IsEmpty())
+	{
+		return UPyDebugEngineInternal::MakeError(-32602, TEXT("Missing required parameter 'actor'."));
+	}
+
+	FString WorldId;
+	Params->TryGetStringField(TEXT("world_id"), WorldId);
+	FString ResolvedWorldId;
+	UWorld* World = ResolveWorld(WorldId, &ResolvedWorldId);
+
+	AActor* Target = UPyDebugEngineInternal::ResolveActorInWorld(World, ActorRef);
+	if (!IsValid(Target))
+	{
+		return UPyDebugEngineInternal::MakeError(-32013, FString::Printf(TEXT("Actor '%s' not found."), *ActorRef));
+	}
+
+	const FVector OldLoc = Target->GetActorLocation();
+	const FRotator OldRot = Target->GetActorRotation();
+
+	FVector NewLoc = OldLoc;
+	const TSharedPtr<FJsonObject>* LocObj = nullptr;
+	if (Params->TryGetObjectField(TEXT("location"), LocObj) && LocObj && LocObj->IsValid())
+	{
+		(*LocObj)->TryGetNumberField(TEXT("x"), NewLoc.X);
+		(*LocObj)->TryGetNumberField(TEXT("y"), NewLoc.Y);
+		(*LocObj)->TryGetNumberField(TEXT("z"), NewLoc.Z);
+	}
+
+	FRotator NewRot = OldRot;
+	const TSharedPtr<FJsonObject>* RotObj = nullptr;
+	if (Params->TryGetObjectField(TEXT("rotation"), RotObj) && RotObj && RotObj->IsValid())
+	{
+		(*RotObj)->TryGetNumberField(TEXT("pitch"), NewRot.Pitch);
+		(*RotObj)->TryGetNumberField(TEXT("yaw"), NewRot.Yaw);
+		(*RotObj)->TryGetNumberField(TEXT("roll"), NewRot.Roll);
+	}
+
+	bool bSweep = false;
+	Params->TryGetBoolField(TEXT("sweep"), bSweep);
+	const bool bMoved = Target->SetActorLocationAndRotation(NewLoc, NewRot, bSweep, nullptr, ETeleportType::TeleportPhysics);
+
+	TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	Out->SetStringField(TEXT("world_id"), ResolvedWorldId);
+	Out->SetStringField(TEXT("actor_path"), Target->GetPathName());
+	Out->SetBoolField(TEXT("moved"), bMoved);
+	Out->SetObjectField(TEXT("old_location"), UPyDebugEngineInternal::MakeVectorJson(OldLoc));
+	Out->SetObjectField(TEXT("new_location"), UPyDebugEngineInternal::MakeVectorJson(Target->GetActorLocation()));
+	Out->SetObjectField(TEXT("old_rotation"), UPyDebugEngineInternal::MakeRotatorJson(OldRot));
+	Out->SetObjectField(TEXT("new_rotation"), UPyDebugEngineInternal::MakeRotatorJson(Target->GetActorRotation()));
+	return UPyDebugEngineInternal::MakeSuccess(Out);
+}
+
+FUPyDebugRpcResponse FUPyDebugEngineTools::HandleUISetText(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params)
+{
+	FString WidgetRef;
+	FString NewTextStr;
+	if (!Params->TryGetStringField(TEXT("widget"), WidgetRef) || WidgetRef.IsEmpty() ||
+		!Params->TryGetStringField(TEXT("text"), NewTextStr))
+	{
+		return UPyDebugEngineInternal::MakeError(-32602, TEXT("Missing required parameters 'widget' and 'text'."));
+	}
+
+	FString WorldId;
+	Params->TryGetStringField(TEXT("world_id"), WorldId);
+	FString ResolvedWorldId;
+	UWorld* World = ResolveWorld(WorldId, &ResolvedWorldId);
+
+	UWidget* TargetWidget = UPyDebugEngineInternal::FindWidgetInWorld(World, WidgetRef);
+	if (!IsValid(TargetWidget))
+	{
+		return UPyDebugEngineInternal::MakeError(-32016, FString::Printf(TEXT("Widget '%s' not found."), *WidgetRef));
+	}
+
+	const FText NewText = FText::FromString(NewTextStr);
+	FString OldText;
+	FString MethodUsed;
+
+	if (UEditableTextBox* EditableBox = Cast<UEditableTextBox>(TargetWidget))
+	{
+		OldText = EditableBox->GetText().ToString();
+		EditableBox->SetText(NewText);
+		EditableBox->OnTextChanged.Broadcast(NewText);
+		MethodUsed = TEXT("UEditableTextBox.SetText");
+	}
+	else if (UEditableText* Editable = Cast<UEditableText>(TargetWidget))
+	{
+		OldText = Editable->GetText().ToString();
+		Editable->SetText(NewText);
+		Editable->OnTextChanged.Broadcast(NewText);
+		MethodUsed = TEXT("UEditableText.SetText");
+	}
+	else if (UMultiLineEditableTextBox* MultiBox = Cast<UMultiLineEditableTextBox>(TargetWidget))
+	{
+		OldText = MultiBox->GetText().ToString();
+		MultiBox->SetText(NewText);
+		MultiBox->OnTextChanged.Broadcast(NewText);
+		MethodUsed = TEXT("UMultiLineEditableTextBox.SetText");
+	}
+	else if (UTextBlock* TextBlock = Cast<UTextBlock>(TargetWidget))
+	{
+		OldText = TextBlock->GetText().ToString();
+		TextBlock->SetText(NewText);
+		MethodUsed = TEXT("UTextBlock.SetText");
+	}
+	else if (URichTextBlock* RichText = Cast<URichTextBlock>(TargetWidget))
+	{
+		OldText = RichText->GetText().ToString();
+		RichText->SetText(NewText);
+		MethodUsed = TEXT("URichTextBlock.SetText");
+	}
+	else
+	{
+		return UPyDebugEngineInternal::MakeError(
+			-32016,
+			FString::Printf(TEXT("Widget '%s' (class '%s') does not support SetText."), *TargetWidget->GetName(), *TargetWidget->GetClass()->GetName()));
+	}
+
+	TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	Out->SetStringField(TEXT("world_id"), ResolvedWorldId);
+	Out->SetStringField(TEXT("widget_path"), TargetWidget->GetPathName());
+	Out->SetStringField(TEXT("method"), MethodUsed);
+	Out->SetStringField(TEXT("old_text"), UPyDebugEngineInternal::TruncateString(OldText, 400));
+	Out->SetStringField(TEXT("new_text"), UPyDebugEngineInternal::TruncateString(NewTextStr, 400));
+	return UPyDebugEngineInternal::MakeSuccess(Out);
+}
+
+FUPyDebugRpcResponse FUPyDebugEngineTools::HandleNetInspectReplication(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params)
+{
+	FString WorldId;
+	Params->TryGetStringField(TEXT("world_id"), WorldId);
+	FString ResolvedWorldId;
+	UWorld* World = ResolveWorld(WorldId, &ResolvedWorldId);
+	if (!World)
+	{
+		return UPyDebugEngineInternal::MakeError(-32011, TEXT("No active world found."));
+	}
+
+	FString ClassFilter;
+	FString NameFilter;
+	Params->TryGetStringField(TEXT("class_filter"), ClassFilter);
+	Params->TryGetStringField(TEXT("name_filter"), NameFilter);
+	int32 Limit = 60;
+	Params->TryGetNumberField(TEXT("limit"), Limit);
+	Limit = FMath::Clamp(Limit, 1, 200);
+
+	TSharedRef<FJsonObject> Out = MakeShared<FJsonObject>();
+	Out->SetStringField(TEXT("world_id"), ResolvedWorldId);
+	Out->SetStringField(TEXT("net_mode"), UPyDebugEngineInternal::NetModeToString(World->GetNetMode()));
+
+	UNetDriver* NetDriver = World->GetNetDriver();
+	Out->SetBoolField(TEXT("has_net_driver"), NetDriver != nullptr);
+	if (NetDriver)
+	{
+		TSharedRef<FJsonObject> DriverObj = MakeShared<FJsonObject>();
+		DriverObj->SetStringField(TEXT("name"), NetDriver->GetName());
+		DriverObj->SetStringField(TEXT("net_driver_name"), NetDriver->NetDriverName.ToString());
+		DriverObj->SetNumberField(TEXT("client_connection_count"), NetDriver->ClientConnections.Num());
+
+		auto SerializeConn = [](UNetConnection* Conn) -> TSharedRef<FJsonObject>
+		{
+			TSharedRef<FJsonObject> C = MakeShared<FJsonObject>();
+			C->SetStringField(TEXT("remote_addr"), Conn->LowLevelGetRemoteAddress(true));
+			C->SetNumberField(TEXT("avg_lag_ms"), Conn->AvgLag * 1000.0);
+			C->SetNumberField(TEXT("in_bytes_per_sec"), Conn->InBytesPerSecond);
+			C->SetNumberField(TEXT("out_bytes_per_sec"), Conn->OutBytesPerSecond);
+			C->SetStringField(TEXT("player_controller"), IsValid(Conn->PlayerController) ? Conn->PlayerController->GetName() : TEXT(""));
+			C->SetStringField(TEXT("view_target"), IsValid(Conn->ViewTarget) ? Conn->ViewTarget->GetName() : TEXT(""));
+			return C;
+		};
+
+		if (NetDriver->ServerConnection)
+		{
+			DriverObj->SetObjectField(TEXT("server_connection"), SerializeConn(NetDriver->ServerConnection));
+		}
+
+		TArray<TSharedPtr<FJsonValue>> ClientsJson;
+		for (UNetConnection* ClientConn : NetDriver->ClientConnections)
+		{
+			if (IsValid(ClientConn))
+			{
+				ClientsJson.Add(MakeShared<FJsonValueObject>(SerializeConn(ClientConn)));
+			}
+		}
+		DriverObj->SetArrayField(TEXT("client_connections"), ClientsJson);
+		Out->SetObjectField(TEXT("net_driver"), DriverObj);
+	}
+
+	TArray<TSharedPtr<FJsonValue>> ReplicatedActorsJson;
+	int32 TotalReplicated = 0;
+	for (TActorIterator<AActor> It(World); It; ++It)
+	{
+		AActor* Actor = *It;
+		if (!IsValid(Actor) || !Actor->GetIsReplicated())
+		{
+			continue;
+		}
+
+		const FString ClassName = Actor->GetClass()->GetName();
+		if (!ClassFilter.IsEmpty() && !ClassName.Contains(ClassFilter, ESearchCase::IgnoreCase))
+		{
+			continue;
+		}
+		if (!NameFilter.IsEmpty() && !Actor->GetName().Contains(NameFilter, ESearchCase::IgnoreCase))
+		{
+			continue;
+		}
+
+		++TotalReplicated;
+		if (ReplicatedActorsJson.Num() < Limit)
+		{
+			TSharedRef<FJsonObject> Item = MakeShared<FJsonObject>();
+			Item->SetStringField(TEXT("name"), Actor->GetName());
+			Item->SetStringField(TEXT("path"), Actor->GetPathName());
+			Item->SetStringField(TEXT("class"), ClassName);
+			Item->SetStringField(TEXT("local_role"), UPyDebugEngineInternal::NetRoleToString(Actor->GetLocalRole()));
+			Item->SetStringField(TEXT("remote_role"), UPyDebugEngineInternal::NetRoleToString(Actor->GetRemoteRole()));
+			Item->SetStringField(TEXT("net_dormancy"), UPyDebugEngineInternal::NetDormancyToString(Actor->NetDormancy));
+			Item->SetBoolField(TEXT("always_relevant"), Actor->bAlwaysRelevant);
+			Item->SetNumberField(TEXT("net_update_frequency"), Actor->GetNetUpdateFrequency());
+			Item->SetStringField(TEXT("owner"), IsValid(Actor->GetOwner()) ? Actor->GetOwner()->GetName() : TEXT(""));
+			ReplicatedActorsJson.Add(MakeShared<FJsonValueObject>(Item));
+		}
+	}
+
+	Out->SetNumberField(TEXT("total_replicated_actors"), TotalReplicated);
+	Out->SetNumberField(TEXT("count"), ReplicatedActorsJson.Num());
+	Out->SetBoolField(TEXT("truncated"), TotalReplicated > ReplicatedActorsJson.Num());
+	Out->SetArrayField(TEXT("replicated_actors"), ReplicatedActorsJson);
+	return UPyDebugEngineInternal::MakeSuccess(Out);
 }
 
 #endif // !UE_BUILD_SHIPPING

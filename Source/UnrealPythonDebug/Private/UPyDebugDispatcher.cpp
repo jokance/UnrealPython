@@ -9,6 +9,7 @@
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
 #include "Kismet/GameplayStatics.h"
+#include "ProfilingDebugging/CpuProfilerTrace.h"
 
 FUPyDebugDispatcher::FUPyDebugDispatcher(FUPyDebugLogCapture* InLogCapture)
 	: LogCapture(InLogCapture)
@@ -229,9 +230,21 @@ FUPyDebugRpcResponse FUPyDebugDispatcher::DispatchMethod(const FString& Method, 
 	{
 		return FUPyDebugEngineTools::HandleActorInspect(this, SafeParams);
 	}
+	if (Method == TEXT("actor.set_property"))
+	{
+		return FUPyDebugEngineTools::HandleActorSetProperty(this, SafeParams);
+	}
+	if (Method == TEXT("actor.teleport"))
+	{
+		return FUPyDebugEngineTools::HandleActorTeleport(this, SafeParams);
+	}
 	if (Method == TEXT("ui.inspect_widgets"))
 	{
 		return FUPyDebugEngineTools::HandleUIInspectWidgets(this, SafeParams);
+	}
+	if (Method == TEXT("ui.set_text"))
+	{
+		return FUPyDebugEngineTools::HandleUISetText(this, SafeParams);
 	}
 	if (Method == TEXT("viewport.capture"))
 	{
@@ -240,6 +253,10 @@ FUPyDebugRpcResponse FUPyDebugDispatcher::DispatchMethod(const FString& Method, 
 	if (Method == TEXT("input.simulate"))
 	{
 		return FUPyDebugEngineTools::HandleInputSimulate(this, SafeParams);
+	}
+	if (Method == TEXT("net.inspect_replication"))
+	{
+		return FUPyDebugEngineTools::HandleNetInspectReplication(this, SafeParams);
 	}
 	if (Method == TEXT("python.inspect_memory"))
 	{

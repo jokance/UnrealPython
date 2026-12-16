@@ -176,6 +176,32 @@ async def _run_multi_checks(
             _assert(exc_cli["ok"] and not any("server_only_boom" in e.get("message", "") for e in exc_cli["exceptions"]), f"Client saw server exception: {exc_cli}")
             print("[PASS] Log & exception isolation verified across DedicatedServer and Game Client")
 
+            # 4b. Verify net_inspect_replication & net_diff_actor across DedicatedServer and Client
+            net_srv = await _call_tool(mcp_session, "net_inspect_replication", {"session_id": sid_srv})
+            net_cli = await _call_tool(mcp_session, "net_inspect_replication", {"session_id": sid_cli})
+            _assert(net_srv["ok"] and net_srv["net_mode"] == "DedicatedServer" and net_srv["total_replicated_actors"] >= 1, f"Server net_inspect_replication failed: {net_srv}")
+            _assert(net_cli["ok"], f"Client net_inspect_replication failed: {net_cli}")
+
+            srv_actor_names = {a["name"] for a in net_srv.get("replicated_actors", [])}
+            cli_actor_names = {a["name"] for a in net_cli.get("replicated_actors", [])}
+            common_names = sorted(srv_actor_names & cli_actor_names)
+            _assert(bool(common_names), f"No common replicated actor name across server={srv_actor_names} client={cli_actor_names}")
+            shared_actor = common_names[0]
+
+            set_srv = await _call_tool(
+                mcp_session,
+                "actor_set_property",
+                {"actor": shared_actor, "property": "CustomTimeDilation", "value": "1.5", "session_id": sid_srv},
+            )
+            _assert(set_srv["ok"], f"Server actor_set_property failed on {shared_actor}: {set_srv}")
+            diff = await _call_tool(
+                mcp_session,
+                "net_diff_actor",
+                {"actor": shared_actor, "session_a": sid_srv, "session_b": sid_cli, "property_filter": "CustomTimeDilation"},
+            )
+            _assert(diff["ok"] and not diff["in_sync"] and "CustomTimeDilation" in diff["changed_properties"], f"net_diff_actor failed: {diff}")
+            print(f"[PASS] net_inspect_replication & net_diff_actor ({shared_actor}): detected desync ({diff['changed_properties']['CustomTimeDilation']})")
+
             # 5. Force-terminate DedicatedServer to simulate crash: verify cached telemetry + zero impact on Client
             proc_server.terminate()
             proc_server.wait(timeout=15.0)

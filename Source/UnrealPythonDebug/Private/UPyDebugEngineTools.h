@@ -18,9 +18,13 @@ public:
 	static FUPyDebugRpcResponse HandleConsoleExec(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
 	static FUPyDebugRpcResponse HandleWorldQueryActors(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
 	static FUPyDebugRpcResponse HandleActorInspect(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
+	static FUPyDebugRpcResponse HandleActorSetProperty(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
+	static FUPyDebugRpcResponse HandleActorTeleport(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
 	static FUPyDebugRpcResponse HandleUIInspectWidgets(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
+	static FUPyDebugRpcResponse HandleUISetText(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
 	static FUPyDebugRpcResponse HandleViewportCapture(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
 	static FUPyDebugRpcResponse HandleInputSimulate(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
+	static FUPyDebugRpcResponse HandleNetInspectReplication(FUPyDebugDispatcher* Dispatcher, const TSharedPtr<FJsonObject>& Params);
 };
 
 #endif // !UE_BUILD_SHIPPING
