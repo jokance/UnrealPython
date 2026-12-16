@@ -574,7 +574,7 @@ struct FMethods_Quat
 			return nullptr;
 		}
 
-		FQuat OutParam0;
+		FQuat OutParam0{};
 		FQuat::CalcTangents(Arg0, Arg1, Arg2, Arg3, OutParam0);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1462,7 +1462,7 @@ struct FMethods_Quat
 		{
 			return nullptr;
 		}
-		FVector OutParam0;
+		FVector OutParam0{};
 		double OutParam1 = 0.0;
 		// Call the method
 		InSelf->ValuePtr()->ToAxisAndAngle(OutParam0, OutParam1);
@@ -1505,8 +1505,8 @@ struct FMethods_Quat
 			return nullptr;
 		}
 
-		FQuat OutParam0;
-		FQuat OutParam1;
+		FQuat OutParam0{};
+		FQuat OutParam1{};
 		// Call the method
 		InSelf->ValuePtr()->ToSwingTwist(Arg0, OutParam0, OutParam1);
 

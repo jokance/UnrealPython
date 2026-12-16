@@ -58,7 +58,7 @@ struct FGetSets_ActorComponent
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_AssetUserData(), "AssetUserData");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_AssetUserDataEditorOnly()
 	{
 		static bool bInitialized = false;
@@ -403,7 +403,7 @@ struct FGetSets_ActorComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bIsVisualizationComponent()
 	{
 		static bool bInitialized = false;
@@ -441,7 +441,7 @@ struct FGetSets_ActorComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bNeedsUCSSerializationIndexEvaluted()
 	{
 		static bool bInitialized = false;
@@ -574,7 +574,7 @@ struct FGetSets_ActorComponent
 
 static PyGetSetDef FUPyWrapperActorComponentGetSets[] = {
 	{ UPyCStrCast("AssetUserData"), (getter)&FGetSets_ActorComponent::GetAssetUserData, (setter)&FGetSets_ActorComponent::SetAssetUserData, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AssetUserDataEditorOnly"), (getter)&FGetSets_ActorComponent::GetAssetUserDataEditorOnly, (setter)&FGetSets_ActorComponent::SetAssetUserDataEditorOnly, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("ComponentTags"), (getter)&FGetSets_ActorComponent::GetComponentTags, (setter)&FGetSets_ActorComponent::SetComponentTags, nullptr, nullptr },
@@ -588,10 +588,10 @@ static PyGetSetDef FUPyWrapperActorComponentGetSets[] = {
 	{ UPyCStrCast("bEditableWhenInherited"), (getter)&FGetSets_ActorComponent::GetbEditableWhenInherited, nullptr, nullptr, nullptr },
 	{ UPyCStrCast("bIsActive"), (getter)&FGetSets_ActorComponent::GetbIsActive, (setter)&FGetSets_ActorComponent::SetbIsActive, nullptr, nullptr },
 	{ UPyCStrCast("bIsEditorOnly"), (getter)&FGetSets_ActorComponent::GetbIsEditorOnly, (setter)&FGetSets_ActorComponent::SetbIsEditorOnly, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bIsVisualizationComponent"), (getter)&FGetSets_ActorComponent::GetbIsVisualizationComponent, (setter)&FGetSets_ActorComponent::SetbIsVisualizationComponent, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bNeedsUCSSerializationIndexEvaluted"), (getter)&FGetSets_ActorComponent::GetbNeedsUCSSerializationIndexEvaluted, (setter)&FGetSets_ActorComponent::SetbNeedsUCSSerializationIndexEvaluted, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bNetAddressable"), (getter)&FGetSets_ActorComponent::GetbNetAddressable, (setter)&FGetSets_ActorComponent::SetbNetAddressable, nullptr, nullptr },
@@ -865,7 +865,7 @@ struct FMethods_ActorComponent
 		{
 			return nullptr;
 		}
-		EEndPlayReason::Type Arg0;
+		EEndPlayReason::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EEndPlayReason::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ActorComponent::ReceiveEndPlay"), TEXT("invalid argument"));
@@ -1069,7 +1069,7 @@ struct FMethods_ActorComponent
 		{
 			return nullptr;
 		}
-		ETickingGroup Arg0;
+		ETickingGroup Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETickingGroup>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ActorComponent::SetTickGroup"), TEXT("invalid argument"));

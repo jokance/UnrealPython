@@ -110,7 +110,7 @@ struct FGetSets_CameraComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_CameraMesh()
 	{
 		static bool bInitialized = false;
@@ -403,7 +403,7 @@ struct FGetSets_CameraComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbCameraMeshHiddenInGame(FUPyWrapperCameraComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperCameraComponent::ValidateInternalState(InSelf))
@@ -480,7 +480,7 @@ struct FGetSets_CameraComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbDrawFrustumAllowed(FUPyWrapperCameraComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperCameraComponent::ValidateInternalState(InSelf))
@@ -740,7 +740,7 @@ static PyGetSetDef FUPyWrapperCameraComponentGetSets[] = {
 	{ UPyCStrCast("AspectRatioAxisConstraint"), (getter)&FGetSets_CameraComponent::GetAspectRatioAxisConstraint, (setter)&FGetSets_CameraComponent::SetAspectRatioAxisConstraint, nullptr, nullptr },
 	{ UPyCStrCast("AsymmetricOverscan"), (getter)&FGetSets_CameraComponent::GetAsymmetricOverscan, (setter)&FGetSets_CameraComponent::SetAsymmetricOverscan, nullptr, nullptr },
 	{ UPyCStrCast("AutoPlaneShift"), (getter)&FGetSets_CameraComponent::GetAutoPlaneShift, (setter)&FGetSets_CameraComponent::SetAutoPlaneShift, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("CameraMesh"), (getter)&FGetSets_CameraComponent::GetCameraMesh, (setter)&FGetSets_CameraComponent::SetCameraMesh, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("FieldOfView"), (getter)&FGetSets_CameraComponent::GetFieldOfView, (setter)&FGetSets_CameraComponent::SetFieldOfView, nullptr, nullptr },
@@ -754,12 +754,12 @@ static PyGetSetDef FUPyWrapperCameraComponentGetSets[] = {
 	{ UPyCStrCast("PostProcessSettings"), (getter)&FGetSets_CameraComponent::GetPostProcessSettings, (setter)&FGetSets_CameraComponent::SetPostProcessSettings, nullptr, nullptr },
 	{ UPyCStrCast("ProjectionMode"), (getter)&FGetSets_CameraComponent::GetProjectionMode, (setter)&FGetSets_CameraComponent::SetProjectionMode, nullptr, nullptr },
 	{ UPyCStrCast("bAutoCalculateOrthoPlanes"), (getter)&FGetSets_CameraComponent::GetbAutoCalculateOrthoPlanes, (setter)&FGetSets_CameraComponent::SetbAutoCalculateOrthoPlanes, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bCameraMeshHiddenInGame"), (getter)&FGetSets_CameraComponent::GetbCameraMeshHiddenInGame, (setter)&FGetSets_CameraComponent::SetbCameraMeshHiddenInGame, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bConstrainAspectRatio"), (getter)&FGetSets_CameraComponent::GetbConstrainAspectRatio, (setter)&FGetSets_CameraComponent::SetbConstrainAspectRatio, nullptr, nullptr },
 	{ UPyCStrCast("bCropOverscan"), (getter)&FGetSets_CameraComponent::GetbCropOverscan, (setter)&FGetSets_CameraComponent::SetbCropOverscan, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bDrawFrustumAllowed"), (getter)&FGetSets_CameraComponent::GetbDrawFrustumAllowed, (setter)&FGetSets_CameraComponent::SetbDrawFrustumAllowed, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bEnableFirstPersonFieldOfView"), (getter)&FGetSets_CameraComponent::GetbEnableFirstPersonFieldOfView, (setter)&FGetSets_CameraComponent::SetbEnableFirstPersonFieldOfView, nullptr, nullptr },
@@ -797,7 +797,7 @@ struct FMethods_CameraComponent
 			return nullptr;
 		}
 
-		FMinimalViewInfo OutParam0;
+		FMinimalViewInfo OutParam0{};
 		InSelf->ValuePtr()->GetCameraView(Arg0, OutParam0);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -821,14 +821,16 @@ struct FMethods_CameraComponent
 			return nullptr;
 		}
 		static UFunction* Func = UCameraComponent::StaticClass()->FindFunctionByName(TEXT("OnCameraMeshHiddenChanged"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("CameraComponent::OnCameraMeshHiddenChanged"), TEXT("Failed to find UFunction 'OnCameraMeshHiddenChanged'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -861,7 +863,7 @@ struct FMethods_CameraComponent
 		{
 			return nullptr;
 		}
-		EAspectRatioAxisConstraint Arg0;
+		EAspectRatioAxisConstraint Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EAspectRatioAxisConstraint>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("CameraComponent::SetAspectRatioAxisConstraint"), TEXT("invalid argument"));
@@ -1133,7 +1135,7 @@ struct FMethods_CameraComponent
 		{
 			return nullptr;
 		}
-		ECameraProjectionMode::Type Arg0;
+		ECameraProjectionMode::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ECameraProjectionMode::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("CameraComponent::SetProjectionMode"), TEXT("invalid argument"));

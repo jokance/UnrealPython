@@ -364,7 +364,7 @@ struct FGetSets_AnimInstance
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_OnMontageStarted(), "OnMontageStarted");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetPostCompileValidationClassName(FUPyWrapperAnimInstance* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperAnimInstance::ValidateInternalState(InSelf))
@@ -561,7 +561,7 @@ static PyGetSetDef FUPyWrapperAnimInstanceGetSets[] = {
 	{ UPyCStrCast("OnMontageEnded"), (getter)&FGetSets_AnimInstance::GetOnMontageEnded, (setter)&FGetSets_AnimInstance::SetOnMontageEnded, nullptr, nullptr },
 	{ UPyCStrCast("OnMontageSectionChanged"), (getter)&FGetSets_AnimInstance::GetOnMontageSectionChanged, (setter)&FGetSets_AnimInstance::SetOnMontageSectionChanged, nullptr, nullptr },
 	{ UPyCStrCast("OnMontageStarted"), (getter)&FGetSets_AnimInstance::GetOnMontageStarted, (setter)&FGetSets_AnimInstance::SetOnMontageStarted, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("PostCompileValidationClassName"), (getter)&FGetSets_AnimInstance::GetPostCompileValidationClassName, (setter)&FGetSets_AnimInstance::SetPostCompileValidationClassName, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("RootMotionMode"), (getter)&FGetSets_AnimInstance::GetRootMotionMode, nullptr, nullptr, nullptr },
@@ -740,7 +740,7 @@ struct FMethods_AnimInstance
 		{
 			return nullptr;
 		}
-		EAnimCurveType Arg0;
+		EAnimCurveType Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EAnimCurveType>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("AnimInstance::GetActiveCurveNames"), TEXT("invalid argument"));
@@ -3059,7 +3059,7 @@ struct FMethods_AnimInstance
 		{
 			return nullptr;
 		}
-		ETransitionRequestQueueMode Arg2;
+		ETransitionRequestQueueMode Arg2{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg2, StaticEnum<ETransitionRequestQueueMode>(), Arg2))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("AnimInstance::RequestTransitionEvent"), TEXT("invalid argument"));
@@ -3071,7 +3071,7 @@ struct FMethods_AnimInstance
 		{
 			return nullptr;
 		}
-		ETransitionRequestOverwriteMode Arg3;
+		ETransitionRequestOverwriteMode Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<ETransitionRequestOverwriteMode>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("AnimInstance::RequestTransitionEvent"), TEXT("invalid argument"));
@@ -3088,7 +3088,7 @@ struct FMethods_AnimInstance
 		{
 			return nullptr;
 		}
-		ETeleportType Arg0;
+		ETeleportType Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETeleportType>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("AnimInstance::ResetDynamics"), TEXT("invalid argument"));

@@ -130,7 +130,7 @@ struct FGetSets_UserWidget
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_ColorAndOpacityDelegate(), "ColorAndOpacityDelegate");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetDesignSizeMode(FUPyWrapperUserWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperUserWidget::ValidateInternalState(InSelf))
@@ -155,7 +155,7 @@ struct FGetSets_UserWidget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetDesignTimeSize(FUPyWrapperUserWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperUserWidget::ValidateInternalState(InSelf))
@@ -387,7 +387,7 @@ struct FGetSets_UserWidget
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_OnVisibilityChanged(), "OnVisibilityChanged");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetPaletteCategory(FUPyWrapperUserWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperUserWidget::ValidateInternalState(InSelf))
@@ -412,7 +412,7 @@ struct FGetSets_UserWidget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetPreviewBackground(FUPyWrapperUserWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperUserWidget::ValidateInternalState(InSelf))
@@ -591,10 +591,10 @@ static PyGetSetDef FUPyWrapperUserWidgetGetSets[] = {
 	{ UPyCStrCast("AnimationCallbacks"), (getter)&FGetSets_UserWidget::GetAnimationCallbacks, (setter)&FGetSets_UserWidget::SetAnimationCallbacks, nullptr, nullptr },
 	{ UPyCStrCast("AnimationTickManager"), (getter)&FGetSets_UserWidget::GetAnimationTickManager, (setter)&FGetSets_UserWidget::SetAnimationTickManager, nullptr, nullptr },
 	{ UPyCStrCast("ColorAndOpacityDelegate"), (getter)&FGetSets_UserWidget::GetColorAndOpacityDelegate, (setter)&FGetSets_UserWidget::SetColorAndOpacityDelegate, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("DesignSizeMode"), (getter)&FGetSets_UserWidget::GetDesignSizeMode, (setter)&FGetSets_UserWidget::SetDesignSizeMode, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("DesignTimeSize"), (getter)&FGetSets_UserWidget::GetDesignTimeSize, (setter)&FGetSets_UserWidget::SetDesignTimeSize, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("DesiredFocusWidget"), (getter)&FGetSets_UserWidget::GetDesiredFocusWidget, nullptr, nullptr, nullptr },
@@ -603,10 +603,10 @@ static PyGetSetDef FUPyWrapperUserWidgetGetSets[] = {
 	{ UPyCStrCast("InputComponent"), (getter)&FGetSets_UserWidget::GetInputComponent, (setter)&FGetSets_UserWidget::SetInputComponent, nullptr, nullptr },
 	{ UPyCStrCast("NamedSlotBindings"), (getter)&FGetSets_UserWidget::GetNamedSlotBindings, (setter)&FGetSets_UserWidget::SetNamedSlotBindings, nullptr, nullptr },
 	{ UPyCStrCast("OnVisibilityChanged"), (getter)&FGetSets_UserWidget::GetOnVisibilityChanged, (setter)&FGetSets_UserWidget::SetOnVisibilityChanged, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("PaletteCategory"), (getter)&FGetSets_UserWidget::GetPaletteCategory, (setter)&FGetSets_UserWidget::SetPaletteCategory, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("PreviewBackground"), (getter)&FGetSets_UserWidget::GetPreviewBackground, nullptr, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("QueuedWidgetAnimationTransitions"), (getter)&FGetSets_UserWidget::GetQueuedWidgetAnimationTransitions, (setter)&FGetSets_UserWidget::SetQueuedWidgetAnimationTransitions, nullptr, nullptr },
@@ -956,25 +956,27 @@ struct FMethods_UserWidget
 		}
 
 		static UFunction* Func = UUserWidget::StaticClass()->FindFunctionByName(TEXT("IsListeningForInputAction"));
-		static FProperty* Prop_ActionName = Func ? Func->FindPropertyByName(TEXT("ActionName")) : nullptr;
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		bool Result = false;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_ActionName)
-			{
-				Prop_ActionName->CopyCompleteValue(Prop_ActionName->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("UserWidget::IsListeningForInputAction"), TEXT("Failed to find UFunction 'IsListeningForInputAction'"));
+			return nullptr;
 		}
+		static FProperty* Prop_ActionName = Func->FindPropertyByName(TEXT("ActionName"));
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		bool Result = false;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_ActionName)
+		{
+			Prop_ActionName->CopyCompleteValue(Prop_ActionName->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Result = CastFieldChecked<FBoolProperty>(Prop__ReturnValue)->GetPropertyValue_InContainer(Parms);
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return PyBool_FromLong(Result ? 1 : 0);
 	}
 
@@ -1059,19 +1061,21 @@ struct FMethods_UserWidget
 		}
 
 		static UFunction* Func = UUserWidget::StaticClass()->FindFunctionByName(TEXT("OnAnimationFinished"));
-		static FProperty* Prop_Animation = Func ? Func->FindPropertyByName(TEXT("Animation")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Animation)
-			{
-				Prop_Animation->CopyCompleteValue(Prop_Animation->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("UserWidget::OnAnimationFinished"), TEXT("Failed to find UFunction 'OnAnimationFinished'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Animation = Func->FindPropertyByName(TEXT("Animation"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Animation)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_Animation)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -1089,19 +1093,21 @@ struct FMethods_UserWidget
 		}
 
 		static UFunction* Func = UUserWidget::StaticClass()->FindFunctionByName(TEXT("OnAnimationStarted"));
-		static FProperty* Prop_Animation = Func ? Func->FindPropertyByName(TEXT("Animation")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Animation)
-			{
-				Prop_Animation->CopyCompleteValue(Prop_Animation->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("UserWidget::OnAnimationStarted"), TEXT("Failed to find UFunction 'OnAnimationStarted'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Animation = Func->FindPropertyByName(TEXT("Animation"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Animation)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_Animation)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2679,14 +2685,16 @@ struct FMethods_UserWidget
 			return nullptr;
 		}
 		static UFunction* Func = UUserWidget::StaticClass()->FindFunctionByName(TEXT("RegisterInputComponent"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("UserWidget::RegisterInputComponent"), TEXT("Failed to find UFunction 'RegisterInputComponent'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2891,19 +2899,21 @@ struct FMethods_UserWidget
 		}
 
 		static UFunction* Func = UUserWidget::StaticClass()->FindFunctionByName(TEXT("SetInputActionBlocking"));
-		static FProperty* Prop_bShouldBlock = Func ? Func->FindPropertyByName(TEXT("bShouldBlock")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_bShouldBlock)
-			{
-				Prop_bShouldBlock->CopyCompleteValue(Prop_bShouldBlock->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("UserWidget::SetInputActionBlocking"), TEXT("Failed to find UFunction 'SetInputActionBlocking'"));
+			return nullptr;
 		}
+		static FProperty* Prop_bShouldBlock = Func->FindPropertyByName(TEXT("bShouldBlock"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_bShouldBlock)
+		{
+			CastFieldChecked<FBoolProperty>(Prop_bShouldBlock)->SetPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2921,19 +2931,21 @@ struct FMethods_UserWidget
 		}
 
 		static UFunction* Func = UUserWidget::StaticClass()->FindFunctionByName(TEXT("SetInputActionPriority"));
-		static FProperty* Prop_NewPriority = Func ? Func->FindPropertyByName(TEXT("NewPriority")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_NewPriority)
-			{
-				Prop_NewPriority->CopyCompleteValue(Prop_NewPriority->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("UserWidget::SetInputActionPriority"), TEXT("Failed to find UFunction 'SetInputActionPriority'"));
+			return nullptr;
 		}
+		static FProperty* Prop_NewPriority = Func->FindPropertyByName(TEXT("NewPriority"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_NewPriority)
+		{
+			Prop_NewPriority->CopyCompleteValue(Prop_NewPriority->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -3117,14 +3129,16 @@ struct FMethods_UserWidget
 			return nullptr;
 		}
 		static UFunction* Func = UUserWidget::StaticClass()->FindFunctionByName(TEXT("StopListeningForAllInputActions"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("UserWidget::StopListeningForAllInputActions"), TEXT("Failed to find UFunction 'StopListeningForAllInputActions'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -3159,24 +3173,26 @@ struct FMethods_UserWidget
 		}
 
 		static UFunction* Func = UUserWidget::StaticClass()->FindFunctionByName(TEXT("StopListeningForInputAction"));
-		static FProperty* Prop_ActionName = Func ? Func->FindPropertyByName(TEXT("ActionName")) : nullptr;
-		static FProperty* Prop_EventType = Func ? Func->FindPropertyByName(TEXT("EventType")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_ActionName)
-			{
-				Prop_ActionName->CopyCompleteValue(Prop_ActionName->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_EventType)
-			{
-				Prop_EventType->CopyCompleteValue(Prop_EventType->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("UserWidget::StopListeningForInputAction"), TEXT("Failed to find UFunction 'StopListeningForInputAction'"));
+			return nullptr;
 		}
+		static FProperty* Prop_ActionName = Func->FindPropertyByName(TEXT("ActionName"));
+		static FProperty* Prop_EventType = Func->FindPropertyByName(TEXT("EventType"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_ActionName)
+		{
+			Prop_ActionName->CopyCompleteValue(Prop_ActionName->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		if (Prop_EventType)
+		{
+			CastFieldChecked<FByteProperty>(Prop_EventType)->SetPropertyValue_InContainer(Parms, static_cast<uint8>(Arg1));
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -3267,14 +3283,16 @@ struct FMethods_UserWidget
 			return nullptr;
 		}
 		static UFunction* Func = UUserWidget::StaticClass()->FindFunctionByName(TEXT("UnregisterInputComponent"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("UserWidget::UnregisterInputComponent"), TEXT("Failed to find UFunction 'UnregisterInputComponent'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 

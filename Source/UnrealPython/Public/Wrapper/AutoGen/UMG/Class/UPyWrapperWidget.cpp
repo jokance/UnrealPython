@@ -5,7 +5,6 @@
 #include "Wrapper/UPyWrapperTypeRegistry.h"
 #include "Wrapper/UPyWrapperTypeFactory.h"
 #include "Utils/UPyUtil.h"
-#include "Components/SlateWrapperTypes.h"
 #include "Widgets/WidgetPixelSnapping.h"
 #include "Layout/Geometry.h"
 #include "Layout/Clipping.h"
@@ -15,6 +14,7 @@
 #include "GameFramework/PlayerController.h"
 #include "Components/PanelWidget.h"
 #include "Slate/WidgetTransform.h"
+#include "Components/SlateWrapperTypes.h"
 #include "FieldNotificationId.h"
 #include "Input/NavigationReply.h"
 #include "Types/SlateEnums.h"
@@ -29,7 +29,7 @@ PyTypeObject UPyWrapperWidgetType = {
 
 struct FGetSets_Widget
 {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetAccessibleBehavior(FUPyWrapperWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWidget::ValidateInternalState(InSelf))
@@ -54,7 +54,7 @@ struct FGetSets_Widget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetAccessibleSummaryBehavior(FUPyWrapperWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWidget::ValidateInternalState(InSelf))
@@ -79,7 +79,7 @@ struct FGetSets_Widget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetAccessibleSummaryText(FUPyWrapperWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWidget::ValidateInternalState(InSelf))
@@ -104,7 +104,7 @@ struct FGetSets_Widget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_AccessibleSummaryTextDelegate()
 	{
 		static bool bInitialized = false;
@@ -142,7 +142,7 @@ struct FGetSets_Widget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetAccessibleText(FUPyWrapperWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWidget::ValidateInternalState(InSelf))
@@ -167,7 +167,7 @@ struct FGetSets_Widget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_AccessibleTextDelegate()
 	{
 		static bool bInitialized = false;
@@ -241,7 +241,7 @@ struct FGetSets_Widget
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_AccessibleWidgetData(), "AccessibleWidgetData");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_CategoryName()
 	{
 		static bool bInitialized = false;
@@ -279,7 +279,7 @@ struct FGetSets_Widget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_DesignerFlags()
 	{
 		static bool bInitialized = false;
@@ -317,7 +317,7 @@ struct FGetSets_Widget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_DisplayLabel()
 	{
 		static bool bInitialized = false;
@@ -617,7 +617,7 @@ struct FGetSets_Widget
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_VisibilityDelegate(), "VisibilityDelegate");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbCanChildrenBeAccessible(FUPyWrapperWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWidget::ValidateInternalState(InSelf))
@@ -669,7 +669,7 @@ struct FGetSets_Widget
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbExpandedInDesigner(FUPyWrapperWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWidget::ValidateInternalState(InSelf))
@@ -696,7 +696,7 @@ struct FGetSets_Widget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbHiddenInDesigner(FUPyWrapperWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWidget::ValidateInternalState(InSelf))
@@ -820,7 +820,7 @@ struct FGetSets_Widget
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_bIsVolatile(), "bIsVolatile");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbLockedInDesigner(FUPyWrapperWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWidget::ValidateInternalState(InSelf))
@@ -847,7 +847,7 @@ struct FGetSets_Widget
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbOverrideAccessibleDefaults(FUPyWrapperWidget* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWidget::ValidateInternalState(InSelf))
@@ -928,32 +928,32 @@ struct FGetSets_Widget
 
 
 static PyGetSetDef FUPyWrapperWidgetGetSets[] = {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AccessibleBehavior"), (getter)&FGetSets_Widget::GetAccessibleBehavior, (setter)&FGetSets_Widget::SetAccessibleBehavior, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AccessibleSummaryBehavior"), (getter)&FGetSets_Widget::GetAccessibleSummaryBehavior, (setter)&FGetSets_Widget::SetAccessibleSummaryBehavior, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AccessibleSummaryText"), (getter)&FGetSets_Widget::GetAccessibleSummaryText, (setter)&FGetSets_Widget::SetAccessibleSummaryText, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AccessibleSummaryTextDelegate"), (getter)&FGetSets_Widget::GetAccessibleSummaryTextDelegate, (setter)&FGetSets_Widget::SetAccessibleSummaryTextDelegate, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AccessibleText"), (getter)&FGetSets_Widget::GetAccessibleText, (setter)&FGetSets_Widget::SetAccessibleText, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AccessibleTextDelegate"), (getter)&FGetSets_Widget::GetAccessibleTextDelegate, (setter)&FGetSets_Widget::SetAccessibleTextDelegate, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("AccessibleWidgetData"), (getter)&FGetSets_Widget::GetAccessibleWidgetData, (setter)&FGetSets_Widget::SetAccessibleWidgetData, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("CategoryName"), (getter)&FGetSets_Widget::GetCategoryName, (setter)&FGetSets_Widget::SetCategoryName, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("DesignerFlags"), (getter)&FGetSets_Widget::GetDesignerFlags, (setter)&FGetSets_Widget::SetDesignerFlags, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("DisplayLabel"), (getter)&FGetSets_Widget::GetDisplayLabel, (setter)&FGetSets_Widget::SetDisplayLabel, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("NativeBindings"), (getter)&FGetSets_Widget::GetNativeBindings, (setter)&FGetSets_Widget::SetNativeBindings, nullptr, nullptr },
@@ -964,23 +964,23 @@ static PyGetSetDef FUPyWrapperWidgetGetSets[] = {
 	{ UPyCStrCast("ToolTipTextDelegate"), (getter)&FGetSets_Widget::GetToolTipTextDelegate, (setter)&FGetSets_Widget::SetToolTipTextDelegate, nullptr, nullptr },
 	{ UPyCStrCast("ToolTipWidgetDelegate"), (getter)&FGetSets_Widget::GetToolTipWidgetDelegate, (setter)&FGetSets_Widget::SetToolTipWidgetDelegate, nullptr, nullptr },
 	{ UPyCStrCast("VisibilityDelegate"), (getter)&FGetSets_Widget::GetVisibilityDelegate, (setter)&FGetSets_Widget::SetVisibilityDelegate, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bCanChildrenBeAccessible"), (getter)&FGetSets_Widget::GetbCanChildrenBeAccessible, (setter)&FGetSets_Widget::SetbCanChildrenBeAccessible, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bCreatedByConstructionScript"), (getter)&FGetSets_Widget::GetbCreatedByConstructionScript, (setter)&FGetSets_Widget::SetbCreatedByConstructionScript, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bExpandedInDesigner"), (getter)&FGetSets_Widget::GetbExpandedInDesigner, (setter)&FGetSets_Widget::SetbExpandedInDesigner, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bHiddenInDesigner"), (getter)&FGetSets_Widget::GetbHiddenInDesigner, (setter)&FGetSets_Widget::SetbHiddenInDesigner, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bIsEnabledDelegate"), (getter)&FGetSets_Widget::GetbIsEnabledDelegate, (setter)&FGetSets_Widget::SetbIsEnabledDelegate, nullptr, nullptr },
 	{ UPyCStrCast("bIsVariable"), (getter)&FGetSets_Widget::GetbIsVariable, (setter)&FGetSets_Widget::SetbIsVariable, nullptr, nullptr },
 	{ UPyCStrCast("bIsVolatile"), (getter)&FGetSets_Widget::GetbIsVolatile, (setter)&FGetSets_Widget::SetbIsVolatile, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bLockedInDesigner"), (getter)&FGetSets_Widget::GetbLockedInDesigner, (setter)&FGetSets_Widget::SetbLockedInDesigner, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bOverrideAccessibleDefaults"), (getter)&FGetSets_Widget::GetbOverrideAccessibleDefaults, (setter)&FGetSets_Widget::SetbOverrideAccessibleDefaults, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bOverride_Cursor"), (getter)&FGetSets_Widget::GetbOverride_Cursor, (setter)&FGetSets_Widget::SetbOverride_Cursor, nullptr, nullptr },
@@ -1357,19 +1357,21 @@ struct FMethods_Widget
 		}
 
 		static UFunction* Func = UWidget::StaticClass()->FindFunctionByName(TEXT("K2_BroadcastFieldValueChanged"));
-		static FProperty* Prop_FieldId = Func ? Func->FindPropertyByName(TEXT("FieldId")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_FieldId)
-			{
-				Prop_FieldId->CopyCompleteValue(Prop_FieldId->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Widget::K2_BroadcastFieldValueChanged"), TEXT("Failed to find UFunction 'K2_BroadcastFieldValueChanged'"));
+			return nullptr;
 		}
+		static FProperty* Prop_FieldId = Func->FindPropertyByName(TEXT("FieldId"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_FieldId)
+		{
+			Prop_FieldId->CopyCompleteValue(Prop_FieldId->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -1410,7 +1412,7 @@ struct FMethods_Widget
 		{
 			return nullptr;
 		}
-		EUINavigationRule Arg0;
+		EUINavigationRule Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EUINavigationRule>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Widget::SetAllNavigationRules"), TEXT("invalid argument"));
@@ -1439,7 +1441,7 @@ struct FMethods_Widget
 		{
 			return nullptr;
 		}
-		EWidgetClipping Arg0;
+		EWidgetClipping Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EWidgetClipping>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Widget::SetClipping"), TEXT("invalid argument"));
@@ -1456,7 +1458,7 @@ struct FMethods_Widget
 		{
 			return nullptr;
 		}
-		EMouseCursor::Type Arg0;
+		EMouseCursor::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EMouseCursor::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Widget::SetCursor"), TEXT("invalid argument"));
@@ -1515,7 +1517,7 @@ struct FMethods_Widget
 		{
 			return nullptr;
 		}
-		EUINavigation Arg0;
+		EUINavigation Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EUINavigation>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Widget::SetNavigationRuleBase"), TEXT("invalid argument"));
@@ -1527,7 +1529,7 @@ struct FMethods_Widget
 		{
 			return nullptr;
 		}
-		EUINavigationRule Arg1;
+		EUINavigationRule Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<EUINavigationRule>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Widget::SetNavigationRuleBase"), TEXT("invalid argument"));
@@ -1561,7 +1563,7 @@ struct FMethods_Widget
 		{
 			return nullptr;
 		}
-		EUINavigation Arg0;
+		EUINavigation Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EUINavigation>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Widget::SetNavigationRuleExplicit"), TEXT("invalid argument"));
@@ -1760,7 +1762,7 @@ struct FMethods_Widget
 		{
 			return nullptr;
 		}
-		ESlateVisibility Arg0;
+		ESlateVisibility Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ESlateVisibility>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Widget::SetVisibility"), TEXT("invalid argument"));

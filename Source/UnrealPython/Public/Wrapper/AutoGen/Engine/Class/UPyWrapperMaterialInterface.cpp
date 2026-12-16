@@ -22,7 +22,7 @@ PyTypeObject UPyWrapperMaterialInterfaceType = {
 
 struct FGetSets_MaterialInterface
 {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetAssetImportData(FUPyWrapperMaterialInterface* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperMaterialInterface::ValidateInternalState(InSelf))
@@ -83,7 +83,7 @@ struct FGetSets_MaterialInterface
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_AssetUserData(), "AssetUserData");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_EditorOnlyData()
 	{
 		static bool bInitialized = false;
@@ -121,7 +121,7 @@ struct FGetSets_MaterialInterface
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_LayerParameterExpansion()
 	{
 		static bool bInitialized = false;
@@ -159,7 +159,7 @@ struct FGetSets_MaterialInterface
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_LightingGuid()
 	{
 		static bool bInitialized = false;
@@ -256,7 +256,7 @@ struct FGetSets_MaterialInterface
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ParameterOverviewExpansion()
 	{
 		static bool bInitialized = false;
@@ -294,7 +294,7 @@ struct FGetSets_MaterialInterface
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetPreviewMesh(FUPyWrapperMaterialInterface* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperMaterialInterface::ValidateInternalState(InSelf))
@@ -486,7 +486,7 @@ struct FGetSets_MaterialInterface
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_TextureStreamingData(), "TextureStreamingData");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_TextureStreamingDataMissingEntries()
 	{
 		static bool bInitialized = false;
@@ -524,7 +524,7 @@ struct FGetSets_MaterialInterface
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_TextureStreamingDataVersion()
 	{
 		static bool bInitialized = false;
@@ -562,7 +562,7 @@ struct FGetSets_MaterialInterface
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetThumbnailInfo(FUPyWrapperMaterialInterface* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperMaterialInterface::ValidateInternalState(InSelf))
@@ -648,7 +648,7 @@ struct FGetSets_MaterialInterface
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bTextureStreamingDataSorted()
 	{
 		static bool bInitialized = false;
@@ -690,25 +690,25 @@ struct FGetSets_MaterialInterface
 
 
 static PyGetSetDef FUPyWrapperMaterialInterfaceGetSets[] = {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AssetImportData"), (getter)&FGetSets_MaterialInterface::GetAssetImportData, (setter)&FGetSets_MaterialInterface::SetAssetImportData, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("AssetUserData"), (getter)&FGetSets_MaterialInterface::GetAssetUserData, (setter)&FGetSets_MaterialInterface::SetAssetUserData, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("EditorOnlyData"), (getter)&FGetSets_MaterialInterface::GetEditorOnlyData, (setter)&FGetSets_MaterialInterface::SetEditorOnlyData, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("LayerParameterExpansion"), (getter)&FGetSets_MaterialInterface::GetLayerParameterExpansion, (setter)&FGetSets_MaterialInterface::SetLayerParameterExpansion, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("LightingGuid"), (getter)&FGetSets_MaterialInterface::GetLightingGuid, (setter)&FGetSets_MaterialInterface::SetLightingGuid, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("LightmassSettings"), (getter)&FGetSets_MaterialInterface::GetLightmassSettings, (setter)&FGetSets_MaterialInterface::SetLightmassSettings, nullptr, nullptr },
 	{ UPyCStrCast("NeuralProfile"), (getter)&FGetSets_MaterialInterface::GetNeuralProfile, (setter)&FGetSets_MaterialInterface::SetNeuralProfile, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ParameterOverviewExpansion"), (getter)&FGetSets_MaterialInterface::GetParameterOverviewExpansion, (setter)&FGetSets_MaterialInterface::SetParameterOverviewExpansion, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("PreviewMesh"), (getter)&FGetSets_MaterialInterface::GetPreviewMesh, (setter)&FGetSets_MaterialInterface::SetPreviewMesh, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("ReferencedDefaultTextures"), (getter)&FGetSets_MaterialInterface::GetReferencedDefaultTextures, (setter)&FGetSets_MaterialInterface::SetReferencedDefaultTextures, nullptr, nullptr },
@@ -716,18 +716,18 @@ static PyGetSetDef FUPyWrapperMaterialInterfaceGetSets[] = {
 	{ UPyCStrCast("SubsurfaceProfile"), (getter)&FGetSets_MaterialInterface::GetSubsurfaceProfile, (setter)&FGetSets_MaterialInterface::SetSubsurfaceProfile, nullptr, nullptr },
 	{ UPyCStrCast("SubsurfaceProfiles"), (getter)&FGetSets_MaterialInterface::GetSubsurfaceProfiles, (setter)&FGetSets_MaterialInterface::SetSubsurfaceProfiles, nullptr, nullptr },
 	{ UPyCStrCast("TextureStreamingData"), (getter)&FGetSets_MaterialInterface::GetTextureStreamingData, (setter)&FGetSets_MaterialInterface::SetTextureStreamingData, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("TextureStreamingDataMissingEntries"), (getter)&FGetSets_MaterialInterface::GetTextureStreamingDataMissingEntries, (setter)&FGetSets_MaterialInterface::SetTextureStreamingDataMissingEntries, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("TextureStreamingDataVersion"), (getter)&FGetSets_MaterialInterface::GetTextureStreamingDataVersion, (setter)&FGetSets_MaterialInterface::SetTextureStreamingDataVersion, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ThumbnailInfo"), (getter)&FGetSets_MaterialInterface::GetThumbnailInfo, (setter)&FGetSets_MaterialInterface::SetThumbnailInfo, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("ToonProfiles"), (getter)&FGetSets_MaterialInterface::GetToonProfiles, (setter)&FGetSets_MaterialInterface::SetToonProfiles, nullptr, nullptr },
 	{ UPyCStrCast("bIncludedInBaseGame"), (getter)&FGetSets_MaterialInterface::GetbIncludedInBaseGame, (setter)&FGetSets_MaterialInterface::SetbIncludedInBaseGame, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bTextureStreamingDataSorted"), (getter)&FGetSets_MaterialInterface::GetbTextureStreamingDataSorted, (setter)&FGetSets_MaterialInterface::SetbTextureStreamingDataSorted, nullptr, nullptr },
 #endif
 	{ nullptr }
@@ -778,7 +778,7 @@ struct FMethods_MaterialInterface
 		{
 			return nullptr;
 		}
-		EMaterialParameterAssociation Arg0;
+		EMaterialParameterAssociation Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EMaterialParameterAssociation>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("MaterialInterface::GetParameterInfo"), TEXT("invalid argument"));

@@ -731,6 +731,32 @@ def test_bug40_uninitialized_autogen_struct() -> None:
     assert_raises(lambda: uninit_hit.bBlockingHit, "uninit_hit.bBlockingHit")
 
 
+def test_bug41_autogen_force_reflection_safety() -> None:
+    empty_class_path: ue.SoftClassPath = ue.SoftClassPath()
+    resolved_cls = ue.KismetSystemLibrary.GetClassFromSoftPath(empty_class_path)
+    assert resolved_cls is None, f"expected None for empty SoftClassPath, got {resolved_cls}"
+
+    empty_obj_path: ue.SoftObjectPath = ue.SoftObjectPath()
+    resolved_obj = ue.KismetSystemLibrary.GetObjectFromSoftPath(empty_obj_path)
+    assert resolved_obj is None, f"expected None for empty SoftObjectPath, got {resolved_obj}"
+
+    list_view: ue.ListView = ue.NewObject(ue.ListView)
+    assert list_view.BP_GetNumItemsSelected() == 0
+    assert list_view.BP_GetSelectedItem() is None
+    probe_item: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    assert list_view.BP_IsItemVisible(probe_item) is False
+
+    tex: ue.Texture2D = ue.NewObject(ue.Texture2D)
+    size_x: int = tex.Blueprint_GetSizeX()
+    size_y: int = tex.Blueprint_GetSizeY()
+    assert isinstance(size_x, int) and size_x >= 0, f"unexpected Blueprint_GetSizeX: {size_x}"
+    assert isinstance(size_y, int) and size_y >= 0, f"unexpected Blueprint_GetSizeY: {size_y}"
+
+    list_view.BP_SetItemSelection(probe_item, True)
+    list_view.BP_ClearSelection()
+    assert list_view.BP_GetNumItemsSelected() == 0
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -752,6 +778,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-38_del_autogen_property", test_bug38_del_autogen_property),
     ("BUG-39_autogen_enum_containers", test_bug39_autogen_enum_containers),
     ("BUG-40_uninitialized_autogen_struct", test_bug40_uninitialized_autogen_struct),
+    ("BUG-41_autogen_force_reflection_safety", test_bug41_autogen_force_reflection_safety),
 ]
 
 

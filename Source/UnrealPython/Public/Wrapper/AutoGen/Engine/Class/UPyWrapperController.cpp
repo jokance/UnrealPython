@@ -422,8 +422,8 @@ struct FMethods_Controller
 		{
 			return nullptr;
 		}
-		FVector OutParam0;
-		FRotator OutParam1;
+		FVector OutParam0{};
+		FRotator OutParam1{};
 		// Call the method
 		InSelf->ValuePtr()->GetPlayerViewPoint(OutParam0, OutParam1);
 
@@ -650,34 +650,36 @@ struct FMethods_Controller
 		}
 
 		static UFunction* Func = AController::StaticClass()->FindFunctionByName(TEXT("ReceiveInstigatedAnyDamage"));
-		static FProperty* Prop_Damage = Func ? Func->FindPropertyByName(TEXT("Damage")) : nullptr;
-		static FProperty* Prop_DamageType = Func ? Func->FindPropertyByName(TEXT("DamageType")) : nullptr;
-		static FProperty* Prop_DamagedActor = Func ? Func->FindPropertyByName(TEXT("DamagedActor")) : nullptr;
-		static FProperty* Prop_DamageCauser = Func ? Func->FindPropertyByName(TEXT("DamageCauser")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Damage)
-			{
-				Prop_Damage->CopyCompleteValue(Prop_Damage->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_DamageType)
-			{
-				Prop_DamageType->CopyCompleteValue(Prop_DamageType->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			if (Prop_DamagedActor)
-			{
-				Prop_DamagedActor->CopyCompleteValue(Prop_DamagedActor->ContainerPtrToValuePtr<void>(Parms), &Arg2);
-			}
-			if (Prop_DamageCauser)
-			{
-				Prop_DamageCauser->CopyCompleteValue(Prop_DamageCauser->ContainerPtrToValuePtr<void>(Parms), &Arg3);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Controller::ReceiveInstigatedAnyDamage"), TEXT("Failed to find UFunction 'ReceiveInstigatedAnyDamage'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Damage = Func->FindPropertyByName(TEXT("Damage"));
+		static FProperty* Prop_DamageType = Func->FindPropertyByName(TEXT("DamageType"));
+		static FProperty* Prop_DamagedActor = Func->FindPropertyByName(TEXT("DamagedActor"));
+		static FProperty* Prop_DamageCauser = Func->FindPropertyByName(TEXT("DamageCauser"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Damage)
+		{
+			CastFieldChecked<FNumericProperty>(Prop_Damage)->SetFloatingPointPropertyValue(Prop_Damage->ContainerPtrToValuePtr<void>(Parms), static_cast<double>(Arg0));
+		}
+		if (Prop_DamageType)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_DamageType)->SetObjectPropertyValue_InContainer(Parms, Arg1);
+		}
+		if (Prop_DamagedActor)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_DamagedActor)->SetObjectPropertyValue_InContainer(Parms, Arg2);
+		}
+		if (Prop_DamageCauser)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_DamageCauser)->SetObjectPropertyValue_InContainer(Parms, Arg3);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -695,19 +697,21 @@ struct FMethods_Controller
 		}
 
 		static UFunction* Func = AController::StaticClass()->FindFunctionByName(TEXT("ReceivePossess"));
-		static FProperty* Prop_PossessedPawn = Func ? Func->FindPropertyByName(TEXT("PossessedPawn")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_PossessedPawn)
-			{
-				Prop_PossessedPawn->CopyCompleteValue(Prop_PossessedPawn->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Controller::ReceivePossess"), TEXT("Failed to find UFunction 'ReceivePossess'"));
+			return nullptr;
 		}
+		static FProperty* Prop_PossessedPawn = Func->FindPropertyByName(TEXT("PossessedPawn"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_PossessedPawn)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_PossessedPawn)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -725,19 +729,21 @@ struct FMethods_Controller
 		}
 
 		static UFunction* Func = AController::StaticClass()->FindFunctionByName(TEXT("ReceiveUnPossess"));
-		static FProperty* Prop_UnpossessedPawn = Func ? Func->FindPropertyByName(TEXT("UnpossessedPawn")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_UnpossessedPawn)
-			{
-				Prop_UnpossessedPawn->CopyCompleteValue(Prop_UnpossessedPawn->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Controller::ReceiveUnPossess"), TEXT("Failed to find UFunction 'ReceiveUnPossess'"));
+			return nullptr;
 		}
+		static FProperty* Prop_UnpossessedPawn = Func->FindPropertyByName(TEXT("UnpossessedPawn"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_UnpossessedPawn)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_UnpossessedPawn)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 

@@ -54,7 +54,7 @@ struct FGetSets_World
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_AISystem(), "AISystem");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ActiveGroupActors()
 	{
 		static bool bInitialized = false;
@@ -475,7 +475,7 @@ struct FGetSets_World
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_CurrentLevel()
 	{
 		static bool bInitialized = false;
@@ -585,7 +585,7 @@ struct FGetSets_World
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_DemoNetDriver(), "DemoNetDriver");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_EditorViews()
 	{
 		static bool bInitialized = false;
@@ -695,7 +695,7 @@ struct FGetSets_World
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_GameState(), "GameState");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_Layers()
 	{
 		static bool bInitialized = false;
@@ -1195,7 +1195,7 @@ struct FGetSets_World
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_SelectedLevels()
 	{
 		static bool bInitialized = false;
@@ -1364,7 +1364,7 @@ struct FGetSets_World
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_StreamingLevelsToConsider(), "StreamingLevelsToConsider");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetThumbnailInfo(FUPyWrapperWorld* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperWorld::ValidateInternalState(InSelf))
@@ -1442,7 +1442,7 @@ struct FGetSets_World
 
 static PyGetSetDef FUPyWrapperWorldGetSets[] = {
 	{ UPyCStrCast("AISystem"), (getter)&FGetSets_World::GetAISystem, (setter)&FGetSets_World::SetAISystem, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ActiveGroupActors"), (getter)&FGetSets_World::GetActiveGroupActors, (setter)&FGetSets_World::SetActiveGroupActors, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("AuthorityGameMode"), (getter)&FGetSets_World::GetAuthorityGameMode, (setter)&FGetSets_World::SetAuthorityGameMode, nullptr, nullptr },
@@ -1456,17 +1456,17 @@ static PyGetSetDef FUPyWrapperWorldGetSets[] = {
 	{ UPyCStrCast("ComponentsThatNeedPreEndOfFrameSync"), (getter)&FGetSets_World::GetComponentsThatNeedPreEndOfFrameSync, (setter)&FGetSets_World::SetComponentsThatNeedPreEndOfFrameSync, nullptr, nullptr },
 	{ UPyCStrCast("ComponentsThatNeedPreEndOfFrameSync_AsyncTick"), (getter)&FGetSets_World::GetComponentsThatNeedPreEndOfFrameSync_AsyncTick, (setter)&FGetSets_World::SetComponentsThatNeedPreEndOfFrameSync_AsyncTick, nullptr, nullptr },
 	{ UPyCStrCast("ContentBundleManager"), (getter)&FGetSets_World::GetContentBundleManager, (setter)&FGetSets_World::SetContentBundleManager, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("CurrentLevel"), (getter)&FGetSets_World::GetCurrentLevel, (setter)&FGetSets_World::SetCurrentLevel, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("DefaultPhysicsVolume"), (getter)&FGetSets_World::GetDefaultPhysicsVolume, (setter)&FGetSets_World::SetDefaultPhysicsVolume, nullptr, nullptr },
 	{ UPyCStrCast("DemoNetDriver"), (getter)&FGetSets_World::GetDemoNetDriver, (setter)&FGetSets_World::SetDemoNetDriver, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("EditorViews"), (getter)&FGetSets_World::GetEditorViews, (setter)&FGetSets_World::SetEditorViews, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("ExtraReferencedObjects"), (getter)&FGetSets_World::GetExtraReferencedObjects, (setter)&FGetSets_World::SetExtraReferencedObjects, nullptr, nullptr },
 	{ UPyCStrCast("GameState"), (getter)&FGetSets_World::GetGameState, (setter)&FGetSets_World::SetGameState, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("Layers"), (getter)&FGetSets_World::GetLayers, (setter)&FGetSets_World::SetLayers, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("LevelCollections"), (getter)&FGetSets_World::GetLevelCollections, (setter)&FGetSets_World::SetLevelCollections, nullptr, nullptr },
@@ -1484,14 +1484,14 @@ static PyGetSetDef FUPyWrapperWorldGetSets[] = {
 	{ UPyCStrCast("PhysicsCollisionHandler"), (getter)&FGetSets_World::GetPhysicsCollisionHandler, (setter)&FGetSets_World::SetPhysicsCollisionHandler, nullptr, nullptr },
 	{ UPyCStrCast("PhysicsField"), (getter)&FGetSets_World::GetPhysicsField, (setter)&FGetSets_World::SetPhysicsField, nullptr, nullptr },
 	{ UPyCStrCast("PhysicsQueryHandler"), (getter)&FGetSets_World::GetPhysicsQueryHandler, (setter)&FGetSets_World::SetPhysicsQueryHandler, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("SelectedLevels"), (getter)&FGetSets_World::GetSelectedLevels, (setter)&FGetSets_World::SetSelectedLevels, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("ServerStreamingLevelsVisibility"), (getter)&FGetSets_World::GetServerStreamingLevelsVisibility, (setter)&FGetSets_World::SetServerStreamingLevelsVisibility, nullptr, nullptr },
 	{ UPyCStrCast("StreamingLevels"), (getter)&FGetSets_World::GetStreamingLevels, (setter)&FGetSets_World::SetStreamingLevels, nullptr, nullptr },
 	{ UPyCStrCast("StreamingLevelsPrefix"), (getter)&FGetSets_World::GetStreamingLevelsPrefix, (setter)&FGetSets_World::SetStreamingLevelsPrefix, nullptr, nullptr },
 	{ UPyCStrCast("StreamingLevelsToConsider"), (getter)&FGetSets_World::GetStreamingLevelsToConsider, (setter)&FGetSets_World::SetStreamingLevelsToConsider, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ThumbnailInfo"), (getter)&FGetSets_World::GetThumbnailInfo, (setter)&FGetSets_World::SetThumbnailInfo, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("WorldComposition"), (getter)&FGetSets_World::GetWorldComposition, (setter)&FGetSets_World::SetWorldComposition, nullptr, nullptr },

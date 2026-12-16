@@ -63,7 +63,7 @@ struct FGetSets_Texture2D
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetCPUCopyTexture(FUPyWrapperTexture2D* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperTexture2D::ValidateInternalState(InSelf))
@@ -147,7 +147,7 @@ struct FGetSets_Texture2D
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_ImportedSize(), "ImportedSize");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbHasBeenPaintedInEditor(FUPyWrapperTexture2D* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperTexture2D::ValidateInternalState(InSelf))
@@ -216,12 +216,12 @@ struct FGetSets_Texture2D
 static PyGetSetDef FUPyWrapperTexture2DGetSets[] = {
 	{ UPyCStrCast("AddressX"), (getter)&FGetSets_Texture2D::GetAddressX, (setter)&FGetSets_Texture2D::SetAddressX, nullptr, nullptr },
 	{ UPyCStrCast("AddressY"), (getter)&FGetSets_Texture2D::GetAddressY, (setter)&FGetSets_Texture2D::SetAddressY, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("CPUCopyTexture"), (getter)&FGetSets_Texture2D::GetCPUCopyTexture, (setter)&FGetSets_Texture2D::SetCPUCopyTexture, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("FirstResourceMemMip"), (getter)&FGetSets_Texture2D::GetFirstResourceMemMip, (setter)&FGetSets_Texture2D::SetFirstResourceMemMip, nullptr, nullptr },
 	{ UPyCStrCast("ImportedSize"), (getter)&FGetSets_Texture2D::GetImportedSize, (setter)&FGetSets_Texture2D::SetImportedSize, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bHasBeenPaintedInEditor"), (getter)&FGetSets_Texture2D::GetbHasBeenPaintedInEditor, (setter)&FGetSets_Texture2D::SetbHasBeenPaintedInEditor, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bTemporarilyDisableStreaming"), (getter)&FGetSets_Texture2D::GetbTemporarilyDisableStreaming, (setter)&FGetSets_Texture2D::SetbTemporarilyDisableStreaming, nullptr, nullptr },
@@ -239,20 +239,22 @@ struct FMethods_Texture2D
 			return nullptr;
 		}
 		static UFunction* Func = UTexture2D::StaticClass()->FindFunctionByName(TEXT("Blueprint_GetCPUCopy"));
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		FSharedImageConstRefBlueprint Result;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Texture2D::Blueprint_GetCPUCopy"), TEXT("Failed to find UFunction 'Blueprint_GetCPUCopy'"));
+			return nullptr;
 		}
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		FSharedImageConstRefBlueprint Result{};
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return UPyConversion::PythonizeStructInstance(Result);
 	}
 
@@ -263,20 +265,22 @@ struct FMethods_Texture2D
 			return nullptr;
 		}
 		static UFunction* Func = UTexture2D::StaticClass()->FindFunctionByName(TEXT("Blueprint_GetSizeX"));
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		int32 Result = 0;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Texture2D::Blueprint_GetSizeX"), TEXT("Failed to find UFunction 'Blueprint_GetSizeX'"));
+			return nullptr;
 		}
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		int32 Result = 0;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return UPyConversion::Pythonize(Result);
 	}
 
@@ -287,20 +291,22 @@ struct FMethods_Texture2D
 			return nullptr;
 		}
 		static UFunction* Func = UTexture2D::StaticClass()->FindFunctionByName(TEXT("Blueprint_GetSizeY"));
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		int32 Result = 0;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Texture2D::Blueprint_GetSizeY"), TEXT("Failed to find UFunction 'Blueprint_GetSizeY'"));
+			return nullptr;
 		}
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		int32 Result = 0;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return UPyConversion::Pythonize(Result);
 	}
 

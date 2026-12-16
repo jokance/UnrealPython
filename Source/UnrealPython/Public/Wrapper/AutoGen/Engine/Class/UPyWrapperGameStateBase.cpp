@@ -356,14 +356,16 @@ struct FMethods_GameStateBase
 			return nullptr;
 		}
 		static UFunction* Func = AGameStateBase::StaticClass()->FindFunctionByName(TEXT("OnRep_GameModeClass"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameStateBase::OnRep_GameModeClass"), TEXT("Failed to find UFunction 'OnRep_GameModeClass'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -374,14 +376,16 @@ struct FMethods_GameStateBase
 			return nullptr;
 		}
 		static UFunction* Func = AGameStateBase::StaticClass()->FindFunctionByName(TEXT("OnRep_ReplicatedHasBegunPlay"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameStateBase::OnRep_ReplicatedHasBegunPlay"), TEXT("Failed to find UFunction 'OnRep_ReplicatedHasBegunPlay'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -392,14 +396,16 @@ struct FMethods_GameStateBase
 			return nullptr;
 		}
 		static UFunction* Func = AGameStateBase::StaticClass()->FindFunctionByName(TEXT("OnRep_ReplicatedWorldTimeSecondsDouble"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameStateBase::OnRep_ReplicatedWorldTimeSecondsDouble"), TEXT("Failed to find UFunction 'OnRep_ReplicatedWorldTimeSecondsDouble'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -410,14 +416,16 @@ struct FMethods_GameStateBase
 			return nullptr;
 		}
 		static UFunction* Func = AGameStateBase::StaticClass()->FindFunctionByName(TEXT("OnRep_SpectatorClass"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameStateBase::OnRep_SpectatorClass"), TEXT("Failed to find UFunction 'OnRep_SpectatorClass'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 

@@ -823,7 +823,7 @@ struct FMethods_GameplayStatics
 		{
 			return nullptr;
 		}
-		ESuggestProjVelocityTraceOption::Type Arg5;
+		ESuggestProjVelocityTraceOption::Type Arg5{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg5, StaticEnum<ESuggestProjVelocityTraceOption::Type>(), Arg5))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::BlueprintSuggestProjectileVelocity"), TEXT("invalid argument"));
@@ -877,77 +877,89 @@ struct FMethods_GameplayStatics
 			}
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		static UFunction* Func = UGameplayStatics::StaticClass()->FindFunctionByName(TEXT("BlueprintSuggestProjectileVelocity"));
-		static FProperty* Prop_WorldContextObject = Func ? Func->FindPropertyByName(TEXT("WorldContextObject")) : nullptr;
-		static FProperty* Prop_StartLocation = Func ? Func->FindPropertyByName(TEXT("StartLocation")) : nullptr;
-		static FProperty* Prop_EndLocation = Func ? Func->FindPropertyByName(TEXT("EndLocation")) : nullptr;
-		static FProperty* Prop_LaunchSpeed = Func ? Func->FindPropertyByName(TEXT("LaunchSpeed")) : nullptr;
-		static FProperty* Prop_OverrideGravityZ = Func ? Func->FindPropertyByName(TEXT("OverrideGravityZ")) : nullptr;
-		static FProperty* Prop_TraceOption = Func ? Func->FindPropertyByName(TEXT("TraceOption")) : nullptr;
-		static FProperty* Prop_CollisionRadius = Func ? Func->FindPropertyByName(TEXT("CollisionRadius")) : nullptr;
-		static FProperty* Prop_bFavorHighArc = Func ? Func->FindPropertyByName(TEXT("bFavorHighArc")) : nullptr;
-		static FProperty* Prop_bDrawDebug = Func ? Func->FindPropertyByName(TEXT("bDrawDebug")) : nullptr;
-		static FProperty* Prop_bAcceptClosestOnNoSolutions = Func ? Func->FindPropertyByName(TEXT("bAcceptClosestOnNoSolutions")) : nullptr;
-		static FProperty* Prop_TossVelocity = Func ? Func->FindPropertyByName(TEXT("TossVelocity")) : nullptr;
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		bool ReturnValue = false;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_WorldContextObject)
-			{
-				Prop_WorldContextObject->CopyCompleteValue(Prop_WorldContextObject->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_StartLocation)
-			{
-				Prop_StartLocation->CopyCompleteValue(Prop_StartLocation->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			if (Prop_EndLocation)
-			{
-				Prop_EndLocation->CopyCompleteValue(Prop_EndLocation->ContainerPtrToValuePtr<void>(Parms), &Arg2);
-			}
-			if (Prop_LaunchSpeed)
-			{
-				Prop_LaunchSpeed->CopyCompleteValue(Prop_LaunchSpeed->ContainerPtrToValuePtr<void>(Parms), &Arg3);
-			}
-			if (Prop_OverrideGravityZ)
-			{
-				Prop_OverrideGravityZ->CopyCompleteValue(Prop_OverrideGravityZ->ContainerPtrToValuePtr<void>(Parms), &Arg4);
-			}
-			if (Prop_TraceOption)
-			{
-				Prop_TraceOption->CopyCompleteValue(Prop_TraceOption->ContainerPtrToValuePtr<void>(Parms), &Arg5);
-			}
-			if (Prop_CollisionRadius)
-			{
-				Prop_CollisionRadius->CopyCompleteValue(Prop_CollisionRadius->ContainerPtrToValuePtr<void>(Parms), &Arg6);
-			}
-			if (Prop_bFavorHighArc)
-			{
-				Prop_bFavorHighArc->CopyCompleteValue(Prop_bFavorHighArc->ContainerPtrToValuePtr<void>(Parms), &Arg7);
-			}
-			if (Prop_bDrawDebug)
-			{
-				Prop_bDrawDebug->CopyCompleteValue(Prop_bDrawDebug->ContainerPtrToValuePtr<void>(Parms), &Arg8);
-			}
-			if (Prop_bAcceptClosestOnNoSolutions)
-			{
-				Prop_bAcceptClosestOnNoSolutions->CopyCompleteValue(Prop_bAcceptClosestOnNoSolutions->ContainerPtrToValuePtr<void>(Parms), &Arg9);
-			}
-			GetMutableDefault<UGameplayStatics>()->ProcessEvent(Func, Parms);
-			if (Prop_TossVelocity)
-			{
-				Prop_TossVelocity->CopyCompleteValue(&OutParam0, Prop_TossVelocity->ContainerPtrToValuePtr<void>(Parms));
-			}
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&ReturnValue, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::BlueprintSuggestProjectileVelocity"), TEXT("Failed to find UFunction 'BlueprintSuggestProjectileVelocity'"));
+			return nullptr;
 		}
+		static FProperty* Prop_WorldContextObject = Func->FindPropertyByName(TEXT("WorldContextObject"));
+		static FProperty* Prop_StartLocation = Func->FindPropertyByName(TEXT("StartLocation"));
+		static FProperty* Prop_EndLocation = Func->FindPropertyByName(TEXT("EndLocation"));
+		static FProperty* Prop_LaunchSpeed = Func->FindPropertyByName(TEXT("LaunchSpeed"));
+		static FProperty* Prop_OverrideGravityZ = Func->FindPropertyByName(TEXT("OverrideGravityZ"));
+		static FProperty* Prop_TraceOption = Func->FindPropertyByName(TEXT("TraceOption"));
+		static FProperty* Prop_CollisionRadius = Func->FindPropertyByName(TEXT("CollisionRadius"));
+		static FProperty* Prop_bFavorHighArc = Func->FindPropertyByName(TEXT("bFavorHighArc"));
+		static FProperty* Prop_bDrawDebug = Func->FindPropertyByName(TEXT("bDrawDebug"));
+		static FProperty* Prop_bAcceptClosestOnNoSolutions = Func->FindPropertyByName(TEXT("bAcceptClosestOnNoSolutions"));
+		static FProperty* Prop_TossVelocity = Func->FindPropertyByName(TEXT("TossVelocity"));
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		bool ReturnValue = false;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_WorldContextObject)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_WorldContextObject)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		if (Prop_StartLocation)
+		{
+			Prop_StartLocation->CopyCompleteValue(Prop_StartLocation->ContainerPtrToValuePtr<void>(Parms), &Arg1);
+		}
+		if (Prop_EndLocation)
+		{
+			Prop_EndLocation->CopyCompleteValue(Prop_EndLocation->ContainerPtrToValuePtr<void>(Parms), &Arg2);
+		}
+		if (Prop_LaunchSpeed)
+		{
+			CastFieldChecked<FNumericProperty>(Prop_LaunchSpeed)->SetFloatingPointPropertyValue(Prop_LaunchSpeed->ContainerPtrToValuePtr<void>(Parms), static_cast<double>(Arg3));
+		}
+		if (Prop_OverrideGravityZ)
+		{
+			CastFieldChecked<FNumericProperty>(Prop_OverrideGravityZ)->SetFloatingPointPropertyValue(Prop_OverrideGravityZ->ContainerPtrToValuePtr<void>(Parms), static_cast<double>(Arg4));
+		}
+		if (Prop_TraceOption)
+		{
+			if (FEnumProperty* EnumProp = CastField<FEnumProperty>(Prop_TraceOption))
+			{
+				if (FNumericProperty* UnderlyingProp = EnumProp->GetUnderlyingProperty())
+				{
+					UnderlyingProp->SetIntPropertyValue(EnumProp->ContainerPtrToValuePtr<void>(Parms), static_cast<int64>(Arg5));
+				}
+			}
+			else if (FByteProperty* ByteProp = CastField<FByteProperty>(Prop_TraceOption))
+			{
+				ByteProp->SetPropertyValue_InContainer(Parms, static_cast<uint8>(Arg5));
+			}
+		}
+		if (Prop_CollisionRadius)
+		{
+			CastFieldChecked<FNumericProperty>(Prop_CollisionRadius)->SetFloatingPointPropertyValue(Prop_CollisionRadius->ContainerPtrToValuePtr<void>(Parms), static_cast<double>(Arg6));
+		}
+		if (Prop_bFavorHighArc)
+		{
+			CastFieldChecked<FBoolProperty>(Prop_bFavorHighArc)->SetPropertyValue_InContainer(Parms, Arg7);
+		}
+		if (Prop_bDrawDebug)
+		{
+			CastFieldChecked<FBoolProperty>(Prop_bDrawDebug)->SetPropertyValue_InContainer(Parms, Arg8);
+		}
+		if (Prop_bAcceptClosestOnNoSolutions)
+		{
+			CastFieldChecked<FBoolProperty>(Prop_bAcceptClosestOnNoSolutions)->SetPropertyValue_InContainer(Parms, Arg9);
+		}
+		GetMutableDefault<UGameplayStatics>()->ProcessEvent(Func, Parms);
+		if (Prop_TossVelocity)
+		{
+			Prop_TossVelocity->CopyCompleteValue(&OutParam0, Prop_TossVelocity->ContainerPtrToValuePtr<void>(Parms));
+		}
+		if (Prop__ReturnValue)
+		{
+			ReturnValue = CastFieldChecked<FBoolProperty>(Prop__ReturnValue)->GetPropertyValue_InContainer(Parms);
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		PyObject* ReturnTuple = PyTuple_New(2);
 		if (ReturnTuple == nullptr)
 		{
@@ -986,7 +998,7 @@ struct FMethods_GameplayStatics
 			return nullptr;
 		}
 
-		FPredictProjectilePathResult OutParam0;
+		FPredictProjectilePathResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::Blueprint_PredictProjectilePath_Advanced(Arg0, Arg1, OutParam0);
 
@@ -1161,7 +1173,7 @@ struct FMethods_GameplayStatics
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::Blueprint_PredictProjectilePath_ByObjectType"), TEXT("invalid argument"));
@@ -1213,9 +1225,9 @@ struct FMethods_GameplayStatics
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		TArray<FVector> OutParam1;
-		FVector OutParam2;
+		FVector OutParam2{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::Blueprint_PredictProjectilePath_ByObjectType(Arg0, OutParam0, OutParam1, OutParam2, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, Arg9, Arg10, Arg11, Arg12);
 
@@ -1374,7 +1386,7 @@ struct FMethods_GameplayStatics
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::Blueprint_PredictProjectilePath_ByTraceChannel"), TEXT("invalid argument"));
@@ -1426,9 +1438,9 @@ struct FMethods_GameplayStatics
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		TArray<FVector> OutParam1;
-		FVector OutParam2;
+		FVector OutParam2{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::Blueprint_PredictProjectilePath_ByTraceChannel(Arg0, OutParam0, OutParam1, OutParam2, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, Arg9, Arg10, Arg11, Arg12);
 
@@ -1470,10 +1482,10 @@ struct FMethods_GameplayStatics
 		bool OutParam1 = false;
 		float OutParam2 = 0.0f;
 		float OutParam3 = 0.0f;
-		FVector OutParam4;
-		FVector OutParam5;
-		FVector OutParam6;
-		FVector OutParam7;
+		FVector OutParam4{};
+		FVector OutParam5{};
+		FVector OutParam6{};
+		FVector OutParam7{};
 		UPhysicalMaterial* OutParam8 = nullptr;
 		AActor* OutParam9 = nullptr;
 		UPrimitiveComponent* OutParam10 = nullptr;
@@ -1482,8 +1494,8 @@ struct FMethods_GameplayStatics
 		int32 OutParam13 = 0;
 		int32 OutParam14 = 0;
 		int32 OutParam15 = 0;
-		FVector OutParam16;
-		FVector OutParam17;
+		FVector OutParam16{};
+		FVector OutParam17{};
 		// Call the method
 		UGameplayStatics::BreakHitResult(Arg0, OutParam0, OutParam1, OutParam2, OutParam3, OutParam4, OutParam5, OutParam6, OutParam7, OutParam8, OutParam9, OutParam10, OutParam11, OutParam12, OutParam13, OutParam14, OutParam15, OutParam16, OutParam17);
 
@@ -1880,8 +1892,8 @@ struct FMethods_GameplayStatics
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::DeprojectSceneCaptureComponentToWorld(Arg0, Arg1, OutParam0, OutParam1);
 
@@ -1928,8 +1940,8 @@ struct FMethods_GameplayStatics
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::DeprojectSceneCaptureToWorld(Arg0, Arg1, OutParam0, OutParam1);
 
@@ -1976,8 +1988,8 @@ struct FMethods_GameplayStatics
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::DeprojectScreenToWorld(Arg0, Arg1, OutParam0, OutParam1);
 
@@ -2067,7 +2079,7 @@ struct FMethods_GameplayStatics
 			return nullptr;
 		}
 
-		FVector2D OutParam0;
+		FVector2D OutParam0{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::FindCollisionUV(Arg0, Arg1, OutParam0);
 
@@ -2338,8 +2350,8 @@ struct FMethods_GameplayStatics
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		// Call the method
 		UGameplayStatics::GetActorArrayBounds(Arg0, Arg1, OutParam0, OutParam1);
 
@@ -2630,7 +2642,7 @@ struct FMethods_GameplayStatics
 			return nullptr;
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::GetClosestListenerLocation(Arg0, Arg1, Arg2, Arg3, OutParam0);
 
@@ -3243,9 +3255,9 @@ struct FMethods_GameplayStatics
 			return nullptr;
 		}
 
-		FMatrix OutParam0;
-		FMatrix OutParam1;
-		FMatrix OutParam2;
+		FMatrix OutParam0{};
+		FMatrix OutParam1{};
+		FMatrix OutParam2{};
 		// Call the method
 		UGameplayStatics::GetViewProjectionMatrix(Arg0, OutParam0, OutParam1, OutParam2);
 
@@ -4619,7 +4631,7 @@ struct FMethods_GameplayStatics
 			}
 		}
 
-		FVector2D OutParam0;
+		FVector2D OutParam0{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::ProjectWorldToScreen(Arg0, Arg1, OutParam0, Arg2);
 
@@ -5392,7 +5404,7 @@ struct FMethods_GameplayStatics
 		{
 			return nullptr;
 		}
-		EMouseCaptureMode Arg1;
+		EMouseCaptureMode Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<EMouseCaptureMode>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::SetViewportMouseCaptureMode"), TEXT("invalid argument"));
@@ -6702,7 +6714,7 @@ struct FMethods_GameplayStatics
 			}
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::SuggestProjectileVelocity_CustomArc(Arg0, OutParam0, Arg1, Arg2, Arg3, Arg4);
 
@@ -6827,7 +6839,7 @@ struct FMethods_GameplayStatics
 			}
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const bool ReturnValue = UGameplayStatics::SuggestProjectileVelocity_MovingTarget(Arg0, OutParam0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8);
 

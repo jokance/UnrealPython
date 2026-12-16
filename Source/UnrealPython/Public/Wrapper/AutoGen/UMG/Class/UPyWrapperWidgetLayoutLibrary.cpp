@@ -191,7 +191,7 @@ struct FMethods_WidgetLayoutLibrary
 			return nullptr;
 		}
 
-		FVector2D OutParam0;
+		FVector2D OutParam0{};
 		// Call the method
 		const bool ReturnValue = UWidgetLayoutLibrary::ProjectWorldLocationToWidgetPosition(Arg0, Arg1, OutParam0, Arg2);
 

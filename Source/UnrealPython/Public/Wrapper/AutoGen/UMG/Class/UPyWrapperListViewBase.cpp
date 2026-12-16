@@ -450,7 +450,7 @@ struct FGetSets_ListViewBase
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_FixedLineScrollOffset(), "FixedLineScrollOffset");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_NumDesignerPreviewEntries()
 	{
 		static bool bInitialized = false;
@@ -990,7 +990,7 @@ static PyGetSetDef FUPyWrapperListViewBaseGetSets[] = {
 	{ UPyCStrCast("EntryWidgetClass"), (getter)&FGetSets_ListViewBase::GetEntryWidgetClass, (setter)&FGetSets_ListViewBase::SetEntryWidgetClass, nullptr, nullptr },
 	{ UPyCStrCast("EntryWidgetPool"), (getter)&FGetSets_ListViewBase::GetEntryWidgetPool, (setter)&FGetSets_ListViewBase::SetEntryWidgetPool, nullptr, nullptr },
 	{ UPyCStrCast("FixedLineScrollOffset"), (getter)&FGetSets_ListViewBase::GetFixedLineScrollOffset, (setter)&FGetSets_ListViewBase::SetFixedLineScrollOffset, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("NumDesignerPreviewEntries"), (getter)&FGetSets_ListViewBase::GetNumDesignerPreviewEntries, (setter)&FGetSets_ListViewBase::SetNumDesignerPreviewEntries, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("ScrollingAnimationInterpolationSpeed"), (getter)&FGetSets_ListViewBase::GetScrollingAnimationInterpolationSpeed, (setter)&FGetSets_ListViewBase::SetScrollingAnimationInterpolationSpeed, nullptr, nullptr },
@@ -1221,7 +1221,7 @@ struct FMethods_ListViewBase
 		{
 			return nullptr;
 		}
-		ESlateVisibility Arg0;
+		ESlateVisibility Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ESlateVisibility>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListViewBase::SetScrollbarVisibility"), TEXT("invalid argument"));

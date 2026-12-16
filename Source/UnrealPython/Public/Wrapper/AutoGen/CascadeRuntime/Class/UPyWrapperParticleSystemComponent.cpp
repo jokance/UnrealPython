@@ -172,7 +172,7 @@ struct FGetSets_ParticleSystemComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetEditorDetailMode(FUPyWrapperParticleSystemComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperParticleSystemComponent::ValidateInternalState(InSelf))
@@ -197,7 +197,7 @@ struct FGetSets_ParticleSystemComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetEditorLODLevel(FUPyWrapperParticleSystemComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperParticleSystemComponent::ValidateInternalState(InSelf))
@@ -988,10 +988,10 @@ static PyGetSetDef FUPyWrapperParticleSystemComponentGetSets[] = {
 	{ UPyCStrCast("AutoAttachScaleRule"), (getter)&FGetSets_ParticleSystemComponent::GetAutoAttachScaleRule, (setter)&FGetSets_ParticleSystemComponent::SetAutoAttachScaleRule, nullptr, nullptr },
 	{ UPyCStrCast("AutoAttachSocketName"), (getter)&FGetSets_ParticleSystemComponent::GetAutoAttachSocketName, (setter)&FGetSets_ParticleSystemComponent::SetAutoAttachSocketName, nullptr, nullptr },
 	{ UPyCStrCast("CustomTimeDilation"), (getter)&FGetSets_ParticleSystemComponent::GetCustomTimeDilation, (setter)&FGetSets_ParticleSystemComponent::SetCustomTimeDilation, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("EditorDetailMode"), (getter)&FGetSets_ParticleSystemComponent::GetEditorDetailMode, (setter)&FGetSets_ParticleSystemComponent::SetEditorDetailMode, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("EditorLODLevel"), (getter)&FGetSets_ParticleSystemComponent::GetEditorLODLevel, (setter)&FGetSets_ParticleSystemComponent::SetEditorLODLevel, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("EmitterMaterials"), (getter)&FGetSets_ParticleSystemComponent::GetEmitterMaterials, (setter)&FGetSets_ParticleSystemComponent::SetEmitterMaterials, nullptr, nullptr },
@@ -1063,7 +1063,7 @@ struct FMethods_ParticleSystemComponent
 		{
 			return nullptr;
 		}
-		ETrailWidthMode Arg2;
+		ETrailWidthMode Arg2{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg2, StaticEnum<ETrailWidthMode>(), Arg2))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ParticleSystemComponent::BeginTrails"), TEXT("invalid argument"));
@@ -1213,7 +1213,7 @@ struct FMethods_ParticleSystemComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetBeamEndPoint(Arg0, OutParam0);
 
@@ -1262,7 +1262,7 @@ struct FMethods_ParticleSystemComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetBeamSourcePoint(Arg0, Arg1, OutParam0);
 
@@ -1360,7 +1360,7 @@ struct FMethods_ParticleSystemComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetBeamSourceTangent(Arg0, Arg1, OutParam0);
 
@@ -1409,7 +1409,7 @@ struct FMethods_ParticleSystemComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetBeamTargetPoint(Arg0, Arg1, OutParam0);
 
@@ -1507,7 +1507,7 @@ struct FMethods_ParticleSystemComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetBeamTargetTangent(Arg0, Arg1, OutParam0);
 
@@ -1949,7 +1949,7 @@ struct FMethods_ParticleSystemComponent
 		{
 			return nullptr;
 		}
-		ETrailWidthMode Arg2;
+		ETrailWidthMode Arg2{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg2, StaticEnum<ETrailWidthMode>(), Arg2))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ParticleSystemComponent::SetTrailSourceData"), TEXT("invalid argument"));

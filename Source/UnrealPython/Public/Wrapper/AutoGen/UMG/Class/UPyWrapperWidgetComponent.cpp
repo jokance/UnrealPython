@@ -2020,7 +2020,7 @@ struct FMethods_WidgetComponent
 		{
 			return nullptr;
 		}
-		EWidgetGeometryMode Arg0;
+		EWidgetGeometryMode Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EWidgetGeometryMode>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetComponent::SetGeometryMode"), TEXT("invalid argument"));
@@ -2156,7 +2156,7 @@ struct FMethods_WidgetComponent
 		{
 			return nullptr;
 		}
-		ETickMode Arg0;
+		ETickMode Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETickMode>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetComponent::SetTickMode"), TEXT("invalid argument"));
@@ -2241,7 +2241,7 @@ struct FMethods_WidgetComponent
 		{
 			return nullptr;
 		}
-		EWidgetSpace Arg0;
+		EWidgetSpace Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EWidgetSpace>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetComponent::SetWidgetSpace"), TEXT("invalid argument"));
@@ -2275,7 +2275,7 @@ struct FMethods_WidgetComponent
 		{
 			return nullptr;
 		}
-		EWindowVisibility Arg0;
+		EWindowVisibility Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EWindowVisibility>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetComponent::SetWindowVisibility"), TEXT("invalid argument"));

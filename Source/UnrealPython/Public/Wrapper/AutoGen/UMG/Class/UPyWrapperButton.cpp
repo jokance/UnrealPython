@@ -301,7 +301,7 @@ struct FMethods_Button
 		{
 			return nullptr;
 		}
-		EButtonClickMethod::Type Arg0;
+		EButtonClickMethod::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EButtonClickMethod::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Button::SetClickMethod"), TEXT("invalid argument"));
@@ -335,7 +335,7 @@ struct FMethods_Button
 		{
 			return nullptr;
 		}
-		EButtonPressMethod::Type Arg0;
+		EButtonPressMethod::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EButtonPressMethod::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Button::SetPressMethod"), TEXT("invalid argument"));
@@ -369,7 +369,7 @@ struct FMethods_Button
 		{
 			return nullptr;
 		}
-		EButtonTouchMethod::Type Arg0;
+		EButtonTouchMethod::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EButtonTouchMethod::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Button::SetTouchMethod"), TEXT("invalid argument"));

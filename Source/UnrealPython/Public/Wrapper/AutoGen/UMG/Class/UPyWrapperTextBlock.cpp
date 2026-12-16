@@ -457,7 +457,7 @@ struct FMethods_TextBlock
 		{
 			return nullptr;
 		}
-		ETextOverflowPolicy Arg0;
+		ETextOverflowPolicy Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETextOverflowPolicy>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("TextBlock::SetTextOverflowPolicy"), TEXT("invalid argument"));
@@ -474,7 +474,7 @@ struct FMethods_TextBlock
 		{
 			return nullptr;
 		}
-		ETextTransformPolicy Arg0;
+		ETextTransformPolicy Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETextTransformPolicy>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("TextBlock::SetTextTransformPolicy"), TEXT("invalid argument"));

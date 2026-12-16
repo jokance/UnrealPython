@@ -970,9 +970,9 @@ struct FMethods_WidgetBlueprintLibrary
 			return nullptr;
 		}
 
-		FVector4 OutParam0;
-		FVector2D OutParam1;
-		FVector4 OutParam2;
+		FVector4 OutParam0{};
+		FVector2D OutParam1{};
+		FVector4 OutParam2{};
 		// Call the method
 		UWidgetBlueprintLibrary::GetSafeZonePadding(Arg0, OutParam0, OutParam1, OutParam2);
 
@@ -1250,7 +1250,7 @@ struct FMethods_WidgetBlueprintLibrary
 		{
 			return nullptr;
 		}
-		EColorVisionDeficiency Arg0;
+		EColorVisionDeficiency Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EColorVisionDeficiency>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetBlueprintLibrary::SetColorVisionDeficiencyType"), TEXT("invalid argument"));
@@ -1322,7 +1322,7 @@ struct FMethods_WidgetBlueprintLibrary
 		{
 			return nullptr;
 		}
-		EMouseCursor::Type Arg1;
+		EMouseCursor::Type Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<EMouseCursor::Type>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetBlueprintLibrary::SetHardwareCursor"), TEXT("invalid argument"));
@@ -1640,7 +1640,7 @@ struct FMethods_WidgetBlueprintLibrary
 		{
 			return nullptr;
 		}
-		EWindowTitleBarMode Arg1;
+		EWindowTitleBarMode Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<EWindowTitleBarMode>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("WidgetBlueprintLibrary::SetWindowTitleBarState"), TEXT("invalid argument"));

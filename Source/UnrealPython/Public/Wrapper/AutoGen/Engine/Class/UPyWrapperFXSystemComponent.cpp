@@ -112,7 +112,7 @@ struct FMethods_FXSystemComponent
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg2;
+		EAttachmentRule Arg2{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg2, StaticEnum<EAttachmentRule>(), Arg2))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("FXSystemComponent::SetAutoAttachmentParameters"), TEXT("invalid argument"));
@@ -124,7 +124,7 @@ struct FMethods_FXSystemComponent
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg3;
+		EAttachmentRule Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<EAttachmentRule>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("FXSystemComponent::SetAutoAttachmentParameters"), TEXT("invalid argument"));
@@ -136,7 +136,7 @@ struct FMethods_FXSystemComponent
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg4;
+		EAttachmentRule Arg4{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg4, StaticEnum<EAttachmentRule>(), Arg4))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("FXSystemComponent::SetAutoAttachmentParameters"), TEXT("invalid argument"));

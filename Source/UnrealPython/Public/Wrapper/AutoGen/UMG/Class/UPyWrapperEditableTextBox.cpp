@@ -400,7 +400,7 @@ struct FGetSets_EditableTextBox
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bIsFontDeprecationDone()
 	{
 		static bool bInitialized = false;
@@ -455,7 +455,7 @@ static PyGetSetDef FUPyWrapperEditableTextBoxGetSets[] = {
 	{ UPyCStrCast("VirtualKeyboardOptions"), (getter)&FGetSets_EditableTextBox::GetVirtualKeyboardOptions, (setter)&FGetSets_EditableTextBox::SetVirtualKeyboardOptions, nullptr, nullptr },
 	{ UPyCStrCast("VirtualKeyboardTrigger"), (getter)&FGetSets_EditableTextBox::GetVirtualKeyboardTrigger, (setter)&FGetSets_EditableTextBox::SetVirtualKeyboardTrigger, nullptr, nullptr },
 	{ UPyCStrCast("WidgetStyle"), (getter)&FGetSets_EditableTextBox::GetWidgetStyle, (setter)&FGetSets_EditableTextBox::SetWidgetStyle, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bIsFontDeprecationDone"), (getter)&FGetSets_EditableTextBox::GetbIsFontDeprecationDone, (setter)&FGetSets_EditableTextBox::SetbIsFontDeprecationDone, nullptr, nullptr },
 #endif
 	{ nullptr }
@@ -596,7 +596,7 @@ struct FMethods_EditableTextBox
 		{
 			return nullptr;
 		}
-		ETextJustify::Type Arg0;
+		ETextJustify::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETextJustify::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("EditableTextBox::SetJustification"), TEXT("invalid argument"));
@@ -630,7 +630,7 @@ struct FMethods_EditableTextBox
 		{
 			return nullptr;
 		}
-		ETextOverflowPolicy Arg0;
+		ETextOverflowPolicy Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETextOverflowPolicy>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("EditableTextBox::SetTextOverflowPolicy"), TEXT("invalid argument"));

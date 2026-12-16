@@ -295,7 +295,7 @@ struct FMethods_GameInstance
 		{
 			return nullptr;
 		}
-		ENetworkFailure::Type Arg0;
+		ENetworkFailure::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<ENetworkFailure::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameInstance::HandleNetworkError"), TEXT("invalid argument"));
@@ -324,7 +324,7 @@ struct FMethods_GameInstance
 		{
 			return nullptr;
 		}
-		ETravelFailure::Type Arg0;
+		ETravelFailure::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETravelFailure::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameInstance::HandleTravelError"), TEXT("invalid argument"));

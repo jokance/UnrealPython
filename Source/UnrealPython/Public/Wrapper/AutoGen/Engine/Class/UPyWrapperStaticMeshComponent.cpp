@@ -250,7 +250,7 @@ struct FGetSets_StaticMeshComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetMaterialIndexPreview(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -275,7 +275,7 @@ struct FGetSets_StaticMeshComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_MaterialStreamingRelativeBoxes()
 	{
 		static bool bInitialized = false;
@@ -313,7 +313,7 @@ struct FGetSets_StaticMeshComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetMeshPaintTexture(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -522,7 +522,7 @@ struct FGetSets_StaticMeshComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetSectionIndexPreview(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -547,7 +547,7 @@ struct FGetSets_StaticMeshComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetSelectedEditorMaterial(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -572,7 +572,7 @@ struct FGetSets_StaticMeshComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetSelectedEditorSection(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -633,7 +633,7 @@ struct FGetSets_StaticMeshComponent
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_StaticMesh(), "StaticMesh");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetStaticMeshDerivedDataKey(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -658,7 +658,7 @@ struct FGetSets_StaticMeshComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetStaticMeshImportVersion(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -836,7 +836,7 @@ struct FGetSets_StaticMeshComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbCustomOverrideVertexColorPerLOD(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -888,7 +888,7 @@ struct FGetSets_StaticMeshComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbDisplayNaniteFallbackMesh(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -915,7 +915,7 @@ struct FGetSets_StaticMeshComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbDisplayPhysicalMaterialMasks(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -942,7 +942,7 @@ struct FGetSets_StaticMeshComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbDisplayVertexColors(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -1369,7 +1369,7 @@ struct FGetSets_StaticMeshComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbRegistering(FUPyWrapperStaticMeshComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMeshComponent::ValidateInternalState(InSelf))
@@ -1559,13 +1559,13 @@ static PyGetSetDef FUPyWrapperStaticMeshComponentGetSets[] = {
 	{ UPyCStrCast("MaterialCacheTileCount"), (getter)&FGetSets_StaticMeshComponent::GetMaterialCacheTileCount, (setter)&FGetSets_StaticMeshComponent::SetMaterialCacheTileCount, nullptr, nullptr },
 	{ UPyCStrCast("MaterialCacheUVCoordinateIndex"), (getter)&FGetSets_StaticMeshComponent::GetMaterialCacheUVCoordinateIndex, (setter)&FGetSets_StaticMeshComponent::SetMaterialCacheUVCoordinateIndex, nullptr, nullptr },
 	{ UPyCStrCast("MaterialCacheUVRegion"), (getter)&FGetSets_StaticMeshComponent::GetMaterialCacheUVRegion, (setter)&FGetSets_StaticMeshComponent::SetMaterialCacheUVRegion, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("MaterialIndexPreview"), (getter)&FGetSets_StaticMeshComponent::GetMaterialIndexPreview, (setter)&FGetSets_StaticMeshComponent::SetMaterialIndexPreview, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("MaterialStreamingRelativeBoxes"), (getter)&FGetSets_StaticMeshComponent::GetMaterialStreamingRelativeBoxes, (setter)&FGetSets_StaticMeshComponent::SetMaterialStreamingRelativeBoxes, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("MeshPaintTexture"), (getter)&FGetSets_StaticMeshComponent::GetMeshPaintTexture, (setter)&FGetSets_StaticMeshComponent::SetMeshPaintTexture, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("MeshPaintTextureCooked"), (getter)&FGetSets_StaticMeshComponent::GetMeshPaintTextureCooked, (setter)&FGetSets_StaticMeshComponent::SetMeshPaintTextureCooked, nullptr, nullptr },
@@ -1576,20 +1576,20 @@ static PyGetSetDef FUPyWrapperStaticMeshComponentGetSets[] = {
 	{ UPyCStrCast("OverriddenLightMapRes"), (getter)&FGetSets_StaticMeshComponent::GetOverriddenLightMapRes, (setter)&FGetSets_StaticMeshComponent::SetOverriddenLightMapRes, nullptr, nullptr },
 	{ UPyCStrCast("OverriddenMeshPaintTextureCoordinateIndex"), (getter)&FGetSets_StaticMeshComponent::GetOverriddenMeshPaintTextureCoordinateIndex, (setter)&FGetSets_StaticMeshComponent::SetOverriddenMeshPaintTextureCoordinateIndex, nullptr, nullptr },
 	{ UPyCStrCast("OverriddenMeshPaintTextureResolution"), (getter)&FGetSets_StaticMeshComponent::GetOverriddenMeshPaintTextureResolution, (setter)&FGetSets_StaticMeshComponent::SetOverriddenMeshPaintTextureResolution, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("SectionIndexPreview"), (getter)&FGetSets_StaticMeshComponent::GetSectionIndexPreview, (setter)&FGetSets_StaticMeshComponent::SetSectionIndexPreview, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("SelectedEditorMaterial"), (getter)&FGetSets_StaticMeshComponent::GetSelectedEditorMaterial, (setter)&FGetSets_StaticMeshComponent::SetSelectedEditorMaterial, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("SelectedEditorSection"), (getter)&FGetSets_StaticMeshComponent::GetSelectedEditorSection, (setter)&FGetSets_StaticMeshComponent::SetSelectedEditorSection, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("StaticMesh"), (getter)&FGetSets_StaticMeshComponent::GetStaticMesh, (setter)&FGetSets_StaticMeshComponent::SetStaticMesh, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("StaticMeshDerivedDataKey"), (getter)&FGetSets_StaticMeshComponent::GetStaticMeshDerivedDataKey, (setter)&FGetSets_StaticMeshComponent::SetStaticMeshDerivedDataKey, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("StaticMeshImportVersion"), (getter)&FGetSets_StaticMeshComponent::GetStaticMeshImportVersion, (setter)&FGetSets_StaticMeshComponent::SetStaticMeshImportVersion, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("StreamingDistanceMultiplier"), (getter)&FGetSets_StaticMeshComponent::GetStreamingDistanceMultiplier, (setter)&FGetSets_StaticMeshComponent::SetStreamingDistanceMultiplier, nullptr, nullptr },
@@ -1598,17 +1598,17 @@ static PyGetSetDef FUPyWrapperStaticMeshComponentGetSets[] = {
 	{ UPyCStrCast("WireframeColorOverride"), (getter)&FGetSets_StaticMeshComponent::GetWireframeColorOverride, (setter)&FGetSets_StaticMeshComponent::SetWireframeColorOverride, nullptr, nullptr },
 	{ UPyCStrCast("WorldPositionOffsetDisableDistance"), (getter)&FGetSets_StaticMeshComponent::GetWorldPositionOffsetDisableDistance, (setter)&FGetSets_StaticMeshComponent::SetWorldPositionOffsetDisableDistance, nullptr, nullptr },
 	{ UPyCStrCast("bCastDistanceFieldIndirectShadow"), (getter)&FGetSets_StaticMeshComponent::GetbCastDistanceFieldIndirectShadow, (setter)&FGetSets_StaticMeshComponent::SetbCastDistanceFieldIndirectShadow, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bCustomOverrideVertexColorPerLOD"), (getter)&FGetSets_StaticMeshComponent::GetbCustomOverrideVertexColorPerLOD, (setter)&FGetSets_StaticMeshComponent::SetbCustomOverrideVertexColorPerLOD, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bDisallowNanite"), (getter)&FGetSets_StaticMeshComponent::GetbDisallowNanite, (setter)&FGetSets_StaticMeshComponent::SetbDisallowNanite, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bDisplayNaniteFallbackMesh"), (getter)&FGetSets_StaticMeshComponent::GetbDisplayNaniteFallbackMesh, (setter)&FGetSets_StaticMeshComponent::SetbDisplayNaniteFallbackMesh, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bDisplayPhysicalMaterialMasks"), (getter)&FGetSets_StaticMeshComponent::GetbDisplayPhysicalMaterialMasks, (setter)&FGetSets_StaticMeshComponent::SetbDisplayPhysicalMaterialMasks, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bDisplayVertexColors"), (getter)&FGetSets_StaticMeshComponent::GetbDisplayVertexColors, (setter)&FGetSets_StaticMeshComponent::SetbDisplayVertexColors, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bEnableTextureColorMeshPainting"), (getter)&FGetSets_StaticMeshComponent::GetbEnableTextureColorMeshPainting, (setter)&FGetSets_StaticMeshComponent::SetbEnableTextureColorMeshPainting, nullptr, nullptr },
@@ -1627,7 +1627,7 @@ static PyGetSetDef FUPyWrapperStaticMeshComponentGetSets[] = {
 	{ UPyCStrCast("bOverrideNavAreaClass"), (getter)&FGetSets_StaticMeshComponent::GetbOverrideNavAreaClass, (setter)&FGetSets_StaticMeshComponent::SetbOverrideNavAreaClass, nullptr, nullptr },
 	{ UPyCStrCast("bOverrideNavigationExport"), (getter)&FGetSets_StaticMeshComponent::GetbOverrideNavigationExport, (setter)&FGetSets_StaticMeshComponent::SetbOverrideNavigationExport, nullptr, nullptr },
 	{ UPyCStrCast("bOverrideWireframeColor"), (getter)&FGetSets_StaticMeshComponent::GetbOverrideWireframeColor, (setter)&FGetSets_StaticMeshComponent::SetbOverrideWireframeColor, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bRegistering"), (getter)&FGetSets_StaticMeshComponent::GetbRegistering, (setter)&FGetSets_StaticMeshComponent::SetbRegistering, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bReverseCulling"), (getter)&FGetSets_StaticMeshComponent::GetbReverseCulling, (setter)&FGetSets_StaticMeshComponent::SetbReverseCulling, nullptr, nullptr },
@@ -1659,8 +1659,8 @@ struct FMethods_StaticMeshComponent
 		{
 			return nullptr;
 		}
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		// Call the method
 		InSelf->ValuePtr()->GetLocalBounds(OutParam0, OutParam1);
 

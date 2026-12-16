@@ -712,19 +712,21 @@ struct FMethods_PlayerState
 		}
 
 		static UFunction* Func = APlayerState::StaticClass()->FindFunctionByName(TEXT("OnPawnPrivateDestroyed"));
-		static FProperty* Prop_InActor = Func ? Func->FindPropertyByName(TEXT("InActor")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_InActor)
-			{
-				Prop_InActor->CopyCompleteValue(Prop_InActor->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerState::OnPawnPrivateDestroyed"), TEXT("Failed to find UFunction 'OnPawnPrivateDestroyed'"));
+			return nullptr;
 		}
+		static FProperty* Prop_InActor = Func->FindPropertyByName(TEXT("InActor"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_InActor)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_InActor)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -792,19 +794,21 @@ struct FMethods_PlayerState
 		}
 
 		static UFunction* Func = APlayerState::StaticClass()->FindFunctionByName(TEXT("ReceiveCopyProperties"));
-		static FProperty* Prop_NewPlayerState = Func ? Func->FindPropertyByName(TEXT("NewPlayerState")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_NewPlayerState)
-			{
-				Prop_NewPlayerState->CopyCompleteValue(Prop_NewPlayerState->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerState::ReceiveCopyProperties"), TEXT("Failed to find UFunction 'ReceiveCopyProperties'"));
+			return nullptr;
 		}
+		static FProperty* Prop_NewPlayerState = Func->FindPropertyByName(TEXT("NewPlayerState"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_NewPlayerState)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_NewPlayerState)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -822,19 +826,21 @@ struct FMethods_PlayerState
 		}
 
 		static UFunction* Func = APlayerState::StaticClass()->FindFunctionByName(TEXT("ReceiveOverrideWith"));
-		static FProperty* Prop_OldPlayerState = Func ? Func->FindPropertyByName(TEXT("OldPlayerState")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_OldPlayerState)
-			{
-				Prop_OldPlayerState->CopyCompleteValue(Prop_OldPlayerState->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerState::ReceiveOverrideWith"), TEXT("Failed to find UFunction 'ReceiveOverrideWith'"));
+			return nullptr;
 		}
+		static FProperty* Prop_OldPlayerState = Func->FindPropertyByName(TEXT("OldPlayerState"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_OldPlayerState)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_OldPlayerState)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 

@@ -349,7 +349,7 @@ struct FMethods_Guid
 			return nullptr;
 		}
 
-		FGuid OutParam0;
+		FGuid OutParam0{};
 		// Call the method
 		const bool ReturnValue = FGuid::Parse(Arg0, OutParam0);
 

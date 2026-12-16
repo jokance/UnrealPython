@@ -7,7 +7,9 @@
 #include "Utils/UPyUtil.h"
 #include "Templates/SharedPointer.h"
 #include "UObject/NoExportTypes.h"
+#if WITH_EDITOR
 #include "InputCoreTypes.h"
+#endif
 
 
 PyTypeObject UPyWrapperKeyType = {

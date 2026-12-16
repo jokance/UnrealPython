@@ -57,7 +57,7 @@ struct FGetSets_Character
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_AnimRootMotionTranslationScale(), "AnimRootMotionTranslationScale");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ArrowComponent()
 	{
 		static bool bInitialized = false;
@@ -1276,7 +1276,7 @@ struct FGetSets_Character
 
 static PyGetSetDef FUPyWrapperCharacterGetSets[] = {
 	{ UPyCStrCast("AnimRootMotionTranslationScale"), (getter)&FGetSets_Character::GetAnimRootMotionTranslationScale, (setter)&FGetSets_Character::SetAnimRootMotionTranslationScale, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ArrowComponent"), (getter)&FGetSets_Character::GetArrowComponent, (setter)&FGetSets_Character::SetArrowComponent, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("BaseRotationOffset"), (getter)&FGetSets_Character::GetBaseRotationOffset, (setter)&FGetSets_Character::SetBaseRotationOffset, nullptr, nullptr },
@@ -1387,20 +1387,22 @@ struct FMethods_Character
 			return nullptr;
 		}
 		static UFunction* Func = ACharacter::StaticClass()->FindFunctionByName(TEXT("CanJumpInternal"));
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		bool Result = false;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Character::CanJumpInternal"), TEXT("Failed to find UFunction 'CanJumpInternal'"));
+			return nullptr;
 		}
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		bool Result = false;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Result = CastFieldChecked<FBoolProperty>(Prop__ReturnValue)->GetPropertyValue_InContainer(Parms);
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return PyBool_FromLong(Result ? 1 : 0);
 	}
 
@@ -1618,7 +1620,7 @@ struct FMethods_Character
 		{
 			return nullptr;
 		}
-		EMovementMode Arg0;
+		EMovementMode Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EMovementMode>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Character::K2_OnMovementModeChanged"), TEXT("invalid argument"));
@@ -1630,7 +1632,7 @@ struct FMethods_Character
 		{
 			return nullptr;
 		}
-		EMovementMode Arg1;
+		EMovementMode Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<EMovementMode>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Character::K2_OnMovementModeChanged"), TEXT("invalid argument"));
@@ -1842,14 +1844,16 @@ struct FMethods_Character
 			return nullptr;
 		}
 		static UFunction* Func = ACharacter::StaticClass()->FindFunctionByName(TEXT("OnRep_IsCharacterMovementActive"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Character::OnRep_IsCharacterMovementActive"), TEXT("Failed to find UFunction 'OnRep_IsCharacterMovementActive'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 

@@ -31,7 +31,7 @@ PyTypeObject UPyWrapperSkeletalMeshType = {
 
 struct FGetSets_SkeletalMesh
 {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_AssemblyReferenceCache()
 	{
 		static bool bInitialized = false;
@@ -105,7 +105,7 @@ struct FGetSets_SkeletalMesh
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_AssetUserData(), "AssetUserData");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_AssetUserDataEditorOnly()
 	{
 		static bool bInitialized = false;
@@ -346,7 +346,7 @@ struct FGetSets_SkeletalMesh
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetNaniteSettings(FUPyWrapperSkeletalMesh* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperSkeletalMesh::ValidateInternalState(InSelf))
@@ -771,11 +771,11 @@ struct FGetSets_SkeletalMesh
 
 
 static PyGetSetDef FUPyWrapperSkeletalMeshGetSets[] = {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AssemblyReferenceCache"), (getter)&FGetSets_SkeletalMesh::GetAssemblyReferenceCache, (setter)&FGetSets_SkeletalMesh::SetAssemblyReferenceCache, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("AssetUserData"), (getter)&FGetSets_SkeletalMesh::GetAssetUserData, (setter)&FGetSets_SkeletalMesh::SetAssetUserData, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AssetUserDataEditorOnly"), (getter)&FGetSets_SkeletalMesh::GetAssetUserDataEditorOnly, (setter)&FGetSets_SkeletalMesh::SetAssetUserDataEditorOnly, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("BuildVersion"), (getter)&FGetSets_SkeletalMesh::GetBuildVersion, (setter)&FGetSets_SkeletalMesh::SetBuildVersion, nullptr, nullptr },
@@ -784,7 +784,7 @@ static PyGetSetDef FUPyWrapperSkeletalMeshGetSets[] = {
 	{ UPyCStrCast("ForwardAxis"), (getter)&FGetSets_SkeletalMesh::GetForwardAxis, (setter)&FGetSets_SkeletalMesh::SetForwardAxis, nullptr, nullptr },
 	{ UPyCStrCast("ImportedBounds"), (getter)&FGetSets_SkeletalMesh::GetImportedBounds, (setter)&FGetSets_SkeletalMesh::SetImportedBounds, nullptr, nullptr },
 	{ UPyCStrCast("MinQualityLevelLOD"), (getter)&FGetSets_SkeletalMesh::GetMinQualityLevelLOD, (setter)&FGetSets_SkeletalMesh::SetMinQualityLevelLOD, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("NaniteSettings"), (getter)&FGetSets_SkeletalMesh::GetNaniteSettings, (setter)&FGetSets_SkeletalMesh::SetNaniteSettings, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("NegativeBoundsExtension"), (getter)&FGetSets_SkeletalMesh::GetNegativeBoundsExtension, (setter)&FGetSets_SkeletalMesh::SetNegativeBoundsExtension, nullptr, nullptr },

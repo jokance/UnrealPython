@@ -7,8 +7,10 @@
 #include "Utils/UPyUtil.h"
 #include "Templates/SharedPointer.h"
 #include "UObject/NoExportTypes.h"
-#include "UObject/SoftObjectPath.h"
 #include "UObject/Object.h"
+#if WITH_EDITOR
+#include "UObject/SoftObjectPath.h"
+#endif
 
 
 PyTypeObject UPyWrapperSoftObjectPathType = {

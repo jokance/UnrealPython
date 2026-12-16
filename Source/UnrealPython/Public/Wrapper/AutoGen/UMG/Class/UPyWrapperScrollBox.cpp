@@ -664,7 +664,7 @@ struct FMethods_ScrollBox
 		{
 			return nullptr;
 		}
-		EConsumeMouseWheel Arg0;
+		EConsumeMouseWheel Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EConsumeMouseWheel>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ScrollBox::SetConsumeMouseWheel"), TEXT("invalid argument"));
@@ -732,7 +732,7 @@ struct FMethods_ScrollBox
 		{
 			return nullptr;
 		}
-		EDescendantScrollDestination Arg0;
+		EDescendantScrollDestination Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EDescendantScrollDestination>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ScrollBox::SetNavigationDestination"), TEXT("invalid argument"));
@@ -749,7 +749,7 @@ struct FMethods_ScrollBox
 		{
 			return nullptr;
 		}
-		EOrientation Arg0;
+		EOrientation Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EOrientation>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ScrollBox::SetOrientation"), TEXT("invalid argument"));
@@ -783,7 +783,7 @@ struct FMethods_ScrollBox
 		{
 			return nullptr;
 		}
-		ESlateVisibility Arg0;
+		ESlateVisibility Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ESlateVisibility>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ScrollBox::SetScrollBarVisibility"), TEXT("invalid argument"));
@@ -817,7 +817,7 @@ struct FMethods_ScrollBox
 		{
 			return nullptr;
 		}
-		EScrollWhenFocusChanges Arg0;
+		EScrollWhenFocusChanges Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EScrollWhenFocusChanges>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ScrollBox::SetScrollWhenFocusChanges"), TEXT("invalid argument"));

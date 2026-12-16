@@ -52,7 +52,7 @@ struct FGetSets_TriggerBase
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_CollisionComponent(), "CollisionComponent");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_SpriteComponent()
 	{
 		static bool bInitialized = false;
@@ -95,7 +95,7 @@ struct FGetSets_TriggerBase
 
 static PyGetSetDef FUPyWrapperTriggerBaseGetSets[] = {
 	{ UPyCStrCast("CollisionComponent"), (getter)&FGetSets_TriggerBase::GetCollisionComponent, (setter)&FGetSets_TriggerBase::SetCollisionComponent, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("SpriteComponent"), (getter)&FGetSets_TriggerBase::GetSpriteComponent, (setter)&FGetSets_TriggerBase::SetSpriteComponent, nullptr, nullptr },
 #endif
 	{ nullptr }

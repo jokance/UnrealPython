@@ -657,7 +657,7 @@ struct FGetSets_SceneComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bHiddenEdTemporary()
 	{
 		static bool bInitialized = false;
@@ -986,7 +986,7 @@ struct FGetSets_SceneComponent
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_bVisible(), "bVisible");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbVisualizeComponent(FUPyWrapperSceneComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperSceneComponent::ValidateInternalState(InSelf))
@@ -1037,7 +1037,7 @@ static PyGetSetDef FUPyWrapperSceneComponentGetSets[] = {
 	{ UPyCStrCast("bComputeBoundsOnceForGame"), (getter)&FGetSets_SceneComponent::GetbComputeBoundsOnceForGame, (setter)&FGetSets_SceneComponent::SetbComputeBoundsOnceForGame, nullptr, nullptr },
 	{ UPyCStrCast("bComputeFastLocalBounds"), (getter)&FGetSets_SceneComponent::GetbComputeFastLocalBounds, (setter)&FGetSets_SceneComponent::SetbComputeFastLocalBounds, nullptr, nullptr },
 	{ UPyCStrCast("bComputedBoundsOnceForGame"), (getter)&FGetSets_SceneComponent::GetbComputedBoundsOnceForGame, (setter)&FGetSets_SceneComponent::SetbComputedBoundsOnceForGame, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bHiddenEdTemporary"), (getter)&FGetSets_SceneComponent::GetbHiddenEdTemporary, (setter)&FGetSets_SceneComponent::SetbHiddenEdTemporary, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bHiddenInGame"), (getter)&FGetSets_SceneComponent::GetbHiddenInGame, (setter)&FGetSets_SceneComponent::SetbHiddenInGame, nullptr, nullptr },
@@ -1049,7 +1049,7 @@ static PyGetSetDef FUPyWrapperSceneComponentGetSets[] = {
 	{ UPyCStrCast("bShouldUpdatePhysicsVolume"), (getter)&FGetSets_SceneComponent::GetbShouldUpdatePhysicsVolume, (setter)&FGetSets_SceneComponent::SetbShouldUpdatePhysicsVolume, nullptr, nullptr },
 	{ UPyCStrCast("bUseAttachParentBound"), (getter)&FGetSets_SceneComponent::GetbUseAttachParentBound, (setter)&FGetSets_SceneComponent::SetbUseAttachParentBound, nullptr, nullptr },
 	{ UPyCStrCast("bVisible"), (getter)&FGetSets_SceneComponent::GetbVisible, (setter)&FGetSets_SceneComponent::SetbVisible, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bVisualizeComponent"), (getter)&FGetSets_SceneComponent::GetbVisualizeComponent, (setter)&FGetSets_SceneComponent::SetbVisualizeComponent, nullptr, nullptr },
 #endif
 	{ nullptr }
@@ -1408,7 +1408,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddLocalOffset(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1455,7 +1455,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddLocalRotation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1502,7 +1502,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddLocalTransform(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1549,7 +1549,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddRelativeLocation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1596,7 +1596,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddRelativeRotation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1643,7 +1643,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddWorldOffset(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1690,7 +1690,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddWorldRotation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1737,7 +1737,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddWorldTransform(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1784,7 +1784,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddWorldTransformKeepScale(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1824,7 +1824,7 @@ struct FMethods_SceneComponent
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg2;
+		EAttachmentRule Arg2{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg2, StaticEnum<EAttachmentRule>(), Arg2))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SceneComponent::K2_AttachToComponent"), TEXT("invalid argument"));
@@ -1836,7 +1836,7 @@ struct FMethods_SceneComponent
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg3;
+		EAttachmentRule Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<EAttachmentRule>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SceneComponent::K2_AttachToComponent"), TEXT("invalid argument"));
@@ -1848,7 +1848,7 @@ struct FMethods_SceneComponent
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg4;
+		EAttachmentRule Arg4{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg4, StaticEnum<EAttachmentRule>(), Arg4))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SceneComponent::K2_AttachToComponent"), TEXT("invalid argument"));
@@ -2008,7 +2008,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetRelativeLocation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -2067,7 +2067,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetRelativeLocationAndRotation(Arg0, Arg1, Arg2, OutParam0, Arg3);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -2114,7 +2114,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetRelativeRotation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -2161,7 +2161,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetRelativeTransform(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -2208,7 +2208,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetWorldLocation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -2267,7 +2267,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetWorldLocationAndRotation(Arg0, Arg1, Arg2, OutParam0, Arg3);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -2314,7 +2314,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetWorldRotation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -2361,7 +2361,7 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetWorldTransform(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -2373,14 +2373,16 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 		static UFunction* Func = USceneComponent::StaticClass()->FindFunctionByName(TEXT("OnRep_AttachChildren"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SceneComponent::OnRep_AttachChildren"), TEXT("Failed to find UFunction 'OnRep_AttachChildren'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2391,14 +2393,16 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 		static UFunction* Func = USceneComponent::StaticClass()->FindFunctionByName(TEXT("OnRep_AttachParent"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SceneComponent::OnRep_AttachParent"), TEXT("Failed to find UFunction 'OnRep_AttachParent'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2409,14 +2413,16 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 		static UFunction* Func = USceneComponent::StaticClass()->FindFunctionByName(TEXT("OnRep_AttachSocketName"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SceneComponent::OnRep_AttachSocketName"), TEXT("Failed to find UFunction 'OnRep_AttachSocketName'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2427,14 +2433,16 @@ struct FMethods_SceneComponent
 			return nullptr;
 		}
 		static UFunction* Func = USceneComponent::StaticClass()->FindFunctionByName(TEXT("OnRep_Transform"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SceneComponent::OnRep_Transform"), TEXT("Failed to find UFunction 'OnRep_Transform'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2452,19 +2460,21 @@ struct FMethods_SceneComponent
 		}
 
 		static UFunction* Func = USceneComponent::StaticClass()->FindFunctionByName(TEXT("OnRep_Visibility"));
-		static FProperty* Prop_OldValue = Func ? Func->FindPropertyByName(TEXT("OldValue")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_OldValue)
-			{
-				Prop_OldValue->CopyCompleteValue(Prop_OldValue->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SceneComponent::OnRep_Visibility"), TEXT("Failed to find UFunction 'OnRep_Visibility'"));
+			return nullptr;
 		}
+		static FProperty* Prop_OldValue = Func->FindPropertyByName(TEXT("OldValue"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_OldValue)
+		{
+			CastFieldChecked<FBoolProperty>(Prop_OldValue)->SetPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2562,7 +2572,7 @@ struct FMethods_SceneComponent
 		{
 			return nullptr;
 		}
-		EComponentMobility::Type Arg0;
+		EComponentMobility::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EComponentMobility::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SceneComponent::SetMobility"), TEXT("invalid argument"));

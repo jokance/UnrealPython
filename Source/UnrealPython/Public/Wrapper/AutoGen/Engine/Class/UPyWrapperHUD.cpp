@@ -789,8 +789,8 @@ struct FMethods_HUD
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		// Call the method
 		InSelf->ValuePtr()->Deproject(Arg0, Arg1, OutParam0, OutParam1);
 

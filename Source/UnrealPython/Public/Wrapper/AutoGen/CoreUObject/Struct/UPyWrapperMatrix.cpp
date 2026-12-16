@@ -369,7 +369,7 @@ struct FMethods_Matrix
 		{
 			return nullptr;
 		}
-		EAxis::Type Arg0;
+		EAxis::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EAxis::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Matrix::GetScaledAxis"), TEXT("invalid argument"));
@@ -396,7 +396,7 @@ struct FMethods_Matrix
 		{
 			return nullptr;
 		}
-		EAxis::Type Arg0;
+		EAxis::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EAxis::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Matrix::GetUnitAxis"), TEXT("invalid argument"));
@@ -514,7 +514,7 @@ struct FMethods_Matrix
 		{
 			return nullptr;
 		}
-		EAxis::Type Arg0;
+		EAxis::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EAxis::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Matrix::SetAxis"), TEXT("invalid argument"));

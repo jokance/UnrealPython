@@ -8,7 +8,6 @@
 #include "Components/PrimitiveComponent.h"
 #include "Engine/EngineTypes.h"
 #include "HLOD/HLODBatchingPolicy.h"
-#include "HitProxies.h"
 #include "SceneTypes.h"
 #include "VT/RuntimeVirtualTextureEnum.h"
 #include "AI/Navigation/NavRelevantInterface.h"
@@ -23,6 +22,9 @@
 #include "HLOD/HLODLevelExclusion.h"
 #include "Engine/HitResult.h"
 #include "PhysicalMaterials/PhysicalMaterial.h"
+#if WITH_EDITORONLY_DATA
+#include "HitProxies.h"
+#endif
 
 
 PyTypeObject UPyWrapperPrimitiveComponentType = {
@@ -423,7 +425,7 @@ struct FGetSets_PrimitiveComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetHitProxyPriority(FUPyWrapperPrimitiveComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperPrimitiveComponent::ValidateInternalState(InSelf))
@@ -1960,7 +1962,7 @@ struct FGetSets_PrimitiveComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbConsiderForActorPlacementWhenHidden(FUPyWrapperPrimitiveComponent* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperPrimitiveComponent::ValidateInternalState(InSelf))
@@ -3196,7 +3198,7 @@ static PyGetSetDef FUPyWrapperPrimitiveComponentGetSets[] = {
 	{ UPyCStrCast("ExcludeFromHLODLevels"), (getter)&FGetSets_PrimitiveComponent::GetExcludeFromHLODLevels, (setter)&FGetSets_PrimitiveComponent::SetExcludeFromHLODLevels, nullptr, nullptr },
 	{ UPyCStrCast("FirstPersonPrimitiveType"), (getter)&FGetSets_PrimitiveComponent::GetFirstPersonPrimitiveType, (setter)&FGetSets_PrimitiveComponent::SetFirstPersonPrimitiveType, nullptr, nullptr },
 	{ UPyCStrCast("HLODBatchingPolicy"), (getter)&FGetSets_PrimitiveComponent::GetHLODBatchingPolicy, (setter)&FGetSets_PrimitiveComponent::SetHLODBatchingPolicy, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("HitProxyPriority"), (getter)&FGetSets_PrimitiveComponent::GetHitProxyPriority, (setter)&FGetSets_PrimitiveComponent::SetHitProxyPriority, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("IndirectLightingCacheQuality"), (getter)&FGetSets_PrimitiveComponent::GetIndirectLightingCacheQuality, (setter)&FGetSets_PrimitiveComponent::SetIndirectLightingCacheQuality, nullptr, nullptr },
@@ -3251,7 +3253,7 @@ static PyGetSetDef FUPyWrapperPrimitiveComponentGetSets[] = {
 	{ UPyCStrCast("bCastShadowAsTwoSided"), (getter)&FGetSets_PrimitiveComponent::GetbCastShadowAsTwoSided, (setter)&FGetSets_PrimitiveComponent::SetbCastShadowAsTwoSided, nullptr, nullptr },
 	{ UPyCStrCast("bCastStaticShadow"), (getter)&FGetSets_PrimitiveComponent::GetbCastStaticShadow, (setter)&FGetSets_PrimitiveComponent::SetbCastStaticShadow, nullptr, nullptr },
 	{ UPyCStrCast("bCastVolumetricTranslucentShadow"), (getter)&FGetSets_PrimitiveComponent::GetbCastVolumetricTranslucentShadow, (setter)&FGetSets_PrimitiveComponent::SetbCastVolumetricTranslucentShadow, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bConsiderForActorPlacementWhenHidden"), (getter)&FGetSets_PrimitiveComponent::GetbConsiderForActorPlacementWhenHidden, (setter)&FGetSets_PrimitiveComponent::SetbConsiderForActorPlacementWhenHidden, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bEmissiveLightSource"), (getter)&FGetSets_PrimitiveComponent::GetbEmissiveLightSource, (setter)&FGetSets_PrimitiveComponent::SetbEmissiveLightSource, nullptr, nullptr },
@@ -3674,7 +3676,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		ERadialImpulseFalloff Arg3;
+		ERadialImpulseFalloff Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<ERadialImpulseFalloff>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::AddRadialForce"), TEXT("invalid argument"));
@@ -3744,7 +3746,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		ERadialImpulseFalloff Arg3;
+		ERadialImpulseFalloff Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<ERadialImpulseFalloff>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::AddRadialImpulse"), TEXT("invalid argument"));
@@ -3909,20 +3911,22 @@ struct FMethods_PrimitiveComponent
 			return nullptr;
 		}
 		static UFunction* Func = UPrimitiveComponent::StaticClass()->FindFunctionByName(TEXT("AllowHLODLevelsExclusion"));
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		bool Result = false;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::AllowHLODLevelsExclusion"), TEXT("Failed to find UFunction 'AllowHLODLevelsExclusion'"));
+			return nullptr;
 		}
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		bool Result = false;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Result = CastFieldChecked<FBoolProperty>(Prop__ReturnValue)->GetPropertyValue_InContainer(Parms);
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return PyBool_FromLong(Result ? 1 : 0);
 	}
 
@@ -4146,7 +4150,7 @@ struct FMethods_PrimitiveComponent
 			}
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const auto ReturnValue = InSelf->ValuePtr()->GetClosestPointOnCollision(Arg0, OutParam0, Arg1);
 
@@ -4201,7 +4205,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		ECollisionChannel Arg0;
+		ECollisionChannel Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ECollisionChannel>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::GetCollisionResponseToChannel"), TEXT("invalid argument"));
@@ -4272,20 +4276,22 @@ struct FMethods_PrimitiveComponent
 			return nullptr;
 		}
 		static UFunction* Func = UPrimitiveComponent::StaticClass()->FindFunctionByName(TEXT("GetExcludeForSpecificHLODLevels"));
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		TArray<int32> Result;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::GetExcludeForSpecificHLODLevels"), TEXT("Failed to find UFunction 'GetExcludeForSpecificHLODLevels'"));
+			return nullptr;
 		}
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		TArray<int32> Result;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		PyObject* PyList = PyList_New(Result.Num());
 		for (int32 i = 0; i < Result.Num(); ++i)
 		{
@@ -4719,7 +4725,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		EComponentPhysicsStateChange Arg1;
+		EComponentPhysicsStateChange Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<EComponentPhysicsStateChange>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::HandlePostMigrationPhysicsStateChanged"), TEXT("invalid argument"));
@@ -4727,24 +4733,36 @@ struct FMethods_PrimitiveComponent
 		}
 
 		static UFunction* Func = UPrimitiveComponent::StaticClass()->FindFunctionByName(TEXT("HandlePostMigrationPhysicsStateChanged"));
-		static FProperty* Prop_ChangedComponent = Func ? Func->FindPropertyByName(TEXT("ChangedComponent")) : nullptr;
-		static FProperty* Prop_StateChange = Func ? Func->FindPropertyByName(TEXT("StateChange")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_ChangedComponent)
-			{
-				Prop_ChangedComponent->CopyCompleteValue(Prop_ChangedComponent->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_StateChange)
-			{
-				Prop_StateChange->CopyCompleteValue(Prop_StateChange->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::HandlePostMigrationPhysicsStateChanged"), TEXT("Failed to find UFunction 'HandlePostMigrationPhysicsStateChanged'"));
+			return nullptr;
 		}
+		static FProperty* Prop_ChangedComponent = Func->FindPropertyByName(TEXT("ChangedComponent"));
+		static FProperty* Prop_StateChange = Func->FindPropertyByName(TEXT("StateChange"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_ChangedComponent)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_ChangedComponent)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		if (Prop_StateChange)
+		{
+			if (FEnumProperty* EnumProp = CastField<FEnumProperty>(Prop_StateChange))
+			{
+				if (FNumericProperty* UnderlyingProp = EnumProp->GetUnderlyingProperty())
+				{
+					UnderlyingProp->SetIntPropertyValue(EnumProp->ContainerPtrToValuePtr<void>(Parms), static_cast<int64>(Arg1));
+				}
+			}
+			else if (FByteProperty* ByteProp = CastField<FByteProperty>(Prop_StateChange))
+			{
+				ByteProp->SetPropertyValue_InContainer(Parms, static_cast<uint8>(Arg1));
+			}
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -4842,7 +4860,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		EHLODLevelExclusion Arg0;
+		EHLODLevelExclusion Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EHLODLevelExclusion>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::IsExcludedFromHLODLevel"), TEXT("invalid argument"));
@@ -4980,10 +4998,10 @@ struct FMethods_PrimitiveComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		FName OutParam2;
-		FHitResult OutParam3;
+		FHitResult OutParam3{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->K2_BoxOverlapComponent(Arg0, Arg1, Arg2, Arg3, Arg4, OutParam0, OutParam1, OutParam2, OutParam3);
 
@@ -5104,10 +5122,10 @@ struct FMethods_PrimitiveComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		FName OutParam2;
-		FHitResult OutParam3;
+		FHitResult OutParam3{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->K2_LineTraceComponent(Arg0, Arg1, Arg2, Arg3, Arg4, OutParam0, OutParam1, OutParam2, OutParam3);
 
@@ -5198,10 +5216,10 @@ struct FMethods_PrimitiveComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		FName OutParam2;
-		FHitResult OutParam3;
+		FHitResult OutParam3{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->K2_SphereOverlapComponent(Arg0, Arg1, Arg2, Arg3, Arg4, OutParam0, OutParam1, OutParam2, OutParam3);
 
@@ -5304,10 +5322,10 @@ struct FMethods_PrimitiveComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		FName OutParam2;
-		FHitResult OutParam3;
+		FHitResult OutParam3{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->K2_SphereTraceComponent(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, OutParam0, OutParam1, OutParam2, OutParam3);
 
@@ -5826,7 +5844,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		ECollisionEnabled::Type Arg0;
+		ECollisionEnabled::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ECollisionEnabled::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetCollisionEnabled"), TEXT("invalid argument"));
@@ -5843,7 +5861,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		ECollisionChannel Arg0;
+		ECollisionChannel Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ECollisionChannel>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetCollisionObjectType"), TEXT("invalid argument"));
@@ -5894,7 +5912,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		ECollisionResponse Arg0;
+		ECollisionResponse Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ECollisionResponse>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetCollisionResponseToAllChannels"), TEXT("invalid argument"));
@@ -5916,7 +5934,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		ECollisionChannel Arg0;
+		ECollisionChannel Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<ECollisionChannel>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetCollisionResponseToChannel"), TEXT("invalid argument"));
@@ -5928,7 +5946,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		ECollisionResponse Arg1;
+		ECollisionResponse Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<ECollisionResponse>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetCollisionResponseToChannel"), TEXT("invalid argument"));
@@ -5945,7 +5963,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		EDOFMode::Type Arg0;
+		EDOFMode::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EDOFMode::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetConstraintMode"), TEXT("invalid argument"));
@@ -5996,7 +6014,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		ERendererStencilMask Arg0;
+		ERendererStencilMask Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ERendererStencilMask>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetCustomDepthStencilWriteMask"), TEXT("invalid argument"));
@@ -6473,19 +6491,21 @@ struct FMethods_PrimitiveComponent
 		}
 
 		static UFunction* Func = UPrimitiveComponent::StaticClass()->FindFunctionByName(TEXT("SetExcludeForSpecificHLODLevels"));
-		static FProperty* Prop_InExcludeForSpecificHLODLevels = Func ? Func->FindPropertyByName(TEXT("InExcludeForSpecificHLODLevels")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_InExcludeForSpecificHLODLevels)
-			{
-				Prop_InExcludeForSpecificHLODLevels->CopyCompleteValue(Prop_InExcludeForSpecificHLODLevels->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetExcludeForSpecificHLODLevels"), TEXT("Failed to find UFunction 'SetExcludeForSpecificHLODLevels'"));
+			return nullptr;
 		}
+		static FProperty* Prop_InExcludeForSpecificHLODLevels = Func->FindPropertyByName(TEXT("InExcludeForSpecificHLODLevels"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_InExcludeForSpecificHLODLevels)
+		{
+			Prop_InExcludeForSpecificHLODLevels->CopyCompleteValue(Prop_InExcludeForSpecificHLODLevels->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -6517,7 +6537,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		EHLODLevelExclusion Arg0;
+		EHLODLevelExclusion Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EHLODLevelExclusion>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetExcludedFromHLODLevel"), TEXT("invalid argument"));
@@ -6546,7 +6566,7 @@ struct FMethods_PrimitiveComponent
 		{
 			return nullptr;
 		}
-		EFirstPersonPrimitiveType Arg0;
+		EFirstPersonPrimitiveType Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EFirstPersonPrimitiveType>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PrimitiveComponent::SetFirstPersonPrimitiveType"), TEXT("invalid argument"));

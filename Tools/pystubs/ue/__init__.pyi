@@ -75485,8 +75485,22 @@ class UPyTestClassSparseData(StructBase):
     IntFromSparseData: int
 
 
+class UPyTestDelegateStruct(StructBase):
+    Delegate: DelegateBase
+    MulticastDelegate: MulticastDelegateBase
+
+
 class UPyTestInnerStruct(StructBase):
     IntValue: int
+
+
+class UPyTestNativeBaseStruct(StructBase):
+    BaseToken: int
+    AlignedTransform: Transform
+
+
+class UPyTestObjectHolderStruct(StructBase):
+    HeldObject: Object
 
 
 class UPyTestStruct(StructBase):
@@ -133855,6 +133869,8 @@ class UMGSequenceTickManager(Object):
 
 
 class UPyCallableForDelegate(Object, UPythonResourceOwner):
+    DelegateSignature: Function
+
     def CallPython(self) -> None:
         ...
 
@@ -133876,6 +133892,7 @@ class UPyTestObject(Object, UPyTestChildInterface, UPyTestOtherInterface):
     FieldPath: FieldPath
     StructFieldPath: FieldPath
     StringArray: list[str]
+    FixedIntArray: int
     StringSet: set[str]
     StringIntMap: dict[str, int]
     Delegate: DelegateBase
@@ -133982,7 +133999,15 @@ class UPyTestObject(Object, UPyTestChildInterface, UPyTestOtherInterface):
     def FuncTakingPyTestStructDefault(self, InStruct: UPyTestStruct=UPyTestStruct()) -> None:
         ...
 
+    @staticmethod
+    def GetObjectFromInstancedStruct(InStruct: InstancedStruct) -> Object:
+        ...
+
     def IsBoolSet(self) -> bool:
+        ...
+
+    @staticmethod
+    def MakeInstancedStructWithObject(InObject: Object) -> InstancedStruct:
         ...
 
     def MulticastDelegatePropertyCallback(self, InStr: str) -> None:
@@ -133990,6 +134015,9 @@ class UPyTestObject(Object, UPyTestChildInterface, UPyTestOtherInterface):
 
     @staticmethod
     def ReturnArray() -> list[int]:
+        ...
+
+    def ReturnDelegateCopy(self) -> DelegateBase:
         ...
 
     @staticmethod
@@ -134005,6 +134033,22 @@ class UPyTestObject(Object, UPyTestChildInterface, UPyTestOtherInterface):
         ...
 
     def TestDefaultArgs(self, Arg1: float, Arg2: int=42, Arg3: str='Hello', Arg4: str="") -> None:
+        ...
+
+    @staticmethod
+    def TestGeneratedStructVirtualBase(InStruct: ScriptStruct) -> bool:
+        ...
+
+    @staticmethod
+    def TestGetAuthoritativeClass(InClass: Class | type) -> Class | type:
+        ...
+
+    @staticmethod
+    def TestPropertyDefEquality() -> bool:
+        ...
+
+    @staticmethod
+    def TestReparentedClassIntegrity(InClass: Class | type, InFuncName: str, InPropName: str, InMetaKey: str, InExpectedMetaValue: str, bExpectAbstract: bool) -> bool:
         ...
 
 
@@ -187491,6 +187535,9 @@ class UPyRuntimeScriptExportHelperLibrary(BlueprintFunctionLibrary):
 class UPySettings(DeveloperSettings):
     AdditionalPaths: list[DirectoryPath]
     bAutoReloadScripts: bool
+    bEnableDebugServer: bool
+    DebugServerBindAddress: str
+    DebugServerPort: int
 
 
 class UPyTestChildObject(UPyTestObject):

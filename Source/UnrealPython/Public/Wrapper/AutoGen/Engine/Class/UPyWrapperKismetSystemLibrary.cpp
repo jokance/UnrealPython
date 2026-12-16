@@ -23,8 +23,10 @@
 #include "Components/SceneComponent.h"
 #include "Engine/Texture2D.h"
 #include "Engine/TimerHandle.h"
-#include "UObject/PropertyAccessUtil.h"
 #include "Engine/CollisionProfile.h"
+#if WITH_EDITOR
+#include "UObject/PropertyAccessUtil.h"
+#endif
 
 
 PyTypeObject UPyWrapperKismetSystemLibraryType = {
@@ -806,7 +808,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg5;
+		ETraceTypeQuery Arg5{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg5, StaticEnum<ETraceTypeQuery>(), Arg5))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceMulti"), TEXT("invalid argument"));
@@ -868,7 +870,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceMulti"), TEXT("invalid argument"));
@@ -1075,7 +1077,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceMultiByProfile"), TEXT("invalid argument"));
@@ -1308,7 +1310,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceMultiForObjects"), TEXT("invalid argument"));
@@ -1453,7 +1455,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg5;
+		ETraceTypeQuery Arg5{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg5, StaticEnum<ETraceTypeQuery>(), Arg5))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceSingle"), TEXT("invalid argument"));
@@ -1515,7 +1517,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceSingle"), TEXT("invalid argument"));
@@ -1567,7 +1569,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::BoxTraceSingle(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, OutParam0, Arg9, Arg10, Arg11, Arg12);
 
@@ -1716,7 +1718,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceSingleByProfile"), TEXT("invalid argument"));
@@ -1768,7 +1770,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::BoxTraceSingleByProfile(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, OutParam0, Arg9, Arg10, Arg11, Arg12);
 
@@ -1943,7 +1945,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceSingleForObjects"), TEXT("invalid argument"));
@@ -1995,7 +1997,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::BoxTraceSingleForObjects(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, OutParam0, Arg9, Arg10, Arg11, Arg12);
 
@@ -2923,7 +2925,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg5;
+		ETraceTypeQuery Arg5{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg5, StaticEnum<ETraceTypeQuery>(), Arg5))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceMulti"), TEXT("invalid argument"));
@@ -2985,7 +2987,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceMulti"), TEXT("invalid argument"));
@@ -3192,7 +3194,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceMultiByProfile"), TEXT("invalid argument"));
@@ -3425,7 +3427,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceMultiForObjects"), TEXT("invalid argument"));
@@ -3570,7 +3572,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg5;
+		ETraceTypeQuery Arg5{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg5, StaticEnum<ETraceTypeQuery>(), Arg5))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceSingle"), TEXT("invalid argument"));
@@ -3632,7 +3634,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceSingle"), TEXT("invalid argument"));
@@ -3684,7 +3686,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::CapsuleTraceSingle(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, OutParam0, Arg9, Arg10, Arg11, Arg12);
 
@@ -3833,7 +3835,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceSingleByProfile"), TEXT("invalid argument"));
@@ -3885,7 +3887,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::CapsuleTraceSingleByProfile(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, OutParam0, Arg9, Arg10, Arg11, Arg12);
 
@@ -4060,7 +4062,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg8;
+		EDrawDebugTrace::Type Arg8{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg8, StaticEnum<EDrawDebugTrace::Type>(), Arg8))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceSingleForObjects"), TEXT("invalid argument"));
@@ -4112,7 +4114,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::CapsuleTraceSingleForObjects(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, Arg8, OutParam0, Arg9, Arg10, Arg11, Arg12);
 
@@ -6669,25 +6671,27 @@ struct FMethods_KismetSystemLibrary
 		}
 
 		static UFunction* Func = UKismetSystemLibrary::StaticClass()->FindFunctionByName(TEXT("GetClassFromSoftPath"));
-		static FProperty* Prop_Path = Func ? Func->FindPropertyByName(TEXT("Path")) : nullptr;
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		UClass* Result = nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Path)
-			{
-				Prop_Path->CopyCompleteValue(Prop_Path->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			GetMutableDefault<UKismetSystemLibrary>()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::GetClassFromSoftPath"), TEXT("Failed to find UFunction 'GetClassFromSoftPath'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Path = Func->FindPropertyByName(TEXT("Path"));
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		UClass* Result = nullptr;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Path)
+		{
+			Prop_Path->CopyCompleteValue(Prop_Path->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		GetMutableDefault<UKismetSystemLibrary>()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Result = Cast<TRemovePointer<decltype(Result)>::Type>(CastFieldChecked<FObjectPropertyBase>(Prop__ReturnValue)->GetObjectPropertyValue_InContainer(Parms));
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return UPyConversion::Pythonize(Result);
 	}
 
@@ -6720,8 +6724,8 @@ struct FMethods_KismetSystemLibrary
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		float OutParam2 = 0.0f;
 		// Call the method
 		UKismetSystemLibrary::GetComponentBounds(Arg0, OutParam0, OutParam1, OutParam2);
@@ -7079,25 +7083,27 @@ struct FMethods_KismetSystemLibrary
 		}
 
 		static UFunction* Func = UKismetSystemLibrary::StaticClass()->FindFunctionByName(TEXT("GetObjectFromSoftPath"));
-		static FProperty* Prop_Path = Func ? Func->FindPropertyByName(TEXT("Path")) : nullptr;
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		UObject* Result = nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Path)
-			{
-				Prop_Path->CopyCompleteValue(Prop_Path->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			GetMutableDefault<UKismetSystemLibrary>()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::GetObjectFromSoftPath"), TEXT("Failed to find UFunction 'GetObjectFromSoftPath'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Path = Func->FindPropertyByName(TEXT("Path"));
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		UObject* Result = nullptr;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Path)
+		{
+			Prop_Path->CopyCompleteValue(Prop_Path->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		GetMutableDefault<UKismetSystemLibrary>()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Result = Cast<TRemovePointer<decltype(Result)>::Type>(CastFieldChecked<FObjectPropertyBase>(Prop__ReturnValue)->GetObjectPropertyValue_InContainer(Parms));
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return UPyConversion::Pythonize(Result);
 	}
 
@@ -8533,7 +8539,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg3;
+		ETraceTypeQuery Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<ETraceTypeQuery>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceMulti"), TEXT("invalid argument"));
@@ -8595,7 +8601,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg6;
+		EDrawDebugTrace::Type Arg6{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg6, StaticEnum<EDrawDebugTrace::Type>(), Arg6))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceMulti"), TEXT("invalid argument"));
@@ -8778,7 +8784,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg6;
+		EDrawDebugTrace::Type Arg6{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg6, StaticEnum<EDrawDebugTrace::Type>(), Arg6))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceMultiByProfile"), TEXT("invalid argument"));
@@ -8987,7 +8993,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg6;
+		EDrawDebugTrace::Type Arg6{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg6, StaticEnum<EDrawDebugTrace::Type>(), Arg6))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceMultiForObjects"), TEXT("invalid argument"));
@@ -9108,7 +9114,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg3;
+		ETraceTypeQuery Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<ETraceTypeQuery>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceSingle"), TEXT("invalid argument"));
@@ -9170,7 +9176,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg6;
+		EDrawDebugTrace::Type Arg6{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg6, StaticEnum<EDrawDebugTrace::Type>(), Arg6))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceSingle"), TEXT("invalid argument"));
@@ -9222,7 +9228,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::LineTraceSingle(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, OutParam0, Arg7, Arg8, Arg9, Arg10);
 
@@ -9347,7 +9353,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg6;
+		EDrawDebugTrace::Type Arg6{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg6, StaticEnum<EDrawDebugTrace::Type>(), Arg6))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceSingleByProfile"), TEXT("invalid argument"));
@@ -9399,7 +9405,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::LineTraceSingleByProfile(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, OutParam0, Arg7, Arg8, Arg9, Arg10);
 
@@ -9550,7 +9556,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg6;
+		EDrawDebugTrace::Type Arg6{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg6, StaticEnum<EDrawDebugTrace::Type>(), Arg6))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceSingleForObjects"), TEXT("invalid argument"));
@@ -9602,7 +9608,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::LineTraceSingleForObjects(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, OutParam0, Arg7, Arg8, Arg9, Arg10);
 
@@ -11217,7 +11223,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EPropertyAccessChangeNotifyMode Arg3;
+		EPropertyAccessChangeNotifyMode Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<EPropertyAccessChangeNotifyMode>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SetEditorProperty"), TEXT("invalid argument"));
@@ -12344,7 +12350,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg4;
+		ETraceTypeQuery Arg4{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg4, StaticEnum<ETraceTypeQuery>(), Arg4))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceMulti"), TEXT("invalid argument"));
@@ -12406,7 +12412,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg7;
+		EDrawDebugTrace::Type Arg7{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg7, StaticEnum<EDrawDebugTrace::Type>(), Arg7))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceMulti"), TEXT("invalid argument"));
@@ -12601,7 +12607,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg7;
+		EDrawDebugTrace::Type Arg7{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg7, StaticEnum<EDrawDebugTrace::Type>(), Arg7))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceMultiByProfile"), TEXT("invalid argument"));
@@ -12822,7 +12828,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg7;
+		EDrawDebugTrace::Type Arg7{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg7, StaticEnum<EDrawDebugTrace::Type>(), Arg7))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceMultiForObjects"), TEXT("invalid argument"));
@@ -12955,7 +12961,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg4;
+		ETraceTypeQuery Arg4{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg4, StaticEnum<ETraceTypeQuery>(), Arg4))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceSingle"), TEXT("invalid argument"));
@@ -13017,7 +13023,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg7;
+		EDrawDebugTrace::Type Arg7{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg7, StaticEnum<EDrawDebugTrace::Type>(), Arg7))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceSingle"), TEXT("invalid argument"));
@@ -13069,7 +13075,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::SphereTraceSingle(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, OutParam0, Arg8, Arg9, Arg10, Arg11);
 
@@ -13206,7 +13212,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg7;
+		EDrawDebugTrace::Type Arg7{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg7, StaticEnum<EDrawDebugTrace::Type>(), Arg7))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceSingleByProfile"), TEXT("invalid argument"));
@@ -13258,7 +13264,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::SphereTraceSingleByProfile(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, OutParam0, Arg8, Arg9, Arg10, Arg11);
 
@@ -13421,7 +13427,7 @@ struct FMethods_KismetSystemLibrary
 		{
 			return nullptr;
 		}
-		EDrawDebugTrace::Type Arg7;
+		EDrawDebugTrace::Type Arg7{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg7, StaticEnum<EDrawDebugTrace::Type>(), Arg7))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceSingleForObjects"), TEXT("invalid argument"));
@@ -13473,7 +13479,7 @@ struct FMethods_KismetSystemLibrary
 			}
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = UKismetSystemLibrary::SphereTraceSingleForObjects(Arg0, Arg1, Arg2, Arg3, Arg4, Arg5, Arg6, Arg7, OutParam0, Arg8, Arg9, Arg10, Arg11);
 

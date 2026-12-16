@@ -1071,8 +1071,8 @@ struct FMethods_PlayerCameraManager
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FRotator OutParam1;
+		FVector OutParam0{};
+		FRotator OutParam1{};
 		float OutParam2 = 0.0f;
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->BlueprintUpdateCamera(Arg0, OutParam0, OutParam1, OutParam2);
@@ -1245,7 +1245,7 @@ struct FMethods_PlayerCameraManager
 			return nullptr;
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		InSelf->ValuePtr()->PhotographyCameraModify(Arg0, Arg1, Arg2, OutParam0);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -1723,14 +1723,16 @@ struct FMethods_PlayerCameraManager
 			return nullptr;
 		}
 		static UFunction* Func = APlayerCameraManager::StaticClass()->FindFunctionByName(TEXT("SwapPendingViewTargetWhenUsingClientSideCameraUpdates"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerCameraManager::SwapPendingViewTargetWhenUsingClientSideCameraUpdates"), TEXT("Failed to find UFunction 'SwapPendingViewTargetWhenUsingClientSideCameraUpdates'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 

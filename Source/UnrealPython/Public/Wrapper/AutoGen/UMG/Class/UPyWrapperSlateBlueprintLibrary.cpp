@@ -79,8 +79,8 @@ struct FMethods_SlateBlueprintLibrary
 			return nullptr;
 		}
 
-		FVector2D OutParam0;
-		FVector2D OutParam1;
+		FVector2D OutParam0{};
+		FVector2D OutParam1{};
 		// Call the method
 		USlateBlueprintLibrary::AbsoluteToViewport(Arg0, Arg1, OutParam0, OutParam1);
 
@@ -279,8 +279,8 @@ struct FMethods_SlateBlueprintLibrary
 			return nullptr;
 		}
 
-		FVector2D OutParam0;
-		FVector2D OutParam1;
+		FVector2D OutParam0{};
+		FVector2D OutParam1{};
 		// Call the method
 		USlateBlueprintLibrary::LocalToViewport(Arg0, Arg1, Arg2, OutParam0, OutParam1);
 
@@ -385,7 +385,7 @@ struct FMethods_SlateBlueprintLibrary
 			return nullptr;
 		}
 
-		FVector2D OutParam0;
+		FVector2D OutParam0{};
 		USlateBlueprintLibrary::ScreenToViewport(Arg0, Arg1, OutParam0);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -428,7 +428,7 @@ struct FMethods_SlateBlueprintLibrary
 			}
 		}
 
-		FVector2D OutParam0;
+		FVector2D OutParam0{};
 		USlateBlueprintLibrary::ScreenToWidgetAbsolute(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -483,7 +483,7 @@ struct FMethods_SlateBlueprintLibrary
 			}
 		}
 
-		FVector2D OutParam0;
+		FVector2D OutParam0{};
 		USlateBlueprintLibrary::ScreenToWidgetLocal(Arg0, Arg1, Arg2, OutParam0, Arg3);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}

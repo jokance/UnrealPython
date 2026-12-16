@@ -13,11 +13,13 @@
 #include "Animation/AnimInstance.h"
 #include "ClothingSimulationInteractor.h"
 #include "PhysicsEngine/ConstraintInstance.h"
-#include "UObject/Object.h"
 #include "Engine/SkeletalMesh.h"
 #include "Animation/AnimationAsset.h"
 #include "Engine/EngineTypes.h"
 #include "Animation/PoseSnapshot.h"
+#if WITH_EDITOR
+#include "UObject/Object.h"
+#endif
 
 
 PyTypeObject UPyWrapperSkeletalMeshComponentType = {
@@ -451,7 +453,7 @@ struct FGetSets_SkeletalMeshComponent
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_ClothingSimulationInstances(), "ClothingSimulationInstances");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_DefaultAnimatingRigOverride()
 	{
 		static bool bInitialized = false;
@@ -951,7 +953,7 @@ struct FGetSets_SkeletalMeshComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_SkeletalMeshAsset()
 	{
 		static bool bInitialized = false;
@@ -1702,7 +1704,7 @@ struct FGetSets_SkeletalMeshComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bOverrideDefaultAnimatingRig()
 	{
 		static bool bInitialized = false;
@@ -1940,7 +1942,7 @@ struct FGetSets_SkeletalMeshComponent
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bUpdateAnimationInEditor()
 	{
 		static bool bInitialized = false;
@@ -1978,7 +1980,7 @@ struct FGetSets_SkeletalMeshComponent
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bUpdateClothInEditor()
 	{
 		static bool bInitialized = false;
@@ -2160,7 +2162,7 @@ static PyGetSetDef FUPyWrapperSkeletalMeshComponentGetSets[] = {
 	{ UPyCStrCast("ClothTeleportMode"), (getter)&FGetSets_SkeletalMeshComponent::GetClothTeleportMode, (setter)&FGetSets_SkeletalMeshComponent::SetClothTeleportMode, nullptr, nullptr },
 	{ UPyCStrCast("ClothVelocityScale"), (getter)&FGetSets_SkeletalMeshComponent::GetClothVelocityScale, (setter)&FGetSets_SkeletalMeshComponent::SetClothVelocityScale, nullptr, nullptr },
 	{ UPyCStrCast("ClothingSimulationInstances"), (getter)&FGetSets_SkeletalMeshComponent::GetClothingSimulationInstances, (setter)&FGetSets_SkeletalMeshComponent::SetClothingSimulationInstances, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("DefaultAnimatingRigOverride"), (getter)&FGetSets_SkeletalMeshComponent::GetDefaultAnimatingRigOverride, (setter)&FGetSets_SkeletalMeshComponent::SetDefaultAnimatingRigOverride, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("FilteredAnimCurves"), (getter)&FGetSets_SkeletalMeshComponent::GetFilteredAnimCurves, (setter)&FGetSets_SkeletalMeshComponent::SetFilteredAnimCurves, nullptr, nullptr },
@@ -2178,7 +2180,7 @@ static PyGetSetDef FUPyWrapperSkeletalMeshComponentGetSets[] = {
 	{ UPyCStrCast("PostProcessAnimBPLODThreshold"), (getter)&FGetSets_SkeletalMeshComponent::GetPostProcessAnimBPLODThreshold, (setter)&FGetSets_SkeletalMeshComponent::SetPostProcessAnimBPLODThreshold, nullptr, nullptr },
 	{ UPyCStrCast("PostProcessAnimInstance"), (getter)&FGetSets_SkeletalMeshComponent::GetPostProcessAnimInstance, (setter)&FGetSets_SkeletalMeshComponent::SetPostProcessAnimInstance, nullptr, nullptr },
 	{ UPyCStrCast("RootBoneTranslation"), (getter)&FGetSets_SkeletalMeshComponent::GetRootBoneTranslation, (setter)&FGetSets_SkeletalMeshComponent::SetRootBoneTranslation, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("SkeletalMeshAsset"), (getter)&FGetSets_SkeletalMeshComponent::GetSkeletalMeshAsset, (setter)&FGetSets_SkeletalMeshComponent::SetSkeletalMeshAsset, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("TeleportDistanceThreshold"), (getter)&FGetSets_SkeletalMeshComponent::GetTeleportDistanceThreshold, (setter)&FGetSets_SkeletalMeshComponent::SetTeleportDistanceThreshold, nullptr, nullptr },
@@ -2206,7 +2208,7 @@ static PyGetSetDef FUPyWrapperSkeletalMeshComponentGetSets[] = {
 	{ UPyCStrCast("bNoSkeletonUpdate"), (getter)&FGetSets_SkeletalMeshComponent::GetbNoSkeletonUpdate, (setter)&FGetSets_SkeletalMeshComponent::SetbNoSkeletonUpdate, nullptr, nullptr },
 	{ UPyCStrCast("bOldForceRefPose"), (getter)&FGetSets_SkeletalMeshComponent::GetbOldForceRefPose, (setter)&FGetSets_SkeletalMeshComponent::SetbOldForceRefPose, nullptr, nullptr },
 	{ UPyCStrCast("bOnlyAllowAutonomousTickPose"), (getter)&FGetSets_SkeletalMeshComponent::GetbOnlyAllowAutonomousTickPose, (setter)&FGetSets_SkeletalMeshComponent::SetbOnlyAllowAutonomousTickPose, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bOverrideDefaultAnimatingRig"), (getter)&FGetSets_SkeletalMeshComponent::GetbOverrideDefaultAnimatingRig, (setter)&FGetSets_SkeletalMeshComponent::SetbOverrideDefaultAnimatingRig, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bPauseAnims"), (getter)&FGetSets_SkeletalMeshComponent::GetbPauseAnims, (setter)&FGetSets_SkeletalMeshComponent::SetbPauseAnims, nullptr, nullptr },
@@ -2217,10 +2219,10 @@ static PyGetSetDef FUPyWrapperSkeletalMeshComponentGetSets[] = {
 	{ UPyCStrCast("bSkipBoundsUpdateWhenInterpolating"), (getter)&FGetSets_SkeletalMeshComponent::GetbSkipBoundsUpdateWhenInterpolating, (setter)&FGetSets_SkeletalMeshComponent::SetbSkipBoundsUpdateWhenInterpolating, nullptr, nullptr },
 	{ UPyCStrCast("bSkipKinematicUpdateWhenInterpolating"), (getter)&FGetSets_SkeletalMeshComponent::GetbSkipKinematicUpdateWhenInterpolating, (setter)&FGetSets_SkeletalMeshComponent::SetbSkipKinematicUpdateWhenInterpolating, nullptr, nullptr },
 	{ UPyCStrCast("bSuppressNotifyEventDispatch"), (getter)&FGetSets_SkeletalMeshComponent::GetbSuppressNotifyEventDispatch, (setter)&FGetSets_SkeletalMeshComponent::SetbSuppressNotifyEventDispatch, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bUpdateAnimationInEditor"), (getter)&FGetSets_SkeletalMeshComponent::GetbUpdateAnimationInEditor, (setter)&FGetSets_SkeletalMeshComponent::SetbUpdateAnimationInEditor, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bUpdateClothInEditor"), (getter)&FGetSets_SkeletalMeshComponent::GetbUpdateClothInEditor, (setter)&FGetSets_SkeletalMeshComponent::SetbUpdateClothInEditor, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bUpdateJointsFromAnimation"), (getter)&FGetSets_SkeletalMeshComponent::GetbUpdateJointsFromAnimation, (setter)&FGetSets_SkeletalMeshComponent::SetbUpdateJointsFromAnimation, nullptr, nullptr },
@@ -3400,7 +3402,7 @@ struct FMethods_SkeletalMeshComponent
 			}
 		}
 
-		FQuat OutParam0;
+		FQuat OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetQuaternionAttribute(Arg0, Arg1, Arg2, OutParam0, Arg3);
 
@@ -3730,7 +3732,7 @@ struct FMethods_SkeletalMeshComponent
 			}
 		}
 
-		FTransform OutParam0;
+		FTransform OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetTransformAttribute(Arg0, Arg1, Arg2, OutParam0, Arg3);
 
@@ -3875,7 +3877,7 @@ struct FMethods_SkeletalMeshComponent
 			}
 		}
 
-		FVector OutParam0;
+		FVector OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetVectorAttribute(Arg0, Arg1, Arg2, OutParam0, Arg3);
 
@@ -4026,8 +4028,8 @@ struct FMethods_SkeletalMeshComponent
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		FName OutParam2;
 		float OutParam3 = 0.0f;
 		// Call the method
@@ -5028,7 +5030,7 @@ struct FMethods_SkeletalMeshComponent
 		{
 			return nullptr;
 		}
-		EAnimationMode::Type Arg0;
+		EAnimationMode::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EAnimationMode::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SkeletalMeshComponent::SetAnimationMode"), TEXT("invalid argument"));

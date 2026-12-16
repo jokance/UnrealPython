@@ -15,7 +15,7 @@ PyTypeObject UPyWrapperWidgetTreeType = {
 
 struct FGetSets_WidgetTree
 {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_AllWidgets()
 	{
 		static bool bInitialized = false;
@@ -116,7 +116,7 @@ struct FGetSets_WidgetTree
 
 
 static PyGetSetDef FUPyWrapperWidgetTreeGetSets[] = {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AllWidgets"), (getter)&FGetSets_WidgetTree::GetAllWidgets, (setter)&FGetSets_WidgetTree::SetAllWidgets, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("NamedSlotBindings"), (getter)&FGetSets_WidgetTree::GetNamedSlotBindings, (setter)&FGetSets_WidgetTree::SetNamedSlotBindings, nullptr, nullptr },

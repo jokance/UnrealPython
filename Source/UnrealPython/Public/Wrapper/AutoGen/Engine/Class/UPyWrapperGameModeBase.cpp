@@ -760,19 +760,21 @@ struct FMethods_GameModeBase
 		}
 
 		static UFunction* Func = AGameModeBase::StaticClass()->FindFunctionByName(TEXT("InitializeHUDForPlayer"));
-		static FProperty* Prop_NewPlayer = Func ? Func->FindPropertyByName(TEXT("NewPlayer")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_NewPlayer)
-			{
-				Prop_NewPlayer->CopyCompleteValue(Prop_NewPlayer->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameModeBase::InitializeHUDForPlayer"), TEXT("Failed to find UFunction 'InitializeHUDForPlayer'"));
+			return nullptr;
 		}
+		static FProperty* Prop_NewPlayer = Func->FindPropertyByName(TEXT("NewPlayer"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_NewPlayer)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_NewPlayer)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -921,24 +923,26 @@ struct FMethods_GameModeBase
 		}
 
 		static UFunction* Func = AGameModeBase::StaticClass()->FindFunctionByName(TEXT("K2_OnSwapPlayerControllers"));
-		static FProperty* Prop_OldPC = Func ? Func->FindPropertyByName(TEXT("OldPC")) : nullptr;
-		static FProperty* Prop_NewPC = Func ? Func->FindPropertyByName(TEXT("NewPC")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_OldPC)
-			{
-				Prop_OldPC->CopyCompleteValue(Prop_OldPC->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_NewPC)
-			{
-				Prop_NewPC->CopyCompleteValue(Prop_NewPC->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameModeBase::K2_OnSwapPlayerControllers"), TEXT("Failed to find UFunction 'K2_OnSwapPlayerControllers'"));
+			return nullptr;
 		}
+		static FProperty* Prop_OldPC = Func->FindPropertyByName(TEXT("OldPC"));
+		static FProperty* Prop_NewPC = Func->FindPropertyByName(TEXT("NewPC"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_OldPC)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_OldPC)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		if (Prop_NewPC)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_NewPC)->SetObjectPropertyValue_InContainer(Parms, Arg1);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 

@@ -2025,24 +2025,26 @@ struct FMethods_PlayerController
 		}
 
 		static UFunction* Func = APlayerController::StaticClass()->FindFunctionByName(TEXT("ClientPlayForceFeedback_Internal"));
-		static FProperty* Prop_ForceFeedbackEffect = Func ? Func->FindPropertyByName(TEXT("ForceFeedbackEffect")) : nullptr;
-		static FProperty* Prop_Params = Func ? Func->FindPropertyByName(TEXT("Params")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_ForceFeedbackEffect)
-			{
-				Prop_ForceFeedbackEffect->CopyCompleteValue(Prop_ForceFeedbackEffect->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_Params)
-			{
-				Prop_Params->CopyCompleteValue(Prop_Params->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::ClientPlayForceFeedback_Internal"), TEXT("Failed to find UFunction 'ClientPlayForceFeedback_Internal'"));
+			return nullptr;
 		}
+		static FProperty* Prop_ForceFeedbackEffect = Func->FindPropertyByName(TEXT("ForceFeedbackEffect"));
+		static FProperty* Prop_Params = Func->FindPropertyByName(TEXT("Params"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_ForceFeedbackEffect)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_ForceFeedbackEffect)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		if (Prop_Params)
+		{
+			Prop_Params->CopyCompleteValue(Prop_Params->ContainerPtrToValuePtr<void>(Parms), &Arg1);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -3001,7 +3003,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		ETravelType Arg1;
+		ETravelType Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<ETravelType>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::ClientTravel"), TEXT("invalid argument"));
@@ -3059,7 +3061,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		ETravelType Arg1;
+		ETravelType Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<ETravelType>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::ClientTravelInternal"), TEXT("invalid argument"));
@@ -3341,8 +3343,8 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->DeprojectMousePositionToWorld(OutParam0, OutParam1);
 
@@ -3393,8 +3395,8 @@ struct FMethods_PlayerController
 			return nullptr;
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->DeprojectScreenPositionToWorld(Arg0, Arg1, OutParam0, OutParam1);
 
@@ -3473,7 +3475,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg0;
+		ETraceTypeQuery Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<ETraceTypeQuery>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::GetHitResultUnderCursorByChannel"), TEXT("invalid argument"));
@@ -3492,7 +3494,7 @@ struct FMethods_PlayerController
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetHitResultUnderCursorByChannel(Arg0, Arg1, OutParam0);
 
@@ -3567,7 +3569,7 @@ struct FMethods_PlayerController
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetHitResultUnderCursorForObjects(Arg0, Arg1, OutParam0);
 
@@ -3597,7 +3599,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		ETouchIndex::Type Arg0;
+		ETouchIndex::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<ETouchIndex::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::GetHitResultUnderFingerByChannel"), TEXT("invalid argument"));
@@ -3609,7 +3611,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		ETraceTypeQuery Arg1;
+		ETraceTypeQuery Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<ETraceTypeQuery>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::GetHitResultUnderFingerByChannel"), TEXT("invalid argument"));
@@ -3628,7 +3630,7 @@ struct FMethods_PlayerController
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetHitResultUnderFingerByChannel(Arg0, Arg1, Arg2, OutParam0);
 
@@ -3658,7 +3660,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		ETouchIndex::Type Arg0;
+		ETouchIndex::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<ETouchIndex::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::GetHitResultUnderFingerForObjects"), TEXT("invalid argument"));
@@ -3715,7 +3717,7 @@ struct FMethods_PlayerController
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->GetHitResultUnderFingerForObjects(Arg0, Arg1, Arg2, OutParam0);
 
@@ -3757,7 +3759,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		EControllerAnalogStick::Type Arg0;
+		EControllerAnalogStick::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EControllerAnalogStick::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::GetInputAnalogStickState"), TEXT("invalid argument"));
@@ -3807,10 +3809,10 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		FVector OutParam0;
-		FVector OutParam1;
-		FVector OutParam2;
-		FVector OutParam3;
+		FVector OutParam0{};
+		FVector OutParam1{};
+		FVector OutParam2{};
+		FVector OutParam3{};
 		// Call the method
 		InSelf->ValuePtr()->GetInputMotionState(OutParam0, OutParam1, OutParam2, OutParam3);
 
@@ -3865,7 +3867,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		ETouchIndex::Type Arg0;
+		ETouchIndex::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETouchIndex::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::GetInputTouchState"), TEXT("invalid argument"));
@@ -3976,8 +3978,8 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		FVector OutParam0;
-		FRotator OutParam1;
+		FVector OutParam0{};
+		FRotator OutParam1{};
 		// Call the method
 		InSelf->ValuePtr()->GetStreamingSourceLocationAndRotation(OutParam0, OutParam1);
 
@@ -4330,7 +4332,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		EControllerHand Arg1;
+		EControllerHand Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<EControllerHand>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::PlayHapticEffect"), TEXT("invalid argument"));
@@ -4393,7 +4395,7 @@ struct FMethods_PlayerController
 			}
 		}
 
-		FVector2D OutParam0;
+		FVector2D OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->ProjectWorldLocationToScreen(Arg0, OutParam0, Arg1);
 
@@ -5246,7 +5248,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		EControllerHand Arg2;
+		EControllerHand Arg2{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg2, StaticEnum<EControllerHand>(), Arg2))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::SetHapticsByValue"), TEXT("invalid argument"));
@@ -5285,7 +5287,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		EMouseCursor::Type Arg0;
+		EMouseCursor::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EMouseCursor::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::SetMouseCursorWidget"), TEXT("invalid argument"));
@@ -5471,7 +5473,7 @@ struct FMethods_PlayerController
 		{
 			return nullptr;
 		}
-		EControllerHand Arg0;
+		EControllerHand Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EControllerHand>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::StopHapticEffect"), TEXT("invalid argument"));
@@ -5550,24 +5552,26 @@ struct FMethods_PlayerController
 		}
 
 		static UFunction* Func = APlayerController::StaticClass()->FindFunctionByName(TEXT("TestServerLevelVisibilityChange"));
-		static FProperty* Prop_PackageName = Func ? Func->FindPropertyByName(TEXT("PackageName")) : nullptr;
-		static FProperty* Prop_FileName = Func ? Func->FindPropertyByName(TEXT("FileName")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_PackageName)
-			{
-				Prop_PackageName->CopyCompleteValue(Prop_PackageName->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_FileName)
-			{
-				Prop_FileName->CopyCompleteValue(Prop_FileName->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::TestServerLevelVisibilityChange"), TEXT("Failed to find UFunction 'TestServerLevelVisibilityChange'"));
+			return nullptr;
 		}
+		static FProperty* Prop_PackageName = Func->FindPropertyByName(TEXT("PackageName"));
+		static FProperty* Prop_FileName = Func->FindPropertyByName(TEXT("FileName"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_PackageName)
+		{
+			Prop_PackageName->CopyCompleteValue(Prop_PackageName->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		if (Prop_FileName)
+		{
+			Prop_FileName->CopyCompleteValue(Prop_FileName->ContainerPtrToValuePtr<void>(Parms), &Arg1);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 

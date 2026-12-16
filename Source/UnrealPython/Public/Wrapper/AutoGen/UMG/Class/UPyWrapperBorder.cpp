@@ -478,7 +478,7 @@ struct FMethods_Border
 		{
 			return nullptr;
 		}
-		EHorizontalAlignment Arg0;
+		EHorizontalAlignment Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EHorizontalAlignment>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Border::SetHorizontalAlignment"), TEXT("invalid argument"));
@@ -529,7 +529,7 @@ struct FMethods_Border
 		{
 			return nullptr;
 		}
-		EVerticalAlignment Arg0;
+		EVerticalAlignment Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EVerticalAlignment>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Border::SetVerticalAlignment"), TEXT("invalid argument"));

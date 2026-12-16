@@ -22,7 +22,7 @@ PyTypeObject UPyWrapperStaticMeshType = {
 
 struct FGetSets_StaticMesh
 {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_AssemblyReferenceCache()
 	{
 		static bool bInitialized = false;
@@ -132,7 +132,7 @@ struct FGetSets_StaticMesh
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_BodySetup(), "BodySetup");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetComplexCollisionMesh(FUPyWrapperStaticMesh* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperStaticMesh::ValidateInternalState(InSelf))
@@ -216,7 +216,7 @@ struct FGetSets_StaticMesh
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_ElementToIgnoreForTexFactor(), "ElementToIgnoreForTexFactor");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_HiResSourceModel()
 	{
 		static bool bInitialized = false;
@@ -277,7 +277,7 @@ struct FGetSets_StaticMesh
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_LODStreaming()
 	{
 		static bool bInitialized = false;
@@ -351,7 +351,7 @@ struct FGetSets_StaticMesh
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_LightmapUVDensity(), "LightmapUVDensity");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_LightmapUVVersion()
 	{
 		static bool bInitialized = false;
@@ -494,7 +494,7 @@ struct FGetSets_StaticMesh
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_NavCollision(), "NavCollision");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_OriginalSectionInfoMap()
 	{
 		static bool bInitialized = false;
@@ -532,7 +532,7 @@ struct FGetSets_StaticMesh
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_SectionInfoMap()
 	{
 		static bool bInitialized = false;
@@ -606,7 +606,7 @@ struct FGetSets_StaticMesh
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_Sockets(), "Sockets");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_SourceModels()
 	{
 		static bool bInitialized = false;
@@ -903,7 +903,7 @@ struct FGetSets_StaticMesh
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bUseLegacyTangentScaling()
 	{
 		static bool bInitialized = false;
@@ -945,39 +945,39 @@ struct FGetSets_StaticMesh
 
 
 static PyGetSetDef FUPyWrapperStaticMeshGetSets[] = {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("AssemblyReferenceCache"), (getter)&FGetSets_StaticMesh::GetAssemblyReferenceCache, (setter)&FGetSets_StaticMesh::SetAssemblyReferenceCache, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("AssetUserData"), (getter)&FGetSets_StaticMesh::GetAssetUserData, (setter)&FGetSets_StaticMesh::SetAssetUserData, nullptr, nullptr },
 	{ UPyCStrCast("BodySetup"), (getter)&FGetSets_StaticMesh::GetBodySetup, (setter)&FGetSets_StaticMesh::SetBodySetup, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ComplexCollisionMesh"), (getter)&FGetSets_StaticMesh::GetComplexCollisionMesh, (setter)&FGetSets_StaticMesh::SetComplexCollisionMesh, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("DistanceFieldSelfShadowBias"), (getter)&FGetSets_StaticMesh::GetDistanceFieldSelfShadowBias, (setter)&FGetSets_StaticMesh::SetDistanceFieldSelfShadowBias, nullptr, nullptr },
 	{ UPyCStrCast("ElementToIgnoreForTexFactor"), (getter)&FGetSets_StaticMesh::GetElementToIgnoreForTexFactor, (setter)&FGetSets_StaticMesh::SetElementToIgnoreForTexFactor, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("HiResSourceModel"), (getter)&FGetSets_StaticMesh::GetHiResSourceModel, (setter)&FGetSets_StaticMesh::SetHiResSourceModel, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("LODForCollision"), (getter)&FGetSets_StaticMesh::GetLODForCollision, (setter)&FGetSets_StaticMesh::SetLODForCollision, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("LODStreaming"), (getter)&FGetSets_StaticMesh::GetLODStreaming, (setter)&FGetSets_StaticMesh::SetLODStreaming, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("LightmapUVDensity"), (getter)&FGetSets_StaticMesh::GetLightmapUVDensity, (setter)&FGetSets_StaticMesh::SetLightmapUVDensity, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("LightmapUVVersion"), (getter)&FGetSets_StaticMesh::GetLightmapUVVersion, (setter)&FGetSets_StaticMesh::SetLightmapUVVersion, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("MeshPaintTextureCoordinateIndex"), (getter)&FGetSets_StaticMesh::GetMeshPaintTextureCoordinateIndex, (setter)&FGetSets_StaticMesh::SetMeshPaintTextureCoordinateIndex, nullptr, nullptr },
 	{ UPyCStrCast("MeshPaintTextureResolution"), (getter)&FGetSets_StaticMesh::GetMeshPaintTextureResolution, (setter)&FGetSets_StaticMesh::SetMeshPaintTextureResolution, nullptr, nullptr },
 	{ UPyCStrCast("MinQualityLevelLOD"), (getter)&FGetSets_StaticMesh::GetMinQualityLevelLOD, (setter)&FGetSets_StaticMesh::SetMinQualityLevelLOD, nullptr, nullptr },
 	{ UPyCStrCast("NavCollision"), (getter)&FGetSets_StaticMesh::GetNavCollision, (setter)&FGetSets_StaticMesh::SetNavCollision, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("OriginalSectionInfoMap"), (getter)&FGetSets_StaticMesh::GetOriginalSectionInfoMap, (setter)&FGetSets_StaticMesh::SetOriginalSectionInfoMap, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("SectionInfoMap"), (getter)&FGetSets_StaticMesh::GetSectionInfoMap, (setter)&FGetSets_StaticMesh::SetSectionInfoMap, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("Sockets"), (getter)&FGetSets_StaticMesh::GetSockets, (setter)&FGetSets_StaticMesh::SetSockets, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("SourceModels"), (getter)&FGetSets_StaticMesh::GetSourceModels, (setter)&FGetSets_StaticMesh::SetSourceModels, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("StaticMaterials"), (getter)&FGetSets_StaticMesh::GetStaticMaterials, (setter)&FGetSets_StaticMesh::SetStaticMaterials, nullptr, nullptr },
@@ -990,7 +990,7 @@ static PyGetSetDef FUPyWrapperStaticMeshGetSets[] = {
 	{ UPyCStrCast("bSupportPhysicalMaterialMasks"), (getter)&FGetSets_StaticMesh::GetbSupportPhysicalMaterialMasks, (setter)&FGetSets_StaticMesh::SetbSupportPhysicalMaterialMasks, nullptr, nullptr },
 	{ UPyCStrCast("bSupportRayTracing"), (getter)&FGetSets_StaticMesh::GetbSupportRayTracing, (setter)&FGetSets_StaticMesh::SetbSupportRayTracing, nullptr, nullptr },
 	{ UPyCStrCast("bSupportUniformlyDistributedSampling"), (getter)&FGetSets_StaticMesh::GetbSupportUniformlyDistributedSampling, (setter)&FGetSets_StaticMesh::SetbSupportUniformlyDistributedSampling, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bUseLegacyTangentScaling"), (getter)&FGetSets_StaticMesh::GetbUseLegacyTangentScaling, (setter)&FGetSets_StaticMesh::SetbUseLegacyTangentScaling, nullptr, nullptr },
 #endif
 	{ nullptr }

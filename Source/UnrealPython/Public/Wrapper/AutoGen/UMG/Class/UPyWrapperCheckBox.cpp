@@ -162,7 +162,7 @@ struct FMethods_CheckBox
 		{
 			return nullptr;
 		}
-		ECheckBoxState Arg0;
+		ECheckBoxState Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ECheckBoxState>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("CheckBox::SetCheckedState"), TEXT("invalid argument"));
@@ -179,7 +179,7 @@ struct FMethods_CheckBox
 		{
 			return nullptr;
 		}
-		EButtonClickMethod::Type Arg0;
+		EButtonClickMethod::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EButtonClickMethod::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("CheckBox::SetClickMethod"), TEXT("invalid argument"));
@@ -213,7 +213,7 @@ struct FMethods_CheckBox
 		{
 			return nullptr;
 		}
-		EButtonPressMethod::Type Arg0;
+		EButtonPressMethod::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EButtonPressMethod::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("CheckBox::SetPressMethod"), TEXT("invalid argument"));
@@ -230,7 +230,7 @@ struct FMethods_CheckBox
 		{
 			return nullptr;
 		}
-		EButtonTouchMethod::Type Arg0;
+		EButtonTouchMethod::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EButtonTouchMethod::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("CheckBox::SetTouchMethod"), TEXT("invalid argument"));

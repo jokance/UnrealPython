@@ -311,7 +311,7 @@ struct FGetSets_AnimMontage
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetPreviewBasePose(FUPyWrapperAnimMontage* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperAnimMontage::ValidateInternalState(InSelf))
@@ -577,7 +577,7 @@ static PyGetSetDef FUPyWrapperAnimMontageGetSets[] = {
 	{ UPyCStrCast("BranchingPointStateNotifyIndices"), (getter)&FGetSets_AnimMontage::GetBranchingPointStateNotifyIndices, (setter)&FGetSets_AnimMontage::SetBranchingPointStateNotifyIndices, nullptr, nullptr },
 	{ UPyCStrCast("CompositeSections"), (getter)&FGetSets_AnimMontage::GetCompositeSections, (setter)&FGetSets_AnimMontage::SetCompositeSections, nullptr, nullptr },
 	{ UPyCStrCast("MarkerData"), (getter)&FGetSets_AnimMontage::GetMarkerData, (setter)&FGetSets_AnimMontage::SetMarkerData, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("PreviewBasePose"), (getter)&FGetSets_AnimMontage::GetPreviewBasePose, (setter)&FGetSets_AnimMontage::SetPreviewBasePose, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("RootMotionRootLock"), (getter)&FGetSets_AnimMontage::GetRootMotionRootLock, (setter)&FGetSets_AnimMontage::SetRootMotionRootLock, nullptr, nullptr },
@@ -812,25 +812,27 @@ struct FMethods_AnimMontage
 		}
 
 		static UFunction* Func = UAnimMontage::StaticClass()->FindFunctionByName(TEXT("IsValidAdditiveSlot"));
-		static FProperty* Prop_SlotNodeName = Func ? Func->FindPropertyByName(TEXT("SlotNodeName")) : nullptr;
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		bool Result = false;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_SlotNodeName)
-			{
-				Prop_SlotNodeName->CopyCompleteValue(Prop_SlotNodeName->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("AnimMontage::IsValidAdditiveSlot"), TEXT("Failed to find UFunction 'IsValidAdditiveSlot'"));
+			return nullptr;
 		}
+		static FProperty* Prop_SlotNodeName = Func->FindPropertyByName(TEXT("SlotNodeName"));
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		bool Result = false;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_SlotNodeName)
+		{
+			Prop_SlotNodeName->CopyCompleteValue(Prop_SlotNodeName->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Result = CastFieldChecked<FBoolProperty>(Prop__ReturnValue)->GetPropertyValue_InContainer(Parms);
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return PyBool_FromLong(Result ? 1 : 0);
 	}
 

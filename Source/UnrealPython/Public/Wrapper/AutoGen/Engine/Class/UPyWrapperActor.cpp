@@ -33,7 +33,7 @@ PyTypeObject UPyWrapperActorType = {
 
 struct FGetSets_Actor
 {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ActorGuid()
 	{
 		static bool bInitialized = false;
@@ -71,7 +71,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ActorInstanceGuid()
 	{
 		static bool bInitialized = false;
@@ -109,7 +109,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ActorLabel()
 	{
 		static bool bInitialized = false;
@@ -278,7 +278,7 @@ struct FGetSets_Actor
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_Children(), "Children");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ContentBundleGuid()
 	{
 		static bool bInitialized = false;
@@ -339,7 +339,7 @@ struct FGetSets_Actor
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_DataLayerAssets()
 	{
 		static bool bInitialized = false;
@@ -413,7 +413,7 @@ struct FGetSets_Actor
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_DefaultUpdateOverlapsMethodDuringLevelStreaming(), "DefaultUpdateOverlapsMethodDuringLevelStreaming");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ExternalDataLayerAsset()
 	{
 		static bool bInitialized = false;
@@ -451,7 +451,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_FolderGuid()
 	{
 		static bool bInitialized = false;
@@ -489,7 +489,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_FolderPath()
 	{
 		static bool bInitialized = false;
@@ -527,7 +527,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetGroupActor(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -588,7 +588,7 @@ struct FGetSets_Actor
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_HLODLayer(), "HLODLayer");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetHiddenEditorViews(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -790,7 +790,7 @@ struct FGetSets_Actor
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_Layers(), "Layers");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_LevelInstanceFlags()
 	{
 		static bool bInitialized = false;
@@ -828,7 +828,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_LevelInstanceType()
 	{
 		static bool bInitialized = false;
@@ -943,7 +943,7 @@ struct FGetSets_Actor
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_ObjectsDetachedFromExternalPackage()
 	{
 		static bool bInitialized = false;
@@ -1643,7 +1643,7 @@ struct FGetSets_Actor
 		return FUPyWrapperObject::GetPropertyValue(InSelf, GetPropertyDef_PhysicsReplicationMode(), "PhysicsReplicationMode");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_PivotOffset()
 	{
 		static bool bInitialized = false;
@@ -1861,7 +1861,7 @@ struct FGetSets_Actor
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_RootComponent(), "RootComponent");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_RuntimeGrid()
 	{
 		static bool bInitialized = false;
@@ -1922,7 +1922,7 @@ struct FGetSets_Actor
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetSpriteScale(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -2091,7 +2091,7 @@ struct FGetSets_Actor
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_bActorIsBeingDestroyed(), "bActorIsBeingDestroyed");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bActorLabelEditable()
 	{
 		static bool bInitialized = false;
@@ -2390,7 +2390,7 @@ struct FGetSets_Actor
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_bCanBeInCluster(), "bCanBeInCluster");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bCanPlayFromHere()
 	{
 		static bool bInitialized = false;
@@ -2453,7 +2453,7 @@ struct FGetSets_Actor
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bEditable()
 	{
 		static bool bInitialized = false;
@@ -2566,7 +2566,7 @@ struct FGetSets_Actor
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbForceDuplicateInPIE(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -2593,7 +2593,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bForceExternalActorLevelReferenceForPIE()
 	{
 		static bool bInitialized = false;
@@ -2728,7 +2728,7 @@ struct FGetSets_Actor
 		return FUPyWrapperObject::SetPropertyValue(InSelf, InValue, GetPropertyDef_bHidden(), "bHidden");
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbHiddenEd(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -2755,7 +2755,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbHiddenEdLayer(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -2782,7 +2782,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbHiddenEdLevel(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -2809,7 +2809,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bHiddenEdTemporary()
 	{
 		static bool bInitialized = false;
@@ -2847,7 +2847,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbIgnoreInPIE(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -2924,7 +2924,7 @@ struct FGetSets_Actor
 		return -1;
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbIsEditorPreviewActor(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -2951,7 +2951,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static PyObject* GetbIsMainWorldOnly(FUPyWrapperActor* InSelf, void* InClosure)
 	{
 		if (!FUPyWrapperActor::ValidateInternalState(InSelf))
@@ -2978,7 +2978,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bIsSpatiallyLoaded()
 	{
 		static bool bInitialized = false;
@@ -3016,7 +3016,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bListedInSceneOutliner()
 	{
 		static bool bInitialized = false;
@@ -3054,7 +3054,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bLockLocation()
 	{
 		static bool bInitialized = false;
@@ -3092,7 +3092,7 @@ struct FGetSets_Actor
 	}
 
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bMigratingAsset()
 	{
 		static bool bInitialized = false;
@@ -3198,7 +3198,7 @@ struct FGetSets_Actor
 		return UPyConversion::Pythonize(InSelf->ValuePtr()->bOnlyRelevantToOwner);
 	}
 
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	static UPyGenUtil::FGeneratedWrappedProperty& GetPropertyDef_bOptimizeBPComponentData()
 	{
 		static bool bInitialized = false;
@@ -3407,41 +3407,41 @@ struct FGetSets_Actor
 
 
 static PyGetSetDef FUPyWrapperActorGetSets[] = {
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ActorGuid"), (getter)&FGetSets_Actor::GetActorGuid, (setter)&FGetSets_Actor::SetActorGuid, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ActorInstanceGuid"), (getter)&FGetSets_Actor::GetActorInstanceGuid, (setter)&FGetSets_Actor::SetActorInstanceGuid, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ActorLabel"), (getter)&FGetSets_Actor::GetActorLabel, (setter)&FGetSets_Actor::SetActorLabel, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("AttachmentReplication"), (getter)&FGetSets_Actor::GetAttachmentReplication, (setter)&FGetSets_Actor::SetAttachmentReplication, nullptr, nullptr },
 	{ UPyCStrCast("AutoReceiveInput"), (getter)&FGetSets_Actor::GetAutoReceiveInput, (setter)&FGetSets_Actor::SetAutoReceiveInput, nullptr, nullptr },
 	{ UPyCStrCast("BlueprintCreatedComponents"), (getter)&FGetSets_Actor::GetBlueprintCreatedComponents, (setter)&FGetSets_Actor::SetBlueprintCreatedComponents, nullptr, nullptr },
 	{ UPyCStrCast("Children"), (getter)&FGetSets_Actor::GetChildren, (setter)&FGetSets_Actor::SetChildren, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ContentBundleGuid"), (getter)&FGetSets_Actor::GetContentBundleGuid, (setter)&FGetSets_Actor::SetContentBundleGuid, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("CustomTimeDilation"), (getter)&FGetSets_Actor::GetCustomTimeDilation, (setter)&FGetSets_Actor::SetCustomTimeDilation, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("DataLayerAssets"), (getter)&FGetSets_Actor::GetDataLayerAssets, (setter)&FGetSets_Actor::SetDataLayerAssets, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("DefaultUpdateOverlapsMethodDuringLevelStreaming"), (getter)&FGetSets_Actor::GetDefaultUpdateOverlapsMethodDuringLevelStreaming, (setter)&FGetSets_Actor::SetDefaultUpdateOverlapsMethodDuringLevelStreaming, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ExternalDataLayerAsset"), (getter)&FGetSets_Actor::GetExternalDataLayerAsset, (setter)&FGetSets_Actor::SetExternalDataLayerAsset, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("FolderGuid"), (getter)&FGetSets_Actor::GetFolderGuid, (setter)&FGetSets_Actor::SetFolderGuid, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("FolderPath"), (getter)&FGetSets_Actor::GetFolderPath, (setter)&FGetSets_Actor::SetFolderPath, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("GroupActor"), (getter)&FGetSets_Actor::GetGroupActor, (setter)&FGetSets_Actor::SetGroupActor, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("HLODLayer"), (getter)&FGetSets_Actor::GetHLODLayer, (setter)&FGetSets_Actor::SetHLODLayer, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("HiddenEditorViews"), (getter)&FGetSets_Actor::GetHiddenEditorViews, (setter)&FGetSets_Actor::SetHiddenEditorViews, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("InitialLifeSpan"), (getter)&FGetSets_Actor::GetInitialLifeSpan, (setter)&FGetSets_Actor::SetInitialLifeSpan, nullptr, nullptr },
@@ -3450,17 +3450,17 @@ static PyGetSetDef FUPyWrapperActorGetSets[] = {
 	{ UPyCStrCast("InstanceComponents"), (getter)&FGetSets_Actor::GetInstanceComponents, (setter)&FGetSets_Actor::SetInstanceComponents, nullptr, nullptr },
 	{ UPyCStrCast("Instigator"), (getter)&FGetSets_Actor::GetInstigator, (setter)&FGetSets_Actor::SetInstigator, nullptr, nullptr },
 	{ UPyCStrCast("Layers"), (getter)&FGetSets_Actor::GetLayers, (setter)&FGetSets_Actor::SetLayers, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("LevelInstanceFlags"), (getter)&FGetSets_Actor::GetLevelInstanceFlags, (setter)&FGetSets_Actor::SetLevelInstanceFlags, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("LevelInstanceType"), (getter)&FGetSets_Actor::GetLevelInstanceType, (setter)&FGetSets_Actor::SetLevelInstanceType, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("NetDormancy"), (getter)&FGetSets_Actor::GetNetDormancy, nullptr, nullptr, nullptr },
 	{ UPyCStrCast("NetDriverName"), (getter)&FGetSets_Actor::GetNetDriverName, (setter)&FGetSets_Actor::SetNetDriverName, nullptr, nullptr },
 	{ UPyCStrCast("NetPriority"), (getter)&FGetSets_Actor::GetNetPriority, nullptr, nullptr, nullptr },
 	{ UPyCStrCast("NetTag"), (getter)&FGetSets_Actor::GetNetTag, (setter)&FGetSets_Actor::SetNetTag, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("ObjectsDetachedFromExternalPackage"), (getter)&FGetSets_Actor::GetObjectsDetachedFromExternalPackage, (setter)&FGetSets_Actor::SetObjectsDetachedFromExternalPackage, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("OnActorBeginOverlap"), (getter)&FGetSets_Actor::GetOnActorBeginOverlap, (setter)&FGetSets_Actor::SetOnActorBeginOverlap, nullptr, nullptr },
@@ -3482,7 +3482,7 @@ static PyGetSetDef FUPyWrapperActorGetSets[] = {
 	{ UPyCStrCast("Owner"), (getter)&FGetSets_Actor::GetOwner, (setter)&FGetSets_Actor::SetOwner, nullptr, nullptr },
 	{ UPyCStrCast("ParentComponent"), (getter)&FGetSets_Actor::GetParentComponent, (setter)&FGetSets_Actor::SetParentComponent, nullptr, nullptr },
 	{ UPyCStrCast("PhysicsReplicationMode"), (getter)&FGetSets_Actor::GetPhysicsReplicationMode, nullptr, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("PivotOffset"), (getter)&FGetSets_Actor::GetPivotOffset, (setter)&FGetSets_Actor::SetPivotOffset, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("PrimaryActorTick"), (getter)&FGetSets_Actor::GetPrimaryActorTick, nullptr, nullptr, nullptr },
@@ -3491,18 +3491,18 @@ static PyGetSetDef FUPyWrapperActorGetSets[] = {
 	{ UPyCStrCast("ReplicatedMovement"), (getter)&FGetSets_Actor::GetReplicatedMovement, nullptr, nullptr, nullptr },
 	{ UPyCStrCast("Role"), (getter)&FGetSets_Actor::GetRole, (setter)&FGetSets_Actor::SetRole, nullptr, nullptr },
 	{ UPyCStrCast("RootComponent"), (getter)&FGetSets_Actor::GetRootComponent, (setter)&FGetSets_Actor::SetRootComponent, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("RuntimeGrid"), (getter)&FGetSets_Actor::GetRuntimeGrid, (setter)&FGetSets_Actor::SetRuntimeGrid, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("SpawnCollisionHandlingMethod"), (getter)&FGetSets_Actor::GetSpawnCollisionHandlingMethod, (setter)&FGetSets_Actor::SetSpawnCollisionHandlingMethod, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("SpriteScale"), (getter)&FGetSets_Actor::GetSpriteScale, (setter)&FGetSets_Actor::SetSpriteScale, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("Tags"), (getter)&FGetSets_Actor::GetTags, (setter)&FGetSets_Actor::SetTags, nullptr, nullptr },
 	{ UPyCStrCast("UpdateOverlapsMethodDuringLevelStreaming"), (getter)&FGetSets_Actor::GetUpdateOverlapsMethodDuringLevelStreaming, (setter)&FGetSets_Actor::SetUpdateOverlapsMethodDuringLevelStreaming, nullptr, nullptr },
 	{ UPyCStrCast("bActorEnableCollision"), (getter)&FGetSets_Actor::GetbActorEnableCollision, (setter)&FGetSets_Actor::SetbActorEnableCollision, nullptr, nullptr },
 	{ UPyCStrCast("bActorIsBeingDestroyed"), (getter)&FGetSets_Actor::GetbActorIsBeingDestroyed, (setter)&FGetSets_Actor::SetbActorIsBeingDestroyed, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bActorLabelEditable"), (getter)&FGetSets_Actor::GetbActorLabelEditable, (setter)&FGetSets_Actor::SetbActorLabelEditable, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bAllowReceiveTickEventOnDedicatedServer"), (getter)&FGetSets_Actor::GetbAllowReceiveTickEventOnDedicatedServer, (setter)&FGetSets_Actor::SetbAllowReceiveTickEventOnDedicatedServer, nullptr, nullptr },
@@ -3515,65 +3515,65 @@ static PyGetSetDef FUPyWrapperActorGetSets[] = {
 	{ UPyCStrCast("bCallPreReplicationForReplay"), (getter)&FGetSets_Actor::GetbCallPreReplicationForReplay, nullptr, nullptr, nullptr },
 	{ UPyCStrCast("bCanBeDamaged"), (getter)&FGetSets_Actor::GetbCanBeDamaged, (setter)&FGetSets_Actor::SetbCanBeDamaged, nullptr, nullptr },
 	{ UPyCStrCast("bCanBeInCluster"), (getter)&FGetSets_Actor::GetbCanBeInCluster, (setter)&FGetSets_Actor::SetbCanBeInCluster, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bCanPlayFromHere"), (getter)&FGetSets_Actor::GetbCanPlayFromHere, (setter)&FGetSets_Actor::SetbCanPlayFromHere, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bCollideWhenPlacing"), (getter)&FGetSets_Actor::GetbCollideWhenPlacing, (setter)&FGetSets_Actor::SetbCollideWhenPlacing, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bEditable"), (getter)&FGetSets_Actor::GetbEditable, (setter)&FGetSets_Actor::SetbEditable, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bEnableAutoLODGeneration"), (getter)&FGetSets_Actor::GetbEnableAutoLODGeneration, (setter)&FGetSets_Actor::SetbEnableAutoLODGeneration, nullptr, nullptr },
 	{ UPyCStrCast("bExchangedRoles"), (getter)&FGetSets_Actor::GetbExchangedRoles, (setter)&FGetSets_Actor::SetbExchangedRoles, nullptr, nullptr },
 	{ UPyCStrCast("bFindCameraComponentWhenViewTarget"), (getter)&FGetSets_Actor::GetbFindCameraComponentWhenViewTarget, (setter)&FGetSets_Actor::SetbFindCameraComponentWhenViewTarget, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bForceDuplicateInPIE"), (getter)&FGetSets_Actor::GetbForceDuplicateInPIE, (setter)&FGetSets_Actor::SetbForceDuplicateInPIE, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bForceExternalActorLevelReferenceForPIE"), (getter)&FGetSets_Actor::GetbForceExternalActorLevelReferenceForPIE, (setter)&FGetSets_Actor::SetbForceExternalActorLevelReferenceForPIE, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bForceNetAddressable"), (getter)&FGetSets_Actor::GetbForceNetAddressable, (setter)&FGetSets_Actor::SetbForceNetAddressable, nullptr, nullptr },
 	{ UPyCStrCast("bGenerateOverlapEventsDuringLevelStreaming"), (getter)&FGetSets_Actor::GetbGenerateOverlapEventsDuringLevelStreaming, (setter)&FGetSets_Actor::SetbGenerateOverlapEventsDuringLevelStreaming, nullptr, nullptr },
 	{ UPyCStrCast("bHidden"), (getter)&FGetSets_Actor::GetbHidden, (setter)&FGetSets_Actor::SetbHidden, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bHiddenEd"), (getter)&FGetSets_Actor::GetbHiddenEd, (setter)&FGetSets_Actor::SetbHiddenEd, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bHiddenEdLayer"), (getter)&FGetSets_Actor::GetbHiddenEdLayer, (setter)&FGetSets_Actor::SetbHiddenEdLayer, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bHiddenEdLevel"), (getter)&FGetSets_Actor::GetbHiddenEdLevel, (setter)&FGetSets_Actor::SetbHiddenEdLevel, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bHiddenEdTemporary"), (getter)&FGetSets_Actor::GetbHiddenEdTemporary, (setter)&FGetSets_Actor::SetbHiddenEdTemporary, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bIgnoreInPIE"), (getter)&FGetSets_Actor::GetbIgnoreInPIE, (setter)&FGetSets_Actor::SetbIgnoreInPIE, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bIgnoresOriginShifting"), (getter)&FGetSets_Actor::GetbIgnoresOriginShifting, (setter)&FGetSets_Actor::SetbIgnoresOriginShifting, nullptr, nullptr },
 	{ UPyCStrCast("bIsEditorOnlyActor"), (getter)&FGetSets_Actor::GetbIsEditorOnlyActor, (setter)&FGetSets_Actor::SetbIsEditorOnlyActor, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bIsEditorPreviewActor"), (getter)&FGetSets_Actor::GetbIsEditorPreviewActor, (setter)&FGetSets_Actor::SetbIsEditorPreviewActor, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bIsMainWorldOnly"), (getter)&FGetSets_Actor::GetbIsMainWorldOnly, (setter)&FGetSets_Actor::SetbIsMainWorldOnly, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bIsSpatiallyLoaded"), (getter)&FGetSets_Actor::GetbIsSpatiallyLoaded, (setter)&FGetSets_Actor::SetbIsSpatiallyLoaded, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bListedInSceneOutliner"), (getter)&FGetSets_Actor::GetbListedInSceneOutliner, (setter)&FGetSets_Actor::SetbListedInSceneOutliner, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bLockLocation"), (getter)&FGetSets_Actor::GetbLockLocation, (setter)&FGetSets_Actor::SetbLockLocation, nullptr, nullptr },
 #endif
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bMigratingAsset"), (getter)&FGetSets_Actor::GetbMigratingAsset, (setter)&FGetSets_Actor::SetbMigratingAsset, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bNetLoadOnClient"), (getter)&FGetSets_Actor::GetbNetLoadOnClient, (setter)&FGetSets_Actor::SetbNetLoadOnClient, nullptr, nullptr },
 	{ UPyCStrCast("bNetTemporary"), (getter)&FGetSets_Actor::GetbNetTemporary, (setter)&FGetSets_Actor::SetbNetTemporary, nullptr, nullptr },
 	{ UPyCStrCast("bNetUseOwnerRelevancy"), (getter)&FGetSets_Actor::GetbNetUseOwnerRelevancy, nullptr, nullptr, nullptr },
 	{ UPyCStrCast("bOnlyRelevantToOwner"), (getter)&FGetSets_Actor::GetbOnlyRelevantToOwner, nullptr, nullptr, nullptr },
-#if WITH_EDITOR
+#if WITH_EDITORONLY_DATA
 	{ UPyCStrCast("bOptimizeBPComponentData"), (getter)&FGetSets_Actor::GetbOptimizeBPComponentData, nullptr, nullptr, nullptr },
 #endif
 	{ UPyCStrCast("bRelevantForLevelBounds"), (getter)&FGetSets_Actor::GetbRelevantForLevelBounds, (setter)&FGetSets_Actor::SetbRelevantForLevelBounds, nullptr, nullptr },
@@ -3866,8 +3866,8 @@ struct FMethods_Actor
 			}
 		}
 
-		FVector OutParam0;
-		FVector OutParam1;
+		FVector OutParam0{};
+		FVector OutParam1{};
 		// Call the method
 		InSelf->ValuePtr()->GetActorBounds(Arg0, OutParam0, OutParam1, Arg1);
 
@@ -3902,8 +3902,8 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		FVector OutParam0;
-		FRotator OutParam1;
+		FVector OutParam0{};
+		FRotator OutParam1{};
 		// Call the method
 		InSelf->ValuePtr()->GetActorEyesViewPoint(OutParam0, OutParam1);
 
@@ -4823,7 +4823,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddActorLocalOffset(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -4870,7 +4870,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddActorLocalRotation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -4917,7 +4917,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddActorLocalTransform(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -4964,7 +4964,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddActorWorldOffset(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -5011,7 +5011,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddActorWorldRotation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -5058,7 +5058,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddActorWorldTransform(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -5105,7 +5105,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_AddActorWorldTransformKeepScale(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -5145,7 +5145,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg2;
+		EAttachmentRule Arg2{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg2, StaticEnum<EAttachmentRule>(), Arg2))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::K2_AttachToActor"), TEXT("invalid argument"));
@@ -5157,7 +5157,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg3;
+		EAttachmentRule Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<EAttachmentRule>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::K2_AttachToActor"), TEXT("invalid argument"));
@@ -5169,7 +5169,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg4;
+		EAttachmentRule Arg4{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg4, StaticEnum<EAttachmentRule>(), Arg4))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::K2_AttachToActor"), TEXT("invalid argument"));
@@ -5227,7 +5227,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg2;
+		EAttachmentRule Arg2{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg2, StaticEnum<EAttachmentRule>(), Arg2))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::K2_AttachToComponent"), TEXT("invalid argument"));
@@ -5239,7 +5239,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg3;
+		EAttachmentRule Arg3{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg3, StaticEnum<EAttachmentRule>(), Arg3))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::K2_AttachToComponent"), TEXT("invalid argument"));
@@ -5251,7 +5251,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		EAttachmentRule Arg4;
+		EAttachmentRule Arg4{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg4, StaticEnum<EAttachmentRule>(), Arg4))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::K2_AttachToComponent"), TEXT("invalid argument"));
@@ -5467,7 +5467,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->K2_SetActorLocation(Arg0, Arg1, OutParam0, Arg2);
 
@@ -5540,7 +5540,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->K2_SetActorLocationAndRotation(Arg0, Arg1, Arg2, OutParam0, Arg3);
 
@@ -5601,7 +5601,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetActorRelativeLocation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -5648,7 +5648,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetActorRelativeRotation(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -5695,7 +5695,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		InSelf->ValuePtr()->K2_SetActorRelativeTransform(Arg0, Arg1, OutParam0, Arg2);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -5776,7 +5776,7 @@ struct FMethods_Actor
 			return nullptr;
 		}
 
-		FHitResult OutParam0;
+		FHitResult OutParam0{};
 		// Call the method
 		const bool ReturnValue = InSelf->ValuePtr()->K2_SetActorTransform(Arg0, Arg1, OutParam0, Arg2);
 
@@ -5923,14 +5923,16 @@ struct FMethods_Actor
 			return nullptr;
 		}
 		static UFunction* Func = AActor::StaticClass()->FindFunctionByName(TEXT("OnRep_Owner"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::OnRep_Owner"), TEXT("Failed to find UFunction 'OnRep_Owner'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -6077,7 +6079,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		ETouchIndex::Type Arg0;
+		ETouchIndex::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETouchIndex::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::ReceiveActorOnInputTouchBegin"), TEXT("invalid argument"));
@@ -6094,7 +6096,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		ETouchIndex::Type Arg0;
+		ETouchIndex::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETouchIndex::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::ReceiveActorOnInputTouchEnd"), TEXT("invalid argument"));
@@ -6111,7 +6113,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		ETouchIndex::Type Arg0;
+		ETouchIndex::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETouchIndex::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::ReceiveActorOnInputTouchEnter"), TEXT("invalid argument"));
@@ -6128,7 +6130,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		ETouchIndex::Type Arg0;
+		ETouchIndex::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETouchIndex::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::ReceiveActorOnInputTouchLeave"), TEXT("invalid argument"));
@@ -6255,14 +6257,16 @@ struct FMethods_Actor
 			return nullptr;
 		}
 		static UFunction* Func = AActor::StaticClass()->FindFunctionByName(TEXT("ReceiveBeginPlay"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::ReceiveBeginPlay"), TEXT("Failed to find UFunction 'ReceiveBeginPlay'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -6282,7 +6286,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		EEndPlayReason::Type Arg0;
+		EEndPlayReason::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EEndPlayReason::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::ReceiveEndPlay"), TEXT("invalid argument"));
@@ -6290,19 +6294,31 @@ struct FMethods_Actor
 		}
 
 		static UFunction* Func = AActor::StaticClass()->FindFunctionByName(TEXT("ReceiveEndPlay"));
-		static FProperty* Prop_EndPlayReason = Func ? Func->FindPropertyByName(TEXT("EndPlayReason")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_EndPlayReason)
-			{
-				Prop_EndPlayReason->CopyCompleteValue(Prop_EndPlayReason->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::ReceiveEndPlay"), TEXT("Failed to find UFunction 'ReceiveEndPlay'"));
+			return nullptr;
 		}
+		static FProperty* Prop_EndPlayReason = Func->FindPropertyByName(TEXT("EndPlayReason"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_EndPlayReason)
+		{
+			if (FEnumProperty* EnumProp = CastField<FEnumProperty>(Prop_EndPlayReason))
+			{
+				if (FNumericProperty* UnderlyingProp = EnumProp->GetUnderlyingProperty())
+				{
+					UnderlyingProp->SetIntPropertyValue(EnumProp->ContainerPtrToValuePtr<void>(Parms), static_cast<int64>(Arg0));
+				}
+			}
+			else if (FByteProperty* ByteProp = CastField<FByteProperty>(Prop_EndPlayReason))
+			{
+				ByteProp->SetPropertyValue_InContainer(Parms, static_cast<uint8>(Arg0));
+			}
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -6952,7 +6968,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		ENetDormancy Arg0;
+		ENetDormancy Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ENetDormancy>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::SetNetDormancy"), TEXT("invalid argument"));
@@ -7003,7 +7019,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		EPhysicsReplicationMode Arg0;
+		EPhysicsReplicationMode Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EPhysicsReplicationMode>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::SetPhysicsReplicationMode"), TEXT("invalid argument"));
@@ -7071,7 +7087,7 @@ struct FMethods_Actor
 		{
 			return nullptr;
 		}
-		ETickingGroup Arg0;
+		ETickingGroup Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<ETickingGroup>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("Actor::SetTickGroup"), TEXT("invalid argument"));

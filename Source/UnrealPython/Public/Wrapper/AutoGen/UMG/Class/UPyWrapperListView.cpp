@@ -1490,14 +1490,16 @@ struct FMethods_ListView
 			return nullptr;
 		}
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_CancelScrollIntoView"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_CancelScrollIntoView"), TEXT("Failed to find UFunction 'BP_CancelScrollIntoView'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -1508,14 +1510,16 @@ struct FMethods_ListView
 			return nullptr;
 		}
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_ClearSelection"));
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_ClearSelection"), TEXT("Failed to find UFunction 'BP_ClearSelection'"));
+			return nullptr;
 		}
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -1526,20 +1530,22 @@ struct FMethods_ListView
 			return nullptr;
 		}
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_GetNumItemsSelected"));
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		int32 Result = 0;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_GetNumItemsSelected"), TEXT("Failed to find UFunction 'BP_GetNumItemsSelected'"));
+			return nullptr;
 		}
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		int32 Result = 0;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return UPyConversion::Pythonize(Result);
 	}
 
@@ -1550,20 +1556,22 @@ struct FMethods_ListView
 			return nullptr;
 		}
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_GetSelectedItem"));
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		UObject* Result = nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_GetSelectedItem"), TEXT("Failed to find UFunction 'BP_GetSelectedItem'"));
+			return nullptr;
 		}
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		UObject* Result = nullptr;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Result = Cast<TRemovePointer<decltype(Result)>::Type>(CastFieldChecked<FObjectPropertyBase>(Prop__ReturnValue)->GetObjectPropertyValue_InContainer(Parms));
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return UPyConversion::Pythonize(Result);
 	}
 
@@ -1575,25 +1583,27 @@ struct FMethods_ListView
 		}
 		TArray<UObject*> OutParam0;
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_GetSelectedItems"));
-		static FProperty* Prop_Items = Func ? Func->FindPropertyByName(TEXT("Items")) : nullptr;
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		bool ReturnValue = false;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop_Items)
-			{
-				Prop_Items->CopyCompleteValue(&OutParam0, Prop_Items->ContainerPtrToValuePtr<void>(Parms));
-			}
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&ReturnValue, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_GetSelectedItems"), TEXT("Failed to find UFunction 'BP_GetSelectedItems'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Items = Func->FindPropertyByName(TEXT("Items"));
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		bool ReturnValue = false;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop_Items)
+		{
+			Prop_Items->CopyCompleteValue(&OutParam0, Prop_Items->ContainerPtrToValuePtr<void>(Parms));
+		}
+		if (Prop__ReturnValue)
+		{
+			ReturnValue = CastFieldChecked<FBoolProperty>(Prop__ReturnValue)->GetPropertyValue_InContainer(Parms);
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		PyObject* ReturnTuple = PyTuple_New(2);
 		if (ReturnTuple == nullptr)
 		{
@@ -1626,25 +1636,27 @@ struct FMethods_ListView
 		}
 
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_IsItemVisible"));
-		static FProperty* Prop_Item = Func ? Func->FindPropertyByName(TEXT("Item")) : nullptr;
-		static FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;
-		bool Result = false;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Item)
-			{
-				Prop_Item->CopyCompleteValue(Prop_Item->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			if (Prop__ReturnValue)
-			{
-				Prop__ReturnValue->CopyCompleteValue(&Result, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));
-			}
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_IsItemVisible"), TEXT("Failed to find UFunction 'BP_IsItemVisible'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Item = Func->FindPropertyByName(TEXT("Item"));
+		static FProperty* Prop__ReturnValue = Func->GetReturnProperty();
+		bool Result = false;
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Item)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_Item)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		if (Prop__ReturnValue)
+		{
+			Result = CastFieldChecked<FBoolProperty>(Prop__ReturnValue)->GetPropertyValue_InContainer(Parms);
+		}
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		return PyBool_FromLong(Result ? 1 : 0);
 	}
 
@@ -1662,19 +1674,21 @@ struct FMethods_ListView
 		}
 
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_NavigateToItem"));
-		static FProperty* Prop_Item = Func ? Func->FindPropertyByName(TEXT("Item")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Item)
-			{
-				Prop_Item->CopyCompleteValue(Prop_Item->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_NavigateToItem"), TEXT("Failed to find UFunction 'BP_NavigateToItem'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Item = Func->FindPropertyByName(TEXT("Item"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Item)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_Item)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -1692,19 +1706,21 @@ struct FMethods_ListView
 		}
 
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_ScrollItemIntoView"));
-		static FProperty* Prop_Item = Func ? Func->FindPropertyByName(TEXT("Item")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Item)
-			{
-				Prop_Item->CopyCompleteValue(Prop_Item->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_ScrollItemIntoView"), TEXT("Failed to find UFunction 'BP_ScrollItemIntoView'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Item = Func->FindPropertyByName(TEXT("Item"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Item)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_Item)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -1739,24 +1755,26 @@ struct FMethods_ListView
 		}
 
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_SetItemSelection"));
-		static FProperty* Prop_Item = Func ? Func->FindPropertyByName(TEXT("Item")) : nullptr;
-		static FProperty* Prop_bSelected = Func ? Func->FindPropertyByName(TEXT("bSelected")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Item)
-			{
-				Prop_Item->CopyCompleteValue(Prop_Item->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_bSelected)
-			{
-				Prop_bSelected->CopyCompleteValue(Prop_bSelected->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_SetItemSelection"), TEXT("Failed to find UFunction 'BP_SetItemSelection'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Item = Func->FindPropertyByName(TEXT("Item"));
+		static FProperty* Prop_bSelected = Func->FindPropertyByName(TEXT("bSelected"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Item)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_Item)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		if (Prop_bSelected)
+		{
+			CastFieldChecked<FBoolProperty>(Prop_bSelected)->SetPropertyValue_InContainer(Parms, Arg1);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -1800,19 +1818,21 @@ struct FMethods_ListView
 		}
 
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_SetListItems"));
-		static FProperty* Prop_InListItems = Func ? Func->FindPropertyByName(TEXT("InListItems")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_InListItems)
-			{
-				Prop_InListItems->CopyCompleteValue(Prop_InListItems->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_SetListItems"), TEXT("Failed to find UFunction 'BP_SetListItems'"));
+			return nullptr;
 		}
+		static FProperty* Prop_InListItems = Func->FindPropertyByName(TEXT("InListItems"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_InListItems)
+		{
+			Prop_InListItems->CopyCompleteValue(Prop_InListItems->ContainerPtrToValuePtr<void>(Parms), &Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -1830,19 +1850,21 @@ struct FMethods_ListView
 		}
 
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("BP_SetSelectedItem"));
-		static FProperty* Prop_Item = Func ? Func->FindPropertyByName(TEXT("Item")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Item)
-			{
-				Prop_Item->CopyCompleteValue(Prop_Item->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::BP_SetSelectedItem"), TEXT("Failed to find UFunction 'BP_SetSelectedItem'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Item = Func->FindPropertyByName(TEXT("Item"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Item)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_Item)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -1996,7 +2018,7 @@ struct FMethods_ListView
 		{
 			return nullptr;
 		}
-		EEndPlayReason::Type Arg1;
+		EEndPlayReason::Type Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<EEndPlayReason::Type>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::OnListItemEndPlayed"), TEXT("invalid argument"));
@@ -2004,24 +2026,36 @@ struct FMethods_ListView
 		}
 
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("OnListItemEndPlayed"));
-		static FProperty* Prop_Item = Func ? Func->FindPropertyByName(TEXT("Item")) : nullptr;
-		static FProperty* Prop_EndPlayReason = Func ? Func->FindPropertyByName(TEXT("EndPlayReason")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_Item)
-			{
-				Prop_Item->CopyCompleteValue(Prop_Item->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_EndPlayReason)
-			{
-				Prop_EndPlayReason->CopyCompleteValue(Prop_EndPlayReason->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::OnListItemEndPlayed"), TEXT("Failed to find UFunction 'OnListItemEndPlayed'"));
+			return nullptr;
 		}
+		static FProperty* Prop_Item = Func->FindPropertyByName(TEXT("Item"));
+		static FProperty* Prop_EndPlayReason = Func->FindPropertyByName(TEXT("EndPlayReason"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_Item)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_Item)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		if (Prop_EndPlayReason)
+		{
+			if (FEnumProperty* EnumProp = CastField<FEnumProperty>(Prop_EndPlayReason))
+			{
+				if (FNumericProperty* UnderlyingProp = EnumProp->GetUnderlyingProperty())
+				{
+					UnderlyingProp->SetIntPropertyValue(EnumProp->ContainerPtrToValuePtr<void>(Parms), static_cast<int64>(Arg1));
+				}
+			}
+			else if (FByteProperty* ByteProp = CastField<FByteProperty>(Prop_EndPlayReason))
+			{
+				ByteProp->SetPropertyValue_InContainer(Parms, static_cast<uint8>(Arg1));
+			}
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2048,7 +2082,7 @@ struct FMethods_ListView
 		{
 			return nullptr;
 		}
-		EEndPlayReason::Type Arg1;
+		EEndPlayReason::Type Arg1{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg1, StaticEnum<EEndPlayReason::Type>(), Arg1))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::OnListItemOuterEndPlayed"), TEXT("invalid argument"));
@@ -2056,24 +2090,36 @@ struct FMethods_ListView
 		}
 
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("OnListItemOuterEndPlayed"));
-		static FProperty* Prop_ItemOuter = Func ? Func->FindPropertyByName(TEXT("ItemOuter")) : nullptr;
-		static FProperty* Prop_EndPlayReason = Func ? Func->FindPropertyByName(TEXT("EndPlayReason")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_ItemOuter)
-			{
-				Prop_ItemOuter->CopyCompleteValue(Prop_ItemOuter->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_EndPlayReason)
-			{
-				Prop_EndPlayReason->CopyCompleteValue(Prop_EndPlayReason->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::OnListItemOuterEndPlayed"), TEXT("Failed to find UFunction 'OnListItemOuterEndPlayed'"));
+			return nullptr;
 		}
+		static FProperty* Prop_ItemOuter = Func->FindPropertyByName(TEXT("ItemOuter"));
+		static FProperty* Prop_EndPlayReason = Func->FindPropertyByName(TEXT("EndPlayReason"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_ItemOuter)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_ItemOuter)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		if (Prop_EndPlayReason)
+		{
+			if (FEnumProperty* EnumProp = CastField<FEnumProperty>(Prop_EndPlayReason))
+			{
+				if (FNumericProperty* UnderlyingProp = EnumProp->GetUnderlyingProperty())
+				{
+					UnderlyingProp->SetIntPropertyValue(EnumProp->ContainerPtrToValuePtr<void>(Parms), static_cast<int64>(Arg1));
+				}
+			}
+			else if (FByteProperty* ByteProp = CastField<FByteProperty>(Prop_EndPlayReason))
+			{
+				ByteProp->SetPropertyValue_InContainer(Parms, static_cast<uint8>(Arg1));
+			}
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2185,19 +2231,21 @@ struct FMethods_ListView
 		}
 
 		static UFunction* Func = UListView::StaticClass()->FindFunctionByName(TEXT("SetReturnFocusToSelection"));
-		static FProperty* Prop_bEnabled = Func ? Func->FindPropertyByName(TEXT("bEnabled")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_bEnabled)
-			{
-				Prop_bEnabled->CopyCompleteValue(Prop_bEnabled->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::SetReturnFocusToSelection"), TEXT("Failed to find UFunction 'SetReturnFocusToSelection'"));
+			return nullptr;
 		}
+		static FProperty* Prop_bEnabled = Func->FindPropertyByName(TEXT("bEnabled"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_bEnabled)
+		{
+			CastFieldChecked<FBoolProperty>(Prop_bEnabled)->SetPropertyValue_InContainer(Parms, Arg0);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -2224,7 +2272,7 @@ struct FMethods_ListView
 		{
 			return nullptr;
 		}
-		EScrollIntoViewAlignment Arg0;
+		EScrollIntoViewAlignment Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EScrollIntoViewAlignment>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ListView::SetScrollIntoViewAlignment"), TEXT("invalid argument"));

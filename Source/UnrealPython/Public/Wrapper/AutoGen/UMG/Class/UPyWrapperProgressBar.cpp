@@ -159,7 +159,7 @@ struct FMethods_ProgressBar
 		{
 			return nullptr;
 		}
-		EProgressBarFillStyle::Type Arg0;
+		EProgressBarFillStyle::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EProgressBarFillStyle::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ProgressBar::SetBarFillStyle"), TEXT("invalid argument"));
@@ -176,7 +176,7 @@ struct FMethods_ProgressBar
 		{
 			return nullptr;
 		}
-		EProgressBarFillType::Type Arg0;
+		EProgressBarFillType::Type Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(InArg, StaticEnum<EProgressBarFillType::Type>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("ProgressBar::SetBarFillType"), TEXT("invalid argument"));

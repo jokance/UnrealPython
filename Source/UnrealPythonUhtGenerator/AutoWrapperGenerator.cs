@@ -1406,7 +1406,7 @@ internal static class AutoWrapperGenerator
 						nativeType = !String.IsNullOrEmpty(param.TypeName) ? param.TypeName : "uint8";
 					}
 					conversionCode =
-						$"{indent}{nativeType} {varName}" + (hasDefault ? $" = {FormatEnumDefaultValue(nativeType, param.DefaultValue!)}" : "") + ";\n" +
+						$"{indent}{nativeType} {varName}" + (hasDefault ? $" = {FormatEnumDefaultValue(nativeType, param.DefaultValue!)}" : "{}") + ";\n" +
 						WrapNativize(
 							$"{indent}if (!UPyConversion::NativizeEnumEntry({rhsExpression}, StaticEnum<{GetEnumStaticType(nativeType)}>(), {varName}))\n" +
 							$"{indent}{{\n" +
@@ -2595,18 +2595,20 @@ internal static class AutoWrapperGenerator
 
 	private sealed class MethodFunctionCode
 	{
-		public MethodFunctionCode(string definition, string functionName, int minArgumentCount, int maxArgumentCount)
+		public MethodFunctionCode(string definition, string functionName, int minArgumentCount, int maxArgumentCount, bool isEditorOnly = false)
 		{
 			Definition = definition;
 			FunctionName = functionName;
 			MinArgumentCount = minArgumentCount;
 			MaxArgumentCount = maxArgumentCount;
+			IsEditorOnly = isEditorOnly;
 		}
 
 		public string Definition { get; }
 		public string FunctionName { get; }
 		public int MinArgumentCount { get; }
 		public int MaxArgumentCount { get; }
+		public bool IsEditorOnly { get; }
 	}
 
 	private sealed class InitParamSnippet
@@ -2660,7 +2662,7 @@ internal static class AutoWrapperGenerator
 			bool isEditorOnly = IsEditorOnlyProperty(property);
 			if (isEditorOnly)
 			{
-				helperBuilder.AppendLine("#if WITH_EDITOR");
+				helperBuilder.AppendLine("#if WITH_EDITORONLY_DATA");
 			}
 
 			string accessorBase = SanitizeIdentifier(property.PropName, "Property");
@@ -2739,7 +2741,7 @@ internal static class AutoWrapperGenerator
 			
 			if (isEditorOnly)
 			{
-				tableBuilder.AppendLine("#if WITH_EDITOR");
+				tableBuilder.AppendLine("#if WITH_EDITORONLY_DATA");
 			}
 			tableBuilder.AppendLine($"\t{{ UPyCStrCast(\"{pythonAttrNameLiteral}\"), (getter)&{helperName}::{getterName}, {setterRef}, nullptr, nullptr }},");
 			if (isEditorOnly)
@@ -2801,7 +2803,7 @@ internal static class AutoWrapperGenerator
 					{
 						nativeType = !String.IsNullOrEmpty(param.TypeName) ? param.TypeName : "uint8";
 					}
-					declaration = $"{nativeType} {varName};";
+					declaration = $"{nativeType} {varName}{{}};";
 					return true;
 				}
 
@@ -2815,7 +2817,7 @@ internal static class AutoWrapperGenerator
 
 					if (!String.IsNullOrEmpty(nativeType))
 					{
-						declaration = $"{nativeType} {varName};";
+						declaration = $"{nativeType} {varName}{{}};";
 						return true;
 					}
 					declaration = $"uint8 {varName} = 0;";
@@ -2929,7 +2931,7 @@ internal static class AutoWrapperGenerator
 						declaration = String.Empty;
 						return false;
 					}
-					declaration = $"{nativeType} {varName};";
+					declaration = $"{nativeType} {varName}{{}};";
 					return true;
 				}
 
@@ -3072,7 +3074,110 @@ internal static class AutoWrapperGenerator
 		return new ConstantCode(constantDefs, constantInit);
 	}
 
-	private static MethodCode BuildStructMethodDefinitions(string cppType, string rawType, string wrapperSuffix, IReadOnlyList<MethodJsonInfo> methods, HashSet<string>? forceReflectionMethods)
+	private static bool IsGeneratedMethodEditorOnly(MethodJsonInfo method)
+	{
+		return IsEditorOnlyMethod(method) && (!method.bIsScriptMethod || method.bUseHelperMethod);
+	}
+
+	private static string BuildForceReflectionCopyIn(PropJsonInfo param, string propVarName, string valueExpr)
+	{
+		switch (param.PropType)
+		{
+			case "BoolProperty":
+				return $"CastFieldChecked<FBoolProperty>({propVarName})->SetPropertyValue_InContainer(Parms, {valueExpr});";
+
+			case "ByteProperty":
+				return $"CastFieldChecked<FByteProperty>({propVarName})->SetPropertyValue_InContainer(Parms, static_cast<uint8>({valueExpr}));";
+
+			case "EnumProperty":
+				return
+					$"if (FEnumProperty* EnumProp = CastField<FEnumProperty>({propVarName}))\n" +
+					"{\n" +
+					"\tif (FNumericProperty* UnderlyingProp = EnumProp->GetUnderlyingProperty())\n" +
+					"\t{\n" +
+					$"\t\tUnderlyingProp->SetIntPropertyValue(EnumProp->ContainerPtrToValuePtr<void>(Parms), static_cast<int64>({valueExpr}));\n" +
+					"\t}\n" +
+					"}\n" +
+					$"else if (FByteProperty* ByteProp = CastField<FByteProperty>({propVarName}))\n" +
+					"{\n" +
+					$"\tByteProp->SetPropertyValue_InContainer(Parms, static_cast<uint8>({valueExpr}));\n" +
+					"}";
+
+			case "ObjectProperty":
+			case "SoftObjectProperty":
+			case "WeakObjectProperty":
+			case "LazyObjectProperty":
+			case "ClassProperty":
+			case "SoftClassProperty":
+				return $"CastFieldChecked<FObjectPropertyBase>({propVarName})->SetObjectPropertyValue_InContainer(Parms, {valueExpr});";
+
+			case "FloatProperty":
+			case "DoubleProperty":
+			case "LargeWorldCoordinatesRealProperty":
+				return $"CastFieldChecked<FNumericProperty>({propVarName})->SetFloatingPointPropertyValue({propVarName}->ContainerPtrToValuePtr<void>(Parms), static_cast<double>({valueExpr}));";
+
+			default:
+				return $"{propVarName}->CopyCompleteValue({propVarName}->ContainerPtrToValuePtr<void>(Parms), &{valueExpr});";
+		}
+	}
+
+	private static string BuildForceReflectionCopyOut(PropJsonInfo param, string propVarName, string targetExpr)
+	{
+		switch (param.PropType)
+		{
+			case "BoolProperty":
+				return $"{targetExpr} = CastFieldChecked<FBoolProperty>({propVarName})->GetPropertyValue_InContainer(Parms);";
+
+			case "ByteProperty":
+				{
+					if (!String.IsNullOrEmpty(param.TypeName))
+					{
+						string nativeType = ResolveNativeTypeName(param.TypeName) ?? param.TypeName;
+						return $"{targetExpr} = static_cast<{nativeType}>(CastFieldChecked<FByteProperty>({propVarName})->GetPropertyValue_InContainer(Parms));";
+					}
+					return $"{targetExpr} = CastFieldChecked<FByteProperty>({propVarName})->GetPropertyValue_InContainer(Parms);";
+				}
+
+			case "EnumProperty":
+				{
+					string? nativeType = ResolveNativeTypeName(param.TypeName);
+					if (String.IsNullOrEmpty(nativeType))
+					{
+						nativeType = !String.IsNullOrEmpty(param.TypeName) ? param.TypeName : "uint8";
+					}
+					return
+						$"if (FEnumProperty* EnumProp = CastField<FEnumProperty>({propVarName}))\n" +
+						"{\n" +
+						"\tif (FNumericProperty* UnderlyingProp = EnumProp->GetUnderlyingProperty())\n" +
+						"\t{\n" +
+						$"\t\t{targetExpr} = static_cast<{nativeType}>(UnderlyingProp->GetSignedIntPropertyValue(EnumProp->ContainerPtrToValuePtr<void>(Parms)));\n" +
+						"\t}\n" +
+						"}\n" +
+						$"else if (FByteProperty* ByteProp = CastField<FByteProperty>({propVarName}))\n" +
+						"{\n" +
+						$"\t{targetExpr} = static_cast<{nativeType}>(ByteProp->GetPropertyValue_InContainer(Parms));\n" +
+						"}";
+				}
+
+			case "ObjectProperty":
+			case "SoftObjectProperty":
+			case "WeakObjectProperty":
+			case "LazyObjectProperty":
+			case "ClassProperty":
+			case "SoftClassProperty":
+				return $"{targetExpr} = Cast<TRemovePointer<decltype({targetExpr})>::Type>(CastFieldChecked<FObjectPropertyBase>({propVarName})->GetObjectPropertyValue_InContainer(Parms));";
+
+			case "FloatProperty":
+			case "DoubleProperty":
+			case "LargeWorldCoordinatesRealProperty":
+				return $"{targetExpr} = static_cast<decltype({targetExpr})>(CastFieldChecked<FNumericProperty>({propVarName})->GetFloatingPointPropertyValue({propVarName}->ContainerPtrToValuePtr<void>(Parms)));";
+
+			default:
+				return $"{propVarName}->CopyCompleteValue(&{targetExpr}, {propVarName}->ContainerPtrToValuePtr<void>(Parms));";
+		}
+	}
+
+	private static MethodCode BuildStructMethodDefinitions(string cppType, string rawType, string wrapperSuffix, IReadOnlyList<MethodJsonInfo> methods, HashSet<string>? forceReflectionMethods, bool isClass)
 	{
 		string helperName = $"FMethods_{wrapperSuffix}";
 		string tableName = $"{cppType}PyMethodDefs";
@@ -3107,7 +3212,7 @@ internal static class AutoWrapperGenerator
 			foreach (MethodJsonInfo method in overloads)
 			{
 
-			bool isEditorOnly = IsEditorOnlyMethod(method) && !method.bIsScriptMethod;
+			bool isEditorOnly = IsGeneratedMethodEditorOnly(method);
 			if (isEditorOnly)
 			{
 				helperBuilder.AppendLine("#if WITH_EDITOR");
@@ -3143,7 +3248,12 @@ internal static class AutoWrapperGenerator
 			PropJsonInfo? returnParam = method.Params.FirstOrDefault(IsReturnParameter);
 			bool isStaticMethod = IsStaticMethod(method);
 			string nativeMethodName = ResolveNativeMethodName(method);
-			bool generatedBinding = true;
+			bool isForcedReflection = !IsMethodExternallyAccessible(method);
+			if (forceReflectionMethods != null && MatchesConfiguredName(forceReflectionMethods, method))
+			{
+				isForcedReflection = true;
+			}
+			bool generatedBinding = !(isForcedReflection && !isClass);
 			List<string> argumentExpressions = new();
 			StringBuilder methodBuilder = new();
 			Dictionary<string, string> outputParamMap = new();
@@ -3325,7 +3435,6 @@ internal static class AutoWrapperGenerator
 					{
 						if (!String.IsNullOrEmpty(method.HostHelper))
 						{
-							bool isClass = ClassLookupCache.ContainsKey(rawType);
 							string selfArg = isClass ? "InSelf->ValuePtr()" : "*InSelf->ValuePtr()";
 							string args = String.IsNullOrEmpty(argumentList) ? selfArg : $"{selfArg}, {argumentList}";
 							callExpression = $"{nativeMethodName}({args})";
@@ -3339,89 +3448,92 @@ internal static class AutoWrapperGenerator
 					// Build return statement based on return param and output params
 					int totalReturns = (returnParam != null ? 1 : 0) + outputParams.Count;
 
-					bool isForcedReflection = !IsMethodExternallyAccessible(method);
-					if (forceReflectionMethods != null && MatchesConfiguredName(forceReflectionMethods, method))
-					{
-						isForcedReflection = true;
-					}
-
 					if (isForcedReflection)
 					{
-						methodBuilder.AppendLine($"\t\tstatic UFunction* Func = {rawType}::StaticClass()->FindFunctionByName(TEXT(\"{nativeMethodName}\"));");
-						
-						HashSet<string> declaredProps = new HashSet<string>();
-						foreach (var param in inputParams)
-						{
-							if (declaredProps.Add(param.RawPropName))
-							{
-								methodBuilder.AppendLine($"\t\tstatic FProperty* Prop_{param.RawPropName} = Func ? Func->FindPropertyByName(TEXT(\"{param.RawPropName}\")) : nullptr;");
-							}
-						}
-						foreach (var param in outputParams)
-						{
-							if (declaredProps.Add(param.RawPropName))
-							{
-								methodBuilder.AppendLine($"\t\tstatic FProperty* Prop_{param.RawPropName} = Func ? Func->FindPropertyByName(TEXT(\"{param.RawPropName}\")) : nullptr;");
-							}
-						}
-						if (returnParam != null)
-						{
-							methodBuilder.AppendLine($"\t\tstatic FProperty* Prop__ReturnValue = Func ? Func->GetReturnProperty() : nullptr;");
-						}
-
+						string? returnDeclaration = null;
 						if (returnParam != null)
 						{
 							string resultVarName = totalReturns > 1 ? "ReturnValue" : "Result";
-							if (TryBuildOutputParameterDeclaration(returnParam, resultVarName, out string declaration))
+							if (!TryBuildOutputParameterDeclaration(returnParam, resultVarName, out returnDeclaration))
 							{
-								methodBuilder.AppendLine($"\t\t{declaration}");
+								generatedBinding = false;
 							}
 						}
 
-						methodBuilder.AppendLine("\t\tif (Func)");
-						methodBuilder.AppendLine("\t\t{");
-						methodBuilder.AppendLine("\t\t\tuint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);");
-						methodBuilder.AppendLine("\t\t\tFunc->InitializeStruct(Parms);");
+						if (generatedBinding)
+						{
+							methodBuilder.AppendLine($"\t\tstatic UFunction* Func = {rawType}::StaticClass()->FindFunctionByName(TEXT(\"{nativeMethodName}\"));");
+							methodBuilder.AppendLine("\t\tif (!Func)");
+							methodBuilder.AppendLine("\t\t{");
+							methodBuilder.AppendLine($"\t\t\tUPyUtil::SetPythonError(PyExc_RuntimeError, TEXT(\"{errorContextLiteral}\"), TEXT(\"Failed to find UFunction '{EscapeForCxxLiteral(nativeMethodName)}'\"));");
+							methodBuilder.AppendLine("\t\t\treturn nullptr;");
+							methodBuilder.AppendLine("\t\t}");
 
-						for (int i = 0; i < inputParams.Count; i++)
-						{
-							var param = inputParams[i];
-							string varName = argumentExpressions[i];
-							methodBuilder.AppendLine($"\t\t\tif (Prop_{param.RawPropName})");
-							methodBuilder.AppendLine("\t\t\t{");
-							methodBuilder.AppendLine($"\t\t\t\tProp_{param.RawPropName}->CopyCompleteValue(Prop_{param.RawPropName}->ContainerPtrToValuePtr<void>(Parms), &{varName});");
-							methodBuilder.AppendLine("\t\t\t}");
-						}
+							HashSet<string> declaredProps = new HashSet<string>();
+							foreach (var param in inputParams)
+							{
+								if (declaredProps.Add(param.RawPropName))
+								{
+									methodBuilder.AppendLine($"\t\tstatic FProperty* Prop_{param.RawPropName} = Func->FindPropertyByName(TEXT(\"{param.RawPropName}\"));");
+								}
+							}
+							foreach (var param in outputParams)
+							{
+								if (declaredProps.Add(param.RawPropName))
+								{
+									methodBuilder.AppendLine($"\t\tstatic FProperty* Prop_{param.RawPropName} = Func->FindPropertyByName(TEXT(\"{param.RawPropName}\"));");
+								}
+							}
+							if (returnParam != null)
+							{
+								methodBuilder.AppendLine("\t\tstatic FProperty* Prop__ReturnValue = Func->GetReturnProperty();");
+								methodBuilder.AppendLine($"\t\t{returnDeclaration}");
+							}
 
-						if (isStaticMethod)
-						{
-							methodBuilder.AppendLine($"\t\t\tGetMutableDefault<{rawType}>()->ProcessEvent(Func, Parms);");
-						}
-						else
-						{
-							methodBuilder.AppendLine("\t\t\tInSelf->ValuePtr()->ProcessEvent(Func, Parms);");
-						}
+							methodBuilder.AppendLine("\t\tuint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());");
+							methodBuilder.AppendLine("\t\tFunc->InitializeStruct(Parms);");
 
-						foreach (var param in outputParams)
-						{
-							string varName = outputParamMap[param.PropName];
-							methodBuilder.AppendLine($"\t\t\tif (Prop_{param.RawPropName})");
-							methodBuilder.AppendLine("\t\t\t{");
-							methodBuilder.AppendLine($"\t\t\t\tProp_{param.RawPropName}->CopyCompleteValue(&{varName}, Prop_{param.RawPropName}->ContainerPtrToValuePtr<void>(Parms));");
-							methodBuilder.AppendLine("\t\t\t}");
-						}
+							for (int i = 0; i < inputParams.Count; i++)
+							{
+								var param = inputParams[i];
+								string varName = argumentExpressions[i];
+								string propVar = $"Prop_{param.RawPropName}";
+								methodBuilder.AppendLine($"\t\tif ({propVar})");
+								methodBuilder.AppendLine("\t\t{");
+								methodBuilder.AppendLine(IndentCode(BuildForceReflectionCopyIn(param, propVar, varName), 3));
+								methodBuilder.AppendLine("\t\t}");
+							}
 
-						if (returnParam != null)
-						{
-							string resultVarName = totalReturns > 1 ? "ReturnValue" : "Result";
-							methodBuilder.AppendLine($"\t\t\tif (Prop__ReturnValue)");
-							methodBuilder.AppendLine("\t\t\t{");
-							methodBuilder.AppendLine($"\t\t\t\tProp__ReturnValue->CopyCompleteValue(&{resultVarName}, Prop__ReturnValue->ContainerPtrToValuePtr<void>(Parms));");
-							methodBuilder.AppendLine("\t\t\t}");
+							if (isStaticMethod)
+							{
+								methodBuilder.AppendLine($"\t\tGetMutableDefault<{rawType}>()->ProcessEvent(Func, Parms);");
+							}
+							else
+							{
+								methodBuilder.AppendLine("\t\tInSelf->ValuePtr()->ProcessEvent(Func, Parms);");
+							}
+
+							foreach (var param in outputParams)
+							{
+								string varName = outputParamMap[param.PropName];
+								string propVar = $"Prop_{param.RawPropName}";
+								methodBuilder.AppendLine($"\t\tif ({propVar})");
+								methodBuilder.AppendLine("\t\t{");
+								methodBuilder.AppendLine(IndentCode(BuildForceReflectionCopyOut(param, propVar, varName), 3));
+								methodBuilder.AppendLine("\t\t}");
+							}
+
+							if (returnParam != null)
+							{
+								string resultVarName = totalReturns > 1 ? "ReturnValue" : "Result";
+								methodBuilder.AppendLine("\t\tif (Prop__ReturnValue)");
+								methodBuilder.AppendLine("\t\t{");
+								methodBuilder.AppendLine(IndentCode(BuildForceReflectionCopyOut(returnParam, "Prop__ReturnValue", resultVarName), 3));
+								methodBuilder.AppendLine("\t\t}");
+							}
+							methodBuilder.AppendLine("\t\tFunc->DestroyStruct(Parms);");
+							methodBuilder.AppendLine("\t\tFMemory::Free(Parms);");
 						}
-						methodBuilder.AppendLine("\t\t\tFunc->DestroyStruct(Parms);");
-						methodBuilder.AppendLine("\t\t\tFMemory::Free(Parms);");
-						methodBuilder.AppendLine("\t\t}");
 
 						// Packing for Forced Reflection
 						if (totalReturns == 0)
@@ -3710,7 +3822,7 @@ internal static class AutoWrapperGenerator
 
 				if (generatedBinding)
 				{
-					validImpls.Add(new MethodFunctionCode(String.Empty, methodFunctionName, minParameterCount, parameterCount));
+					validImpls.Add(new MethodFunctionCode(String.Empty, methodFunctionName, minParameterCount, parameterCount, isEditorOnly));
 				}
 
 				if (!isOverloaded)
@@ -3743,13 +3855,22 @@ internal static class AutoWrapperGenerator
 				nameCounts.TryGetValue(accessorBase, out int count);
 				nameCounts[accessorBase] = count + 1; // Increment for the dispatcher itself
 				string dispatcherName = $"Call{accessorBase}_Dispatch";
-				
+				bool allOverloadsEditorOnly = validImpls.All(impl => impl.IsEditorOnly);
+
+				if (allOverloadsEditorOnly)
+				{
+					helperBuilder.AppendLine("#if WITH_EDITOR");
+				}
 				helperBuilder.AppendLine($"\tstatic PyObject* {dispatcherName}({cppType}* InSelf, PyObject* InArgs)");
 				helperBuilder.AppendLine("\t{");
 				helperBuilder.AppendLine("\t\tPy_ssize_t ArgCount = PyTuple_Size(InArgs);");
 
 				foreach (MethodFunctionCode impl in validImpls)
 				{
+					if (impl.IsEditorOnly && !allOverloadsEditorOnly)
+					{
+						helperBuilder.AppendLine("#if WITH_EDITOR");
+					}
 					helperBuilder.AppendLine($"\t\tif (ArgCount >= {impl.MinArgumentCount} && ArgCount <= {impl.MaxArgumentCount})");
 					helperBuilder.AppendLine("\t\t{");
 					helperBuilder.AppendLine($"\t\t\tPyObject* Result = {impl.FunctionName}(InSelf, InArgs);");
@@ -3759,6 +3880,10 @@ internal static class AutoWrapperGenerator
 					helperBuilder.AppendLine("\t\t\t}");
 					helperBuilder.AppendLine("\t\t\tPyErr_Clear();");
 					helperBuilder.AppendLine("\t\t}");
+					if (impl.IsEditorOnly && !allOverloadsEditorOnly)
+					{
+						helperBuilder.AppendLine("#endif");
+					}
 				}
 				
 				string errorContextLiteral = EscapeForCxxLiteral(BuildPropertyErrorContext(rawType, methodName));
@@ -3766,12 +3891,24 @@ internal static class AutoWrapperGenerator
 				helperBuilder.AppendLine("\t\treturn nullptr;");
 				helperBuilder.AppendLine("\t}");
 				helperBuilder.AppendLine();
+				if (allOverloadsEditorOnly)
+				{
+					helperBuilder.AppendLine("#endif");
+				}
 
 				string methodFlags = "METH_VARARGS";
 				bool isStatic = overloads.All(m => IsStaticMethod(m));
 				if (isStatic) methodFlags += " | METH_STATIC";
 
+				if (allOverloadsEditorOnly)
+				{
+					tableBuilder.AppendLine("#if WITH_EDITOR");
+				}
 				tableBuilder.AppendLine($"\t{{ \"{EscapeForCxxLiteral(methodName)}\", UPyCFunctionCast(&{helperName}::{dispatcherName}), {methodFlags}, \"Overloaded function\" }},");
+				if (allOverloadsEditorOnly)
+				{
+					tableBuilder.AppendLine("#endif");
+				}
 				hasAnyMethods = true;
 			}
 		}
@@ -3812,7 +3949,7 @@ internal static class AutoWrapperGenerator
 			bool isEditorOnly = IsEditorOnlyProperty(property);
 			if (isEditorOnly)
 			{
-				helperBuilder.AppendLine("#if WITH_EDITOR");
+				helperBuilder.AppendLine("#if WITH_EDITORONLY_DATA");
 			}
 
 			string accessorBase = SanitizeIdentifier(property.PropName, "Property");
@@ -3891,7 +4028,7 @@ internal static class AutoWrapperGenerator
 			
 			if (isEditorOnly)
 			{
-				tableBuilder.AppendLine("#if WITH_EDITOR");
+				tableBuilder.AppendLine("#if WITH_EDITORONLY_DATA");
 			}
 			tableBuilder.AppendLine($"\t{{ UPyCStrCast(\"{pythonAttrNameLiteral}\"), (getter)&{helperName}::{getterName}, {setterRef}, nullptr, nullptr }},");
 			if (isEditorOnly)
@@ -4026,7 +4163,7 @@ internal static class AutoWrapperGenerator
 		GetSetCode structGetSetCode = BuildStructGetSetDefinitions(cppType, rawType, structInfo.WrapperSuffix, structProperties, structInfo.Config);
 		string getSetArrayName = structGetSetCode.TableName;
 		List<MethodJsonInfo> structMethods = GetStructMethods(structInfo);
-		MethodCode structMethodCode = BuildStructMethodDefinitions(cppType, rawType, structInfo.WrapperSuffix, structMethods, structInfo.Config.ForceReflectionMethods);
+		MethodCode structMethodCode = BuildStructMethodDefinitions(cppType, rawType, structInfo.WrapperSuffix, structMethods, structInfo.Config.ForceReflectionMethods, false);
 		string methodArrayName = structMethodCode.TableName;
 		ConstantCode structConstantCode = BuildConstantDefinitions(rawType, structInfo.WrapperSuffix, structMethods);
 		string numberStructName = $"{cppType}NumberMethods";
@@ -4072,13 +4209,16 @@ internal static class AutoWrapperGenerator
 		{
 			sourceIncludeBuilder.AppendLine("#include \"DynamicTypes/UPyConstant.h\"");
 		}
-		HashSet<string> extraHeaders = new(StringComparer.Ordinal);
+		HashSet<string> runtimeHeaders = new(StringComparer.Ordinal);
+		HashSet<string> editorOnlyDataHeaders = new(StringComparer.Ordinal);
+		HashSet<string> editorOnlyHeaders = new(StringComparer.Ordinal);
 		foreach (PropJsonInfo property in structProperties)
 		{
-			AddEnumHeadersForPropertyType(extraHeaders, property);
+			AddEnumHeadersForPropertyType(IsEditorOnlyProperty(property) ? editorOnlyDataHeaders : runtimeHeaders, property);
 		}
 		foreach (MethodJsonInfo method in structMethods)
 		{
+			HashSet<string> targetHeaders = IsGeneratedMethodEditorOnly(method) ? editorOnlyHeaders : runtimeHeaders;
 			if (method.bUseHelperMethod && !String.IsNullOrEmpty(method.HostHelper) && method.HostHelper != rawType)
 			{
 				string className = method.HostHelper;
@@ -4091,18 +4231,38 @@ internal static class AutoWrapperGenerator
 				string? header = GetHeaderFileForType(className);
 				if (!String.IsNullOrEmpty(header))
 				{
-					extraHeaders.Add(header);
+					targetHeaders.Add(header);
 				}
 			}
 
 			foreach (PropJsonInfo param in method.Params)
 			{
-				AddHeadersForPropertyType(extraHeaders, param);
+				AddHeadersForPropertyType(targetHeaders, param);
 			}
 		}
-		foreach (string header in extraHeaders)
+		foreach (string header in runtimeHeaders)
 		{
 			sourceIncludeBuilder.AppendLine($"#include \"{header}\"");
+		}
+		List<string> remainingEditorOnlyDataHeaders = editorOnlyDataHeaders.Where(header => !runtimeHeaders.Contains(header)).ToList();
+		if (remainingEditorOnlyDataHeaders.Count > 0)
+		{
+			sourceIncludeBuilder.AppendLine("#if WITH_EDITORONLY_DATA");
+			foreach (string header in remainingEditorOnlyDataHeaders)
+			{
+				sourceIncludeBuilder.AppendLine($"#include \"{header}\"");
+			}
+			sourceIncludeBuilder.AppendLine("#endif");
+		}
+		List<string> remainingEditorOnlyHeaders = editorOnlyHeaders.Where(header => !runtimeHeaders.Contains(header) && !editorOnlyDataHeaders.Contains(header)).ToList();
+		if (remainingEditorOnlyHeaders.Count > 0)
+		{
+			sourceIncludeBuilder.AppendLine("#if WITH_EDITOR");
+			foreach (string header in remainingEditorOnlyHeaders)
+			{
+				sourceIncludeBuilder.AppendLine($"#include \"{header}\"");
+			}
+			sourceIncludeBuilder.AppendLine("#endif");
 		}
 		if (structInfo.Config.IsInline)
 		{
@@ -4206,7 +4366,7 @@ internal static class AutoWrapperGenerator
 		GetSetCode classGetSetCode = BuildClassGetSetDefinitions(cppType, rawType, classInfo.WrapperSuffix, classProperties, classInfo.Config);
 		string classGetSetArrayName = classGetSetCode.TableName;
 		List<MethodJsonInfo> classMethods = GetClassMethods(classInfo);
-		MethodCode classMethodCode = BuildStructMethodDefinitions(cppType, rawType, classInfo.WrapperSuffix, classMethods, classInfo.Config.ForceReflectionMethods);
+		MethodCode classMethodCode = BuildStructMethodDefinitions(cppType, rawType, classInfo.WrapperSuffix, classMethods, classInfo.Config.ForceReflectionMethods, true);
 		string classMethodArrayName = classMethodCode.TableName;
 		ConstantCode classConstantCode = BuildConstantDefinitions(rawType, classInfo.WrapperSuffix, classMethods);
 		string classNumberStructName = $"{cppType}NumberMethods";
@@ -4246,13 +4406,16 @@ internal static class AutoWrapperGenerator
 		{
 			sourceIncludeBuilder.AppendLine("#include \"DynamicTypes/UPyConstant.h\"");
 		}
-		HashSet<string> extraHeaders = new(StringComparer.Ordinal);
+		HashSet<string> runtimeHeaders = new(StringComparer.Ordinal);
+		HashSet<string> editorOnlyDataHeaders = new(StringComparer.Ordinal);
+		HashSet<string> editorOnlyHeaders = new(StringComparer.Ordinal);
 		foreach (PropJsonInfo property in classProperties)
 		{
-			AddEnumHeadersForPropertyType(extraHeaders, property);
+			AddEnumHeadersForPropertyType(IsEditorOnlyProperty(property) ? editorOnlyDataHeaders : runtimeHeaders, property);
 		}
 		foreach (MethodJsonInfo method in classMethods)
 		{
+			HashSet<string> targetHeaders = IsGeneratedMethodEditorOnly(method) ? editorOnlyHeaders : runtimeHeaders;
 			if (method.bUseHelperMethod && !String.IsNullOrEmpty(method.HostHelper) && method.HostHelper != rawType)
 			{
 				string className = method.HostHelper;
@@ -4265,18 +4428,38 @@ internal static class AutoWrapperGenerator
 				string? header = GetHeaderFileForType(className);
 				if (!String.IsNullOrEmpty(header))
 				{
-					extraHeaders.Add(header);
+					targetHeaders.Add(header);
 				}
 			}
 
 			foreach (PropJsonInfo param in method.Params)
 			{
-				AddHeadersForPropertyType(extraHeaders, param);
+				AddHeadersForPropertyType(targetHeaders, param);
 			}
 		}
-		foreach (string header in extraHeaders)
+		foreach (string header in runtimeHeaders)
 		{
 			sourceIncludeBuilder.AppendLine($"#include \"{header}\"");
+		}
+		List<string> remainingEditorOnlyDataHeaders = editorOnlyDataHeaders.Where(header => !runtimeHeaders.Contains(header)).ToList();
+		if (remainingEditorOnlyDataHeaders.Count > 0)
+		{
+			sourceIncludeBuilder.AppendLine("#if WITH_EDITORONLY_DATA");
+			foreach (string header in remainingEditorOnlyDataHeaders)
+			{
+				sourceIncludeBuilder.AppendLine($"#include \"{header}\"");
+			}
+			sourceIncludeBuilder.AppendLine("#endif");
+		}
+		List<string> remainingEditorOnlyHeaders = editorOnlyHeaders.Where(header => !runtimeHeaders.Contains(header) && !editorOnlyDataHeaders.Contains(header)).ToList();
+		if (remainingEditorOnlyHeaders.Count > 0)
+		{
+			sourceIncludeBuilder.AppendLine("#if WITH_EDITOR");
+			foreach (string header in remainingEditorOnlyHeaders)
+			{
+				sourceIncludeBuilder.AppendLine($"#include \"{header}\"");
+			}
+			sourceIncludeBuilder.AppendLine("#endif");
 		}
 		StringBuilder initializeBodyBuilder = new();
 		initializeBodyBuilder.Append($"\tFUPyWrapperTypeRegistry::Get().RegisterAutoWrappedClassCreateFunc({rawType}::StaticClass(), DoInitWrapper{tpName});");

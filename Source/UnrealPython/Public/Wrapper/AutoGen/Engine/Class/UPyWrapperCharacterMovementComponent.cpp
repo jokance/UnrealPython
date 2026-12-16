@@ -4431,44 +4431,46 @@ struct FMethods_CharacterMovementComponent
 		}
 
 		static UFunction* Func = UCharacterMovementComponent::StaticClass()->FindFunctionByName(TEXT("CapsuleTouched"));
-		static FProperty* Prop_OverlappedComp = Func ? Func->FindPropertyByName(TEXT("OverlappedComp")) : nullptr;
-		static FProperty* Prop_Other = Func ? Func->FindPropertyByName(TEXT("Other")) : nullptr;
-		static FProperty* Prop_OtherComp = Func ? Func->FindPropertyByName(TEXT("OtherComp")) : nullptr;
-		static FProperty* Prop_OtherBodyIndex = Func ? Func->FindPropertyByName(TEXT("OtherBodyIndex")) : nullptr;
-		static FProperty* Prop_bFromSweep = Func ? Func->FindPropertyByName(TEXT("bFromSweep")) : nullptr;
-		static FProperty* Prop_SweepResult = Func ? Func->FindPropertyByName(TEXT("SweepResult")) : nullptr;
-		if (Func)
+		if (!Func)
 		{
-			uint8* Parms = (uint8*)FMemory::Malloc(Func->ParmsSize);
-			Func->InitializeStruct(Parms);
-			if (Prop_OverlappedComp)
-			{
-				Prop_OverlappedComp->CopyCompleteValue(Prop_OverlappedComp->ContainerPtrToValuePtr<void>(Parms), &Arg0);
-			}
-			if (Prop_Other)
-			{
-				Prop_Other->CopyCompleteValue(Prop_Other->ContainerPtrToValuePtr<void>(Parms), &Arg1);
-			}
-			if (Prop_OtherComp)
-			{
-				Prop_OtherComp->CopyCompleteValue(Prop_OtherComp->ContainerPtrToValuePtr<void>(Parms), &Arg2);
-			}
-			if (Prop_OtherBodyIndex)
-			{
-				Prop_OtherBodyIndex->CopyCompleteValue(Prop_OtherBodyIndex->ContainerPtrToValuePtr<void>(Parms), &Arg3);
-			}
-			if (Prop_bFromSweep)
-			{
-				Prop_bFromSweep->CopyCompleteValue(Prop_bFromSweep->ContainerPtrToValuePtr<void>(Parms), &Arg4);
-			}
-			if (Prop_SweepResult)
-			{
-				Prop_SweepResult->CopyCompleteValue(Prop_SweepResult->ContainerPtrToValuePtr<void>(Parms), &Arg5);
-			}
-			InSelf->ValuePtr()->ProcessEvent(Func, Parms);
-			Func->DestroyStruct(Parms);
-			FMemory::Free(Parms);
+			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("CharacterMovementComponent::CapsuleTouched"), TEXT("Failed to find UFunction 'CapsuleTouched'"));
+			return nullptr;
 		}
+		static FProperty* Prop_OverlappedComp = Func->FindPropertyByName(TEXT("OverlappedComp"));
+		static FProperty* Prop_Other = Func->FindPropertyByName(TEXT("Other"));
+		static FProperty* Prop_OtherComp = Func->FindPropertyByName(TEXT("OtherComp"));
+		static FProperty* Prop_OtherBodyIndex = Func->FindPropertyByName(TEXT("OtherBodyIndex"));
+		static FProperty* Prop_bFromSweep = Func->FindPropertyByName(TEXT("bFromSweep"));
+		static FProperty* Prop_SweepResult = Func->FindPropertyByName(TEXT("SweepResult"));
+		uint8* Parms = (uint8*)FMemory::Malloc(FMath::Max<int32>(1, Func->ParmsSize), Func->GetMinAlignment());
+		Func->InitializeStruct(Parms);
+		if (Prop_OverlappedComp)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_OverlappedComp)->SetObjectPropertyValue_InContainer(Parms, Arg0);
+		}
+		if (Prop_Other)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_Other)->SetObjectPropertyValue_InContainer(Parms, Arg1);
+		}
+		if (Prop_OtherComp)
+		{
+			CastFieldChecked<FObjectPropertyBase>(Prop_OtherComp)->SetObjectPropertyValue_InContainer(Parms, Arg2);
+		}
+		if (Prop_OtherBodyIndex)
+		{
+			Prop_OtherBodyIndex->CopyCompleteValue(Prop_OtherBodyIndex->ContainerPtrToValuePtr<void>(Parms), &Arg3);
+		}
+		if (Prop_bFromSweep)
+		{
+			CastFieldChecked<FBoolProperty>(Prop_bFromSweep)->SetPropertyValue_InContainer(Parms, Arg4);
+		}
+		if (Prop_SweepResult)
+		{
+			Prop_SweepResult->CopyCompleteValue(Prop_SweepResult->ContainerPtrToValuePtr<void>(Parms), &Arg5);
+		}
+		InSelf->ValuePtr()->ProcessEvent(Func, Parms);
+		Func->DestroyStruct(Parms);
+		FMemory::Free(Parms);
 		Py_RETURN_NONE;
 	}
 
@@ -4763,7 +4765,7 @@ struct FMethods_CharacterMovementComponent
 			return nullptr;
 		}
 
-		FFindFloorResult OutParam0;
+		FFindFloorResult OutParam0{};
 		InSelf->ValuePtr()->K2_ComputeFloorDist(Arg0, Arg1, Arg2, Arg3, OutParam0);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -4781,7 +4783,7 @@ struct FMethods_CharacterMovementComponent
 			return nullptr;
 		}
 
-		FFindFloorResult OutParam0;
+		FFindFloorResult OutParam0{};
 		InSelf->ValuePtr()->K2_FindFloor(Arg0, OutParam0);
 		return UPyConversion::PythonizeStructInstance(OutParam0);
 	}
@@ -4920,7 +4922,7 @@ struct FMethods_CharacterMovementComponent
 		{
 			return nullptr;
 		}
-		EMovementMode Arg0;
+		EMovementMode Arg0{};
 		if (!UPyConversion::NativizeEnumEntry(PyArg0, StaticEnum<EMovementMode>(), Arg0))
 		{
 			UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("CharacterMovementComponent::SetMovementMode"), TEXT("invalid argument"));
