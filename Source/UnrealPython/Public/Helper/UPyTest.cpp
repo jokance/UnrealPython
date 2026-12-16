@@ -380,6 +380,53 @@ bool UUPyTestObject::TestGeneratedStructVirtualBase(UScriptStruct* InStruct)
 	return bMagicOk && bDestructOk;
 }
 
+bool UUPyTestObject::TestReparentedClassIntegrity(UClass* InClass, FName InFuncName, FName InPropName, FName InMetaKey, FString InExpectedMetaValue, bool bExpectAbstract)
+{
+	if (!InClass)
+	{
+		return false;
+	}
+	if (InClass->HasAnyClassFlags(CLASS_Abstract) != bExpectAbstract)
+	{
+		return false;
+	}
+	bool bFoundFuncInChildren = false;
+	for (UField* Child = InClass->Children; Child; Child = Child->Next)
+	{
+		if (const UFunction* Func = Cast<UFunction>(Child))
+		{
+			if (Func->GetFName() == InFuncName)
+			{
+				bFoundFuncInChildren = true;
+				break;
+			}
+		}
+	}
+	if (!bFoundFuncInChildren)
+	{
+		return false;
+	}
+	int32 MatchingPropCount = 0;
+	for (FField* Field = InClass->ChildProperties; Field; Field = Field->Next)
+	{
+		if (Field->GetFName() == InPropName)
+		{
+			++MatchingPropCount;
+		}
+	}
+	if (MatchingPropCount != 1)
+	{
+		return false;
+	}
+#if WITH_METADATA
+	if (!InMetaKey.IsNone() && InClass->GetMetaData(InMetaKey) != InExpectedMetaValue)
+	{
+		return false;
+	}
+#endif
+	return true;
+}
+
 void UUPyTestObject::EmitScriptError()
 {
 	FFrame::KismetExecutionMessage(TEXT("EmitScriptError was called"), ELogVerbosity::Error);

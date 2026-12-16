@@ -658,6 +658,7 @@ void UUPyGeneratedStruct::ReleasePythonResources()
 	{
 		FUPyScopedGIL GIL;
 		UnregisterGeneratedType();
+		UPyGenUtil::RetirePropertyDefs(PropertyDefs, PyType.GetPtr());
 		PyType.Reset();
 		PyPostInitFunction.Reset();
 	}
@@ -666,9 +667,9 @@ void UUPyGeneratedStruct::ReleasePythonResources()
 		// Release ownership if Python has been shut down to avoid attempting to delete the objects (which are already dead)
 		PyType.Release();
 		PyPostInitFunction.Release();
+		PropertyDefs.Reset();
 	}
 
-	PropertyDefs.Reset();
 	// PyMetaData = FPyWrapperStructMetaData();
 }
 

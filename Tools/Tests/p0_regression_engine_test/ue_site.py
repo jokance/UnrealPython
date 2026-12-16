@@ -513,6 +513,131 @@ def test_bug28_generated_struct() -> None:
     assert out_loc.X == 1.0 and out_loc.Y == 2.0 and out_loc.Z == 3.0
 
 
+def test_bug29_descriptor_uaf_and_reparent() -> None:
+    """BUG-29: Retire descriptors safely on type destruction and preserve Children/dedup props/flags+meta in ReparentClass."""
+    # 1) Descriptor retirement on redefined UUPyGeneratedClass
+    @ue.uclass()
+    class PyBug29RetireCls(ue.Object):
+        Val = ue.uproperty(int)
+
+        @ue.ufunction(Ret=int)
+        def GetVal(self) -> int:
+            return self.Val
+
+    old_cls = PyBug29RetireCls
+    old_prop_desc = old_cls.__dict__["Val"]
+    old_fn_desc = old_cls.__dict__["GetVal"]
+    old_obj: ue.Object = ue.NewObject(old_cls)
+    old_obj.Val = 9
+    assert old_obj.GetVal() == 9
+    bound_fn = old_obj.GetVal
+    # Keep a live object of old_cls only via bound_fn.__self__? No, let old_obj & OldClass be GC'd
+    del old_obj
+
+    @ue.uclass()
+    class PyBug29RetireCls(ue.Object):  # noqa: F811
+        Val = ue.uproperty(int)
+
+    ue.CollectGarbage()
+    ue.CollectGarbage()
+
+    assert "Val" not in old_cls.__dict__, "retired property descriptor should be removed from old class dict"
+    assert "GetVal" not in old_cls.__dict__, "retired method descriptor should be removed from old class dict"
+    assert "GetVal" in str(bound_fn)
+    assert bound_fn.__name__ == "GetVal"
+    bound_raised = False
+    try:
+        bound_fn()
+    except Exception:
+        bound_raised = True
+    assert bound_raised, "calling retired bound method must raise cleanly"
+
+    # Also test retired struct descriptor
+    @ue.ustruct()
+    class PyBug29RetireStruct(ue.StructBase):
+        Num = ue.uproperty(int)
+
+    old_s_cls = PyBug29RetireStruct
+    old_s_desc = old_s_cls.__dict__["Num"]
+    old_s_inst = old_s_cls()
+    old_s_inst.Num = 7
+    assert old_s_inst.Num == 7
+    del old_s_inst
+
+    @ue.ustruct()
+    class PyBug29RetireStruct(ue.StructBase):  # noqa: F811
+        Num = ue.uproperty(int)
+
+    ue.CollectGarbage()
+    ue.CollectGarbage()
+
+    assert "Num" not in old_s_cls.__dict__, "retired struct property descriptor should be removed from old struct dict"
+    old_s_shell = old_s_cls.__new__(old_s_cls)
+    struct_desc_raised = False
+    try:
+        _ = old_s_desc.__get__(old_s_shell, old_s_cls)
+    except Exception:
+        struct_desc_raised = True
+    assert struct_desc_raised, "reading retired struct descriptor must raise cleanly"
+
+    # 2) ReparentClass: Children linking, Getter/Setter single FProperty, CLASS_Abstract & MetaData preservation
+    @ue.uclass()
+    class PyBug29Parent(ue.Object):
+        BaseVal = ue.uproperty(int)
+
+    @ue.uclass(Abstract=True, Meta={"CustomBug29Tag": "KeptAfterReparent"})
+    class PyBug29AbstractChild(PyBug29Parent):
+        @ue.ufunction(Getter=True, Pure=True, Ret=int)
+        def GetScore(self) -> int:
+            return self._Score
+
+        @ue.ufunction(Setter=True, Params=[int])
+        def SetScore(self, InVal: int) -> None:
+            self._Score = InVal
+
+        Score = ue.uproperty(int, Getter="GetScore", Setter="SetScore")
+
+        @ue.ufunction(Ret=int)
+        def Compute(self) -> int:
+            return self._Score + 1
+
+    @ue.uclass()
+    class PyBug29ConcreteChild(PyBug29Parent):
+        @ue.ufunction(Getter=True, Pure=True, Ret=int)
+        def GetScore(self) -> int:
+            return self._Score
+
+        @ue.ufunction(Setter=True, Params=[int])
+        def SetScore(self, InVal: int) -> None:
+            self._Score = InVal
+
+        Score = ue.uproperty(int, Getter="GetScore", Setter="SetScore")
+
+        @ue.ufunction(Ret=int)
+        def Compute(self) -> int:
+            return self._Score + 1
+
+    # Redefine parent to trigger ReparentDerivedClasses -> ReparentClass on both children
+    @ue.uclass()
+    class PyBug29Parent(ue.Object):  # noqa: F811
+        BaseVal = ue.uproperty(int)
+        BaseVal2 = ue.uproperty(int)
+
+    ue.CollectGarbage()
+    ue.CollectGarbage()
+
+    abs_cls: ue.Class = PyBug29AbstractChild.StaticClass()
+    conc_cls: ue.Class = PyBug29ConcreteChild.StaticClass()
+    assert ue.UPyTestObject.TestReparentedClassIntegrity(abs_cls, "Compute", "Score", "CustomBug29Tag", "KeptAfterReparent", True) is True
+    assert ue.UPyTestObject.TestReparentedClassIntegrity(conc_cls, "Compute", "Score", "", "", False) is True
+
+    child_obj: ue.Object = ue.NewObject(PyBug29ConcreteChild)
+    child_obj.Score = 55
+    assert child_obj._Score == 55, "Getter/Setter property and backing _Score must share a single FProperty after ReparentClass"
+    assert child_obj.Score == 55
+    assert child_obj.Compute() == 56
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -530,6 +655,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-26_generated_class_get_authoritative_class", test_bug26_generated_class_get_authoritative_class),
     ("BUG-27_property_def_equality", test_bug27_property_def_equality),
     ("BUG-28_generated_struct", test_bug28_generated_struct),
+    ("BUG-29_descriptor_uaf_and_reparent", test_bug29_descriptor_uaf_and_reparent),
 ]
 
 

@@ -166,6 +166,7 @@ public:
 		, ReloadPreviousPyType(InReloadPreviousPyType)
 		, OldClass(nullptr)
 		, NewClass(nullptr)
+		, bIsReparenting(false)
 	{
 		UObject* ClassOuter = nullptr;
 		UPyUtil::GetGeneratedTypeOuterAndName(PyType, ClassOuter, ClassName);
@@ -187,16 +188,14 @@ public:
 		, ReloadPreviousPyType(nullptr)
 		, OldClass(InOldClass)
 		, NewClass(nullptr)
+		, bIsReparenting(true)
 	{
 		UObject* ClassOuter = InOldClass->GetOuter();
 
 		// Create a new class with a temporary name; we will rename it as part of Finalize
 		const FString NewClassName = MakeUniqueObjectName(ClassOuter, UUPyGeneratedClass::StaticClass(), *FString::Printf(TEXT("%s_NEWINST"), *ClassName)).ToString();
 		NewClass = NewObject<UUPyGeneratedClass>(ClassOuter, *NewClassName, RF_Public | RF_Transient);
-#if WITH_METADATA
-		NewClass->SetMetaData(TEXT("DisplayName"), *UPyUtil::GetGeneratedTypeDisplayName(PyType));
-		NewClass->SetMetaData(TEXT("BlueprintType"), TEXT("true"));
-#endif
+		ApplyDefinitionOptions();
 		NewClass->SetSuperStruct(InSuperClass);
 	}
 
@@ -623,10 +622,10 @@ public:
 		if (!SuperFunc)
 		{
 			Func->FunctionFlags |= FUNC_Public;
-			// The function is not in the linked list of class fields, insert it so that field iterators & funcs work
-			Func->Next = NewClass->Children;
-			NewClass->Children = Func;
 		}
+		// The function is not in the linked list of class fields, insert it so that field iterators & funcs work
+		Func->Next = NewClass->Children;
+		NewClass->Children = Func;
 		if (EnumHasAllFlags(InPyFuncDef->FuncFlags, EUPyUFunctionDefFlags::Static))
 		{
 			Func->FunctionFlags |= FUNC_Static;
@@ -870,23 +869,29 @@ public:
 
 		NewClass->PropertyDefs.Reserve(OldClass->PropertyDefs.Num());
 		NewClass->ReplicationDefs = OldClass->ReplicationDefs;
+		TMap<const FProperty*, FProperty*> OldToNewProp;
 		for (const TSharedPtr<UPyGenUtil::FPropertyDef>& OldPropDef : OldClass->PropertyDefs)
 		{
 			const FProperty* OldProp = OldPropDef->GeneratedWrappedGetSet.Prop.Prop;
 			const UFunction* OldGetter = OldPropDef->GeneratedWrappedGetSet.GetFunc.Func;
 			const UFunction* OldSetter = OldPropDef->GeneratedWrappedGetSet.SetFunc.Func;
 
-			FProperty* Prop = CastFieldChecked<FProperty>(FField::Duplicate(OldProp, NewClass, OldProp->GetFName()));
+			FProperty* Prop = OldToNewProp.FindRef(OldProp);
 			if (!Prop)
 			{
-				UPyUtil::SetPythonError(PyExc_Exception, PyType, *FString::Printf(TEXT("Failed to duplicate property for '%s'"), UTF8_TO_TCHAR(OldPropDef->PyGetSet.name)));
-				return false;
-			}
+				Prop = CastFieldChecked<FProperty>(FField::Duplicate(OldProp, NewClass, OldProp->GetFName()));
+				if (!Prop)
+				{
+					UPyUtil::SetPythonError(PyExc_Exception, PyType, *FString::Printf(TEXT("Failed to duplicate property for '%s'"), UTF8_TO_TCHAR(OldPropDef->PyGetSet.name)));
+					return false;
+				}
 
 #if WITH_EDITOR
-			FField::CopyMetaData(OldProp, Prop);
+				FField::CopyMetaData(OldProp, Prop);
 #endif
-			NewClass->AddCppProperty(Prop);
+				NewClass->AddCppProperty(Prop);
+				OldToNewProp.Add(OldProp, Prop);
+			}
 
 			UPyGenUtil::FPropertyDef& PropDef = *NewClass->PropertyDefs.Add_GetRef(MakeShared<UPyGenUtil::FPropertyDef>());
 			PropDef.GeneratedWrappedGetSet = OldPropDef->GeneratedWrappedGetSet;
@@ -925,6 +930,8 @@ public:
 #if WITH_EDITOR
 			FMetaData::CopyMetadata((UFunction*)OldFunc, Func);
 #endif
+			Func->Next = NewClass->Children;
+			NewClass->Children = Func;
 			NewClass->AddFunctionToFunctionMap(Func, Func->GetFName());
 
 			Func->Bind();
@@ -967,6 +974,26 @@ public:
 private:
 	void ApplyDefinitionOptions()
 	{
+		if (bIsReparenting && OldClass)
+		{
+#if WITH_METADATA
+			FMetaData::CopyMetadata(OldClass, NewClass);
+			if (!NewClass->HasMetaData(TEXT("DisplayName")))
+			{
+				NewClass->SetMetaData(TEXT("DisplayName"), *UPyUtil::GetGeneratedTypeDisplayName(PyType));
+			}
+#endif
+			if (OldClass->HasAnyClassFlags(CLASS_Abstract))
+			{
+				NewClass->ClassFlags |= CLASS_Abstract;
+			}
+			else
+			{
+				NewClass->ClassFlags &= ~CLASS_Abstract;
+			}
+			return;
+		}
+
 		const bool bBlueprintType = Options && Options->bHasBlueprintType ? Options->bBlueprintType : true;
 		const bool bNotBlueprintType = Options && Options->bHasNotBlueprintType && Options->bNotBlueprintType;
 		const bool bNotBlueprintable = Options && Options->bHasNotBlueprintable && Options->bNotBlueprintable;
@@ -1227,6 +1254,7 @@ private:
 	PyTypeObject* ReloadPreviousPyType;
 	UUPyGeneratedClass* OldClass;
 	UUPyGeneratedClass* NewClass;
+	bool bIsReparenting;
 };
 
 void UUPyGeneratedClass::AddReferencedObjects(UObject* InThis, FReferenceCollector& Collector)
@@ -1317,12 +1345,10 @@ void UUPyGeneratedClass::ReleasePythonResources()
 	{
 		FUPyScopedGIL GIL;
 		UnregisterGeneratedType();
+		UPyGenUtil::RetirePropertyDefs(PropertyDefs, PyType.GetPtr());
+		UPyGenUtil::RetireFunctionDefs(FunctionDefs, PyType.GetPtr());
 		PyType.Reset();
 		PyPostInitFunction.Reset();
-		for (const TSharedPtr<UPyGenUtil::FFunctionDef>& FunctionDef : FunctionDefs)
-		{
-			FunctionDef->PyFunction.Reset();
-		}
 	}
 	else
 	{
@@ -1333,11 +1359,11 @@ void UUPyGeneratedClass::ReleasePythonResources()
 		{
 			FunctionDef->PyFunction.Release();
 		}
+		PropertyDefs.Reset();
+		FunctionDefs.Reset();
 	}
 
-	PropertyDefs.Reset();
 	ReplicationDefs.Reset();
-	FunctionDefs.Reset();
 	// PyMetaData = FPyWrapperObjectMetaData();
 }
 

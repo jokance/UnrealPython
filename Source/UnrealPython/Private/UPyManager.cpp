@@ -159,6 +159,7 @@ void UUPyManager::Shutdown()
 	FUPyReferenceCollector::Get().Shutdown();
 
 	FUPyVirtualMachine::Get().ShutdownPython();
+	UPyGenUtil::ClearRetiredTypeDefs();
 	UPyUtil::GetPythonTypeContainerSingleton().Reset();
 
 	if (PyManagerInst == this)

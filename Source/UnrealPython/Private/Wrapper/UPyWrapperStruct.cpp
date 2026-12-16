@@ -795,12 +795,22 @@ PyObject* FUPyWrapperStruct::CallOperator_Impl(FUPyWrapperStruct* InSelf, PyObje
 PyObject* FUPyWrapperStruct::Getter_Impl(FUPyWrapperStruct* InSelf, void* InClosure)
 {
 	const UPyGenUtil::FGeneratedWrappedGetSet* Closure = (UPyGenUtil::FGeneratedWrappedGetSet*)InClosure;
+	if (!Closure->Prop.Prop)
+	{
+		UPyUtil::SetPythonError(PyExc_RuntimeError, InSelf, *FString::Printf(TEXT("Property '%s' is no longer valid because its Unreal struct has been destroyed"), UTF8_TO_TCHAR(Closure->GetSetName.GetData())));
+		return nullptr;
+	}
 	return GetPropertyValue(InSelf, Closure->Prop, Closure->GetSetName.GetData());
 }
 
 int FUPyWrapperStruct::Setter_Impl(FUPyWrapperStruct* InSelf, PyObject* InValue, void* InClosure)
 {
 	const UPyGenUtil::FGeneratedWrappedGetSet* Closure = (UPyGenUtil::FGeneratedWrappedGetSet*)InClosure;
+	if (!Closure->Prop.Prop)
+	{
+		UPyUtil::SetPythonError(PyExc_RuntimeError, InSelf, *FString::Printf(TEXT("Property '%s' is no longer valid because its Unreal struct has been destroyed"), UTF8_TO_TCHAR(Closure->GetSetName.GetData())));
+		return -1;
+	}
 	return SetPropertyValue(InSelf, InValue, Closure->Prop, Closure->GetSetName.GetData());
 }
 

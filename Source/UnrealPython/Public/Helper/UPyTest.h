@@ -452,6 +452,9 @@ public:
 	static bool TestGeneratedStructVirtualBase(UScriptStruct* InStruct);
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
+	static bool TestReparentedClassIntegrity(UClass* InClass, FName InFuncName, FName InPropName, FName InMetaKey, FString InExpectedMetaValue, bool bExpectAbstract);
+
+	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
 	static void EmitScriptError();
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")

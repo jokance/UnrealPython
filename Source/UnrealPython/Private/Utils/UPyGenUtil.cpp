@@ -3185,6 +3185,150 @@ bool IsTypeHintingEnabled()
 
 }
 
+namespace
+{
+	FCriticalSection GRetiredTypeDefsLock;
+	TArray<TSharedPtr<FPropertyDef>> GRetiredPropertyDefs;
+	TArray<TSharedPtr<FFunctionDef>> GRetiredFunctionDefs;
+}
+
+void RetirePropertyDefs(TArray<TSharedPtr<FPropertyDef>>& InOutPropertyDefs, PyTypeObject* InPyType)
+{
+	if (InOutPropertyDefs.IsEmpty())
+	{
+		return;
+	}
+
+	const bool bPythonAlive = (Py_IsInitialized() != 0);
+	bool bModifiedTypeDict = false;
+
+	for (TSharedPtr<FPropertyDef>& PropDef : InOutPropertyDefs)
+	{
+		if (!PropDef.IsValid())
+		{
+			continue;
+		}
+
+		if (bPythonAlive && InPyType && InPyType->tp_dict && PropDef->PyGetSet.name)
+		{
+			PyObject* Existing = PyDict_GetItemString(InPyType->tp_dict, PropDef->PyGetSet.name);
+			if (Existing && Py_IS_TYPE(Existing, &PyGetSetDescr_Type))
+			{
+				const PyGetSetDescrObject* GetSetDescr = reinterpret_cast<const PyGetSetDescrObject*>(Existing);
+				if (GetSetDescr->d_getset == &PropDef->PyGetSet)
+				{
+					if (PyDict_DelItemString(InPyType->tp_dict, PropDef->PyGetSet.name) == 0)
+					{
+						bModifiedTypeDict = true;
+					}
+					else
+					{
+						PyErr_Clear();
+					}
+				}
+			}
+		}
+
+		PropDef->GeneratedWrappedGetSet.Prop.SetProperty(nullptr);
+		PropDef->GeneratedWrappedGetSet.GetFunc.SetFunction(nullptr);
+		PropDef->GeneratedWrappedGetSet.SetFunc.SetFunction(nullptr);
+
+		if (bPythonAlive)
+		{
+			FScopeLock Lock(&GRetiredTypeDefsLock);
+			GRetiredPropertyDefs.Add(MoveTemp(PropDef));
+		}
+	}
+
+	if (bModifiedTypeDict && InPyType)
+	{
+		PyType_Modified(InPyType);
+	}
+
+	InOutPropertyDefs.Reset();
+}
+
+void RetireFunctionDefs(TArray<TSharedPtr<FFunctionDef>>& InOutFunctionDefs, PyTypeObject* InPyType)
+{
+	if (InOutFunctionDefs.IsEmpty())
+	{
+		return;
+	}
+
+	const bool bPythonAlive = (Py_IsInitialized() != 0);
+	bool bModifiedTypeDict = false;
+
+	for (TSharedPtr<FFunctionDef>& FuncDef : InOutFunctionDefs)
+	{
+		if (!FuncDef.IsValid())
+		{
+			continue;
+		}
+
+		if (bPythonAlive && InPyType && InPyType->tp_dict && !FuncDef->bIsHidden && FuncDef->PyMethod.MethodName)
+		{
+			PyObject* Existing = PyDict_GetItemString(InPyType->tp_dict, FuncDef->PyMethod.MethodName);
+			bool bMatches = false;
+			if (Existing && (Py_IS_TYPE(Existing, &UPyMethodWithClosureDescrType) || Py_IS_TYPE(Existing, &UPyClassMethodWithClosureDescrType)))
+			{
+				const FUPyMethodWithClosureDescrObject* MethodDescr = reinterpret_cast<const FUPyMethodWithClosureDescrObject*>(Existing);
+				bMatches = (MethodDescr->MethodDef == &FuncDef->PyMethod);
+			}
+			else if (Existing && Py_IS_TYPE(Existing, &PyStaticMethod_Type))
+			{
+				FUPyObjectPtr InnerCallable = FUPyObjectPtr::StealReference(PyObject_GetAttrString(Existing, "__func__"));
+				if (!InnerCallable)
+				{
+					PyErr_Clear();
+				}
+				else if (Py_IS_TYPE(InnerCallable.GetPtr(), &UPyCFunctionWithClosureType))
+				{
+					const FUPyCFunctionWithClosureObject* CFuncObj = reinterpret_cast<const FUPyCFunctionWithClosureObject*>(InnerCallable.GetPtr());
+					bMatches = (CFuncObj->MethodDef == &FuncDef->PyMethod);
+				}
+			}
+
+			if (bMatches)
+			{
+				if (PyDict_DelItemString(InPyType->tp_dict, FuncDef->PyMethod.MethodName) == 0)
+				{
+					bModifiedTypeDict = true;
+				}
+				else
+				{
+					PyErr_Clear();
+				}
+			}
+		}
+
+		FuncDef->GeneratedWrappedMethod.MethodFunc.SetFunction(nullptr);
+		if (bPythonAlive)
+		{
+			FuncDef->PyFunction.Reset();
+			FScopeLock Lock(&GRetiredTypeDefsLock);
+			GRetiredFunctionDefs.Add(MoveTemp(FuncDef));
+		}
+		else
+		{
+			FuncDef->PyFunction.Release();
+		}
+	}
+
+	if (bModifiedTypeDict && InPyType)
+	{
+		PyType_Modified(InPyType);
+	}
+
+	InOutFunctionDefs.Reset();
+}
+
+void ClearRetiredTypeDefs()
+{
+	FScopeLock Lock(&GRetiredTypeDefsLock);
+	GRetiredPropertyDefs.Reset();
+	GRetiredFunctionDefs.Reset();
+}
+
 UFunction* FindMakeBreakFunction(const UScriptStruct* InStruct, const FName& InNativeMetaDataKey, const FName& InScriptDefaultMetaDataKey)
 {
 	return nullptr;

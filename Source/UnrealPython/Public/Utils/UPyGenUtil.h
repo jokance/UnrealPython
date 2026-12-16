@@ -715,5 +715,17 @@ namespace UPyGenUtil
 	 */
 	bool IsTypeHintingEnabled();
 
+	struct FPropertyDef;
+	struct FFunctionDef;
+
+	/** Remove descriptors pointing into InOutPropertyDefs from InPyType->tp_dict, clear UE pointers, and retain storage until Python shuts down */
+	void RetirePropertyDefs(TArray<TSharedPtr<FPropertyDef>>& InOutPropertyDefs, PyTypeObject* InPyType);
+
+	/** Remove descriptors pointing into InOutFunctionDefs from InPyType->tp_dict, clear UE pointers, and retain storage until Python shuts down */
+	void RetireFunctionDefs(TArray<TSharedPtr<FFunctionDef>>& InOutFunctionDefs, PyTypeObject* InPyType);
+
+	/** Release retired generated type descriptor definitions after Python has shut down */
+	void ClearRetiredTypeDefs();
+
 	UFunction* FindMakeBreakFunction(const UScriptStruct* InStruct, const FName& InNativeMetaDataKey, const FName& InScriptDefaultMetaDataKey);
 }

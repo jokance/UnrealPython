@@ -157,6 +157,12 @@ int FUPyWrapperObjectBase::CallSetterFunction(FUPyWrapperObjectBase* InSelf, PyO
 		return -1;
 	}
 
+	if (!InFuncDef.Func)
+	{
+		UPyUtil::SetPythonError(PyExc_RuntimeError, InSelf, TEXT("Setter function is no longer valid because its Unreal type has been destroyed"));
+		return -1;
+	}
+
 	if (ensureAlways(InFuncDef.Func))
 	{
 		// Deprecated functions emit a warning
@@ -230,6 +236,12 @@ PyObject* FUPyWrapperObjectBase::CallFunction(FUPyWrapperObjectBase* InSelf, PyO
 
 PyObject* FUPyWrapperObjectBase::CallFunction_Impl(UObject* InObj, const UPyGenUtil::FGeneratedWrappedFunction& InFuncDef, const char* InPythonFuncName, const TCHAR* InErrorCtxt)
 {
+	if (!InFuncDef.Func)
+	{
+		UPyUtil::SetPythonError(PyExc_RuntimeError, InErrorCtxt, *FString::Printf(TEXT("Function '%s' is no longer valid because its Unreal type has been destroyed"), UTF8_TO_TCHAR(InPythonFuncName)));
+		return nullptr;
+	}
+
 	if (InObj && ensureAlways(InFuncDef.Func))
 	{
 		// Deprecated functions emit a warning
@@ -267,6 +279,12 @@ PyObject* FUPyWrapperObjectBase::CallFunction_Impl(UObject* InObj, const UPyGenU
 
 PyObject* FUPyWrapperObjectBase::CallFunction_Impl(UObject* InObj, PyObject* InArgs, PyObject* InKwds, const UPyGenUtil::FGeneratedWrappedFunction& InFuncDef, const char* InPythonFuncName, const TCHAR* InErrorCtxt)
 {
+	if (!InFuncDef.Func)
+	{
+		UPyUtil::SetPythonError(PyExc_RuntimeError, InErrorCtxt, *FString::Printf(TEXT("Function '%s' is no longer valid because its Unreal type has been destroyed"), UTF8_TO_TCHAR(InPythonFuncName)));
+		return nullptr;
+	}
+
 	TArray<PyObject*> Params;
 	if (!UPyGenUtil::ParseMethodParameters(InArgs, InKwds, InFuncDef.InputParams, InPythonFuncName, Params))
 	{
@@ -337,6 +355,12 @@ PyObject* FUPyWrapperObjectBase::CallMethodWithArgs_Impl(FUPyWrapperObjectBase* 
 
 PyObject* FUPyWrapperObjectBase::CallDynamicFunction_Impl(FUPyWrapperObjectBase* InSelf, PyObject* InArgs, PyObject* InKwds, const UPyGenUtil::FGeneratedWrappedFunction& InFuncDef, const UPyGenUtil::FGeneratedWrappedMethodParameter& InSelfParam, const char* InPythonFuncName)
 {
+	if (!InFuncDef.Func)
+	{
+		UPyUtil::SetPythonError(PyExc_RuntimeError, InSelf, *FString::Printf(TEXT("Function '%s' is no longer valid because its Unreal type has been destroyed"), UTF8_TO_TCHAR(InPythonFuncName)));
+		return nullptr;
+	}
+
 	TArray<PyObject*> Params;
 	if ((InArgs || InKwds) && !UPyGenUtil::ParseMethodParameters(InArgs, InKwds, InFuncDef.InputParams, InPythonFuncName, Params))
 	{
@@ -415,6 +439,11 @@ PyObject* FUPyWrapperObjectBase::CallDynamicMethodWithArgs_Impl(FUPyWrapperObjec
 PyObject* FUPyWrapperObjectBase::Getter_Impl(FUPyWrapperObjectBase* InSelf, void* InClosure)
 {
 	const UPyGenUtil::FGeneratedWrappedGetSet* Closure = (UPyGenUtil::FGeneratedWrappedGetSet*)InClosure;
+	if (!Closure->GetFunc.Func && !Closure->Prop.Prop)
+	{
+		UPyUtil::SetPythonError(PyExc_RuntimeError, InSelf, *FString::Printf(TEXT("Property '%s' is no longer valid because its Unreal type has been destroyed"), UTF8_TO_TCHAR(Closure->GetSetName.GetData())));
+		return nullptr;
+	}
 	return Closure->GetFunc.Func
 		? CallGetterFunction(InSelf, Closure->GetFunc)
 		: GetPropertyValue(InSelf, Closure->Prop, Closure->GetSetName.GetData());
@@ -423,6 +452,11 @@ PyObject* FUPyWrapperObjectBase::Getter_Impl(FUPyWrapperObjectBase* InSelf, void
 int FUPyWrapperObjectBase::Setter_Impl(FUPyWrapperObjectBase* InSelf, PyObject* InValue, void* InClosure)
 {
 	const UPyGenUtil::FGeneratedWrappedGetSet* Closure = (UPyGenUtil::FGeneratedWrappedGetSet*)InClosure;
+	if (!Closure->SetFunc.Func && !Closure->Prop.Prop)
+	{
+		UPyUtil::SetPythonError(PyExc_RuntimeError, InSelf, *FString::Printf(TEXT("Property '%s' is no longer valid because its Unreal type has been destroyed"), UTF8_TO_TCHAR(Closure->GetSetName.GetData())));
+		return -1;
+	}
 	return Closure->SetFunc.Func
 		? CallSetterFunction(InSelf, InValue, Closure->SetFunc)
 		: SetPropertyValue(InSelf, InValue, Closure->Prop, Closure->GetSetName.GetData());
