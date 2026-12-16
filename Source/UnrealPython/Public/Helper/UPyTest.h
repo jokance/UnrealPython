@@ -274,6 +274,9 @@ public:
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Python|Internal")
 	TArray<FString> StringArray;
 
+	UPROPERTY(EditAnywhere, Category = "Python|Internal")
+	int32 FixedIntArray[3] = { 1, 2, 3 };
+
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Python|Internal")
 	TSet<FString> StringSet;
 

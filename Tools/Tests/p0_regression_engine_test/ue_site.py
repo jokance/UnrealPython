@@ -198,6 +198,19 @@ def test_bug06_shutdown_containers_pre_exit() -> None:
     _SHUTDOWN_CONTAINERS.extend([arr, s, m])
 
 
+def test_bug11_fixed_array_in_container() -> None:
+    """BUG-11: Fixed-array UPROPERTY read/write/equality via InContainer & Reference wrapper."""
+    obj: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    arr = obj.FixedIntArray
+    assert len(arr) == 3
+    assert list(arr) == [1, 2, 3]
+    assert arr == [1, 2, 3]
+    obj.FixedIntArray = [10, 20, 30]
+    assert list(obj.FixedIntArray) == [10, 20, 30]
+    assert obj.FixedIntArray == [10, 20, 30]
+    assert obj.FixedIntArray != [10, 20, 31]
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -205,6 +218,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-04_struct_deinit_after_struct_redefinition", test_bug04_struct_deinit_after_struct_redefinition),
     ("BUG-05_instanced_struct_custom_aro", test_bug05_instanced_struct_custom_aro),
     ("BUG-06_shutdown_containers_pre_exit", test_bug06_shutdown_containers_pre_exit),
+    ("BUG-11_fixed_array_in_container", test_bug11_fixed_array_in_container),
 ]
 
 

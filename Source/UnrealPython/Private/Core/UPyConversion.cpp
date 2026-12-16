@@ -1316,6 +1316,8 @@ FUPyConversionResult PythonizeProperty_Direct(const FProperty* Prop, const void*
 
 FUPyConversionResult NativizeProperty_InContainer(PyObject* PyObj, const FProperty* Prop, void* BaseAddr, const int32 ArrayIndex, const TConstArrayView<void*>& InArchetypeInstBaseAddrs, const FPropertyAccessChangeNotify* InChangeNotify, const ESetErrorState SetErrorState)
 {
+	check(ArrayIndex >= 0 && ArrayIndex < Prop->ArrayDim);
+
 	TArray<void*> ArchetypeInstValueAddrs;
 	ArchetypeInstValueAddrs.Reserve(InArchetypeInstBaseAddrs.Num());
 	for (void* ContainerAddr : InArchetypeInstBaseAddrs)
@@ -1323,14 +1325,23 @@ FUPyConversionResult NativizeProperty_InContainer(PyObject* PyObj, const FProper
 		ArchetypeInstValueAddrs.Add(Prop->ContainerPtrToValuePtr<void>(ContainerAddr, ArrayIndex));
 	}
 
-	check(ArrayIndex < Prop->ArrayDim);
-	return NativizeProperty(PyObj, Prop, Prop->ContainerPtrToValuePtr<void>(BaseAddr, ArrayIndex), ArchetypeInstValueAddrs, InChangeNotify, SetErrorState);
+	void* ValueAddr = Prop->ContainerPtrToValuePtr<void>(BaseAddr, ArrayIndex);
+	if (ArrayIndex > 0)
+	{
+		return NativizeProperty_Direct(PyObj, Prop, ValueAddr, ArchetypeInstValueAddrs, InChangeNotify, SetErrorState);
+	}
+	return NativizeProperty(PyObj, Prop, ValueAddr, ArchetypeInstValueAddrs, InChangeNotify, SetErrorState);
 }
 
 FUPyConversionResult PythonizeProperty_InContainer(const FProperty* Prop, const void* BaseAddr, const int32 ArrayIndex, PyObject*& OutPyObj, const EUPyConversionMethod ConversionMethod, PyObject* OwnerPyObj, const ESetErrorState SetErrorState)
 {
-	check(ArrayIndex < Prop->ArrayDim);
-	return PythonizeProperty(Prop, Prop->ContainerPtrToValuePtr<void>(BaseAddr, ArrayIndex), OutPyObj, ConversionMethod, OwnerPyObj, SetErrorState);
+	check(ArrayIndex >= 0 && ArrayIndex < Prop->ArrayDim);
+	const void* ValueAddr = Prop->ContainerPtrToValuePtr<void>(BaseAddr, ArrayIndex);
+	if (ArrayIndex > 0)
+	{
+		return PythonizeProperty_Direct(Prop, ValueAddr, OutPyObj, ConversionMethod, OwnerPyObj, SetErrorState);
+	}
+	return PythonizeProperty(Prop, ValueAddr, OutPyObj, ConversionMethod, OwnerPyObj, SetErrorState);
 }
 
 void EmitPropertyChangeNotifications(const FPropertyAccessChangeNotify* InChangeNotify, const bool bIdenticalValue, const TFunctionRef<void()>& InDoChangeFunc)

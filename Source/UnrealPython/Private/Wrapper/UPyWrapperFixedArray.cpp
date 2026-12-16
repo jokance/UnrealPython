@@ -698,7 +698,7 @@ struct FFuncs_WrapperFixedArray
 		bool bIsIdentical = InSelf->ArrayProp->ArrayDim == Other->ArrayProp->ArrayDim;
 		for (int32 ArrayIndex = 0; bIsIdentical && ArrayIndex < InSelf->ArrayProp->ArrayDim; ++ArrayIndex)
 		{
-			bIsIdentical &= InSelf->ArrayProp->Identical_InContainer(InSelf->ArrayInstance, Other->ArrayInstance, ArrayIndex, PPF_None);
+			bIsIdentical &= InSelf->ArrayProp->Identical(FUPyWrapperFixedArray::GetItemPtr(InSelf, ArrayIndex), FUPyWrapperFixedArray::GetItemPtr(Other, ArrayIndex), PPF_None);
 		}
 
 		return PyBool_FromLong(InOp == Py_EQ ? bIsIdentical : !bIsIdentical);
