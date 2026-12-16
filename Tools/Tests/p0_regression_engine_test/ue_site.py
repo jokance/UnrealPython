@@ -638,6 +638,48 @@ def test_bug29_descriptor_uaf_and_reparent() -> None:
     assert child_obj.Compute() == 56
 
 
+def test_bug38_del_autogen_property() -> None:
+    """BUG-38: del on AutoGen struct/class properties and UFunction setter properties must raise TypeError cleanly."""
+    v: ue.Vector = ue.Vector(1.0, 2.0, 3.0)
+    struct_del_raised = False
+    try:
+        del v.X
+    except TypeError:
+        struct_del_raised = True
+    assert struct_del_raised and v.X == 1.0
+
+    comp: ue.ParticleSystemComponent = ue.NewObject(ue.ParticleSystemComponent)
+    comp.CustomTimeDilation = 2.5
+    class_del_raised = False
+    try:
+        del comp.CustomTimeDilation
+    except TypeError:
+        class_del_raised = True
+    assert class_del_raised and comp.CustomTimeDilation == 2.5
+
+    setter_calls: list[int] = []
+
+    @ue.uclass()
+    class PyBug38SetterHost(ue.Object):
+        @ue.ufunction(Setter=True, Params=[int])
+        def SetValue(self, InVal: int) -> None:
+            setter_calls.append(InVal)
+            self._Value = InVal
+
+        Value = ue.uproperty(int, Setter="SetValue")
+
+    host: ue.Object = ue.NewObject(PyBug38SetterHost)
+    host.Value = 42
+    assert setter_calls == [42] and host._Value == 42
+    setter_del_raised = False
+    try:
+        del host.Value
+    except TypeError:
+        setter_del_raised = True
+    assert setter_del_raised
+    assert setter_calls == [42] and host._Value == 42, "del must not call setter UFunction with zeroed default arg"
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -656,6 +698,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-27_property_def_equality", test_bug27_property_def_equality),
     ("BUG-28_generated_struct", test_bug28_generated_struct),
     ("BUG-29_descriptor_uaf_and_reparent", test_bug29_descriptor_uaf_and_reparent),
+    ("BUG-38_del_autogen_property", test_bug38_del_autogen_property),
 ]
 
 

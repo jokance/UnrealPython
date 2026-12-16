@@ -281,6 +281,19 @@ namespace UPyConversion
 	template <typename ElementType>
 	FUPyConversionResult Nativize(PyObject* PyObj, TArray<ElementType>& OutVal, const ESetErrorState SetErrorState = ESetErrorState::Yes)
 	{
+		if (!PyObj)
+		{
+			if (SetErrorState == ESetErrorState::Yes)
+			{
+				PyErr_SetString(PyExc_TypeError, "Cannot nativize null PyObject as TArray");
+			}
+			else
+			{
+				PyErr_Clear();
+			}
+			return FUPyConversionResult::Failure();
+		}
+
 		if (PyUnicode_Check(PyObj) || PyBytes_Check(PyObj))
 		{
 			if (SetErrorState == ESetErrorState::Yes)

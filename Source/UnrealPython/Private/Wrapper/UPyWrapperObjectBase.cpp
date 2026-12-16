@@ -163,6 +163,12 @@ int FUPyWrapperObjectBase::CallSetterFunction(FUPyWrapperObjectBase* InSelf, PyO
 		return -1;
 	}
 
+	if (!InValue)
+	{
+		UPyUtil::SetPythonError(PyExc_TypeError, InSelf, *FString::Printf(TEXT("Cannot delete attribute via setter '%s.%s'"), *InFuncDef.Func->GetOwnerClass()->GetName(), *InFuncDef.Func->GetName()));
+		return -1;
+	}
+
 	if (ensureAlways(InFuncDef.Func))
 	{
 		// Deprecated functions emit a warning

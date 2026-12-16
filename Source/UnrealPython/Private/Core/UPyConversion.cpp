@@ -56,6 +56,11 @@ static FUPyConversionResult PythonizeResult(PyObject* Object, ESetErrorState Set
 
 FUPyConversionResult NativizeStructInstance(PyObject* PyObj, UScriptStruct* StructType, void* StructInstance, const ESetErrorState SetErrorState)
 {
+	if (!PyObj)
+	{
+		UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("NativizeStructInstance"), *FString::Printf(TEXT("Cannot nativize '<null>' as '%s'"), StructType ? *StructType->GetName() : TEXT("<null>")));
+	}
+
 	FUPyConversionResult Result = FUPyConversionResult::Failure();
 
 	const PyTypeObject* PyStructType = FUPyWrapperTypeRegistry::Get().GetWrappedStructType(StructType);
@@ -102,6 +107,11 @@ PyObject* ConvertFloatToLong(PyObject* PyObj, FUPyObjectPtr& OutOwnedLong)
 template <typename T>
 FUPyConversionResult NativizeSigned(PyObject* PyObj, T& OutVal, const ESetErrorState SetErrorState, const TCHAR* InErrorType)
 {
+	if (!PyObj)
+	{
+		return NativizeError(PyObj, SetErrorState, InErrorType);
+	}
+
 	// Booleans subclass integer, so exclude those explicitly
 	if (!PyBool_Check(PyObj))
 	{
@@ -153,6 +163,11 @@ FUPyConversionResult NativizeSigned(PyObject* PyObj, T& OutVal, const ESetErrorS
 template <typename T>
 FUPyConversionResult NativizeUnsigned(PyObject* PyObj, T& OutVal, const ESetErrorState SetErrorState, const TCHAR* InErrorType)
 {
+	if (!PyObj)
+	{
+		return NativizeError(PyObj, SetErrorState, InErrorType);
+	}
+
 	// Booleans subclass integer, so exclude those explicitly
 	if (!PyBool_Check(PyObj))
 	{
@@ -204,6 +219,11 @@ FUPyConversionResult NativizeUnsigned(PyObject* PyObj, T& OutVal, const ESetErro
 template <typename T>
 FUPyConversionResult NativizeReal(PyObject* PyObj, T& OutVal, const ESetErrorState SetErrorState, const TCHAR* InErrorType)
 {
+	if (!PyObj)
+	{
+		return NativizeError(PyObj, SetErrorState, InErrorType);
+	}
+
 	// Booleans subclass integer, so exclude those explicitly
 	if (!PyBool_Check(PyObj))
 	{
@@ -270,6 +290,11 @@ FUPyConversionResult PythonizeReal(const T Val, PyObject*& OutPyObj, const ESetE
 
 FUPyConversionResult Nativize(PyObject* PyObj, bool& OutVal, const ESetErrorState SetErrorState)
 {
+	if (!PyObj)
+	{
+		UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("Nativize"), TEXT("Cannot nativize '<null>' as 'bool'"));
+	}
+
 	if (PyObj == Py_True)
 	{
 		OutVal = true;
@@ -421,6 +446,11 @@ FUPyConversionResult Pythonize(const double Val, PyObject*& OutPyObj, const ESet
 
 FUPyConversionResult Nativize(PyObject* PyObj, const char*& OutVal, const ESetErrorState SetErrorState)
 {
+	if (!PyObj)
+	{
+		UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("Nativize"), TEXT("Cannot nativize '<null>' as 'const char*'"));
+	}
+
 	if (PyUnicode_Check(PyObj))
 	{
 		OutVal = PyUnicode_AsUTF8(PyObj);
@@ -517,6 +547,11 @@ FUPyConversionResult Pythonize(const FText& Val, PyObject*& OutPyObj, const ESet
 
 FUPyConversionResult Nativize(PyObject* PyObj, FFieldPath& OutVal, const ESetErrorState SetErrorState)
 {
+	if (!PyObj)
+	{
+		UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("Nativize"), TEXT("Cannot nativize '<null>' as 'FieldPath'"));
+	}
+
 	if (PyObject_IsInstance(PyObj, (PyObject*)&UPyWrapperFieldPathType) == 1)
 	{
 		FUPyWrapperFieldPath* PyWrappedFieldPath = (FUPyWrapperFieldPath*)PyObj;
@@ -536,6 +571,11 @@ FUPyConversionResult Pythonize(const FFieldPath& Val, PyObject*& OutPyObj, const
 
 FUPyConversionResult Nativize(PyObject* PyObj, void*& OutVal, const ESetErrorState SetErrorState)
 {
+	if (!PyObj)
+	{
+		UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("Nativize"), TEXT("Cannot nativize '<null>' as 'void*'"));
+	}
+
 	if (PyCapsule_CheckExact(PyObj))
 	{
 		OutVal = PyCapsule_GetPointer(PyObj, PyCapsule_GetName(PyObj));
@@ -587,6 +627,11 @@ FUPyConversionResult Pythonize(UObject* Val, PyObject*& OutPyObj, const ESetErro
 
 FUPyConversionResult NativizeObject(PyObject* PyObj, UObject*& OutVal, UClass* ExpectedType, const ESetErrorState SetErrorState)
 {
+	if (!PyObj)
+	{
+		UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("NativizeObject"), *FString::Printf(TEXT("Cannot nativize '<null>' as 'Object' (allowed Class type: '%s')"), ExpectedType ? *ExpectedType->GetName() : TEXT("<any>")));
+	}
+
 	auto IsObjectExpectedType = [ExpectedType](const UObject* ObjectInstance) -> bool
 	{
 		if (!ExpectedType)
@@ -642,6 +687,11 @@ PyObject* PythonizeObject(UObject* Val, const ESetErrorState SetErrorState)
 
 FUPyConversionResult NativizeClass(PyObject* PyObj, UClass*& OutVal, UClass* ExpectedType, const ESetErrorState SetErrorState)
 {
+	if (!PyObj)
+	{
+		UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("NativizeClass"), *FString::Printf(TEXT("Cannot nativize '<null>' as 'Class' (allowed Class type: '%s')"), ExpectedType ? *ExpectedType->GetName() : TEXT("<any>")));
+	}
+
 	const UClass* Class = nullptr;
 
 	if (PyType_Check(PyObj) && PyType_IsSubtype((PyTypeObject*)PyObj, &UPyWrapperObjectBaseType))
@@ -682,6 +732,11 @@ UClass* NativizeClass(PyObject* PyObj, UClass* ExpectedType, const ESetErrorStat
 
 FUPyConversionResult NativizeStruct(PyObject* PyObj, UScriptStruct*& OutVal, UScriptStruct* ExpectedType, const ESetErrorState SetErrorState)
 {
+	if (!PyObj)
+	{
+		UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("NativizeStruct"), *FString::Printf(TEXT("Cannot nativize '<null>' as 'Struct' (allowed Struct type: '%s')"), ExpectedType ? *ExpectedType->GetName() : TEXT("<any>")));
+	}
+
 	const UScriptStruct* Struct = nullptr;
 
 	if (PyType_Check(PyObj) && PyType_IsSubtype((PyTypeObject*)PyObj, &UPyWrapperStructType))
@@ -731,6 +786,11 @@ void EnsureWrappedBlueprintEnumType(const UEnum* EnumType)
 
 FUPyConversionResult NativizeEnumEntry(PyObject* PyObj, const UEnum* EnumType, int64& OutVal, const ESetErrorState SetErrorState)
 {
+	if (!PyObj)
+	{
+		UPYCONVERSION_RETURN(FUPyConversionResult::Failure(), TEXT("NativizeEnumEntry"), *FString::Printf(TEXT("Cannot nativize '<null>' as '%s'"), EnumType ? *EnumType->GetName() : TEXT("<null>")));
+	}
+
 	FUPyConversionResult Result = FUPyConversionResult::Failure();
 
 	EnsureWrappedBlueprintEnumType(EnumType);
@@ -792,6 +852,11 @@ FUPyConversionResult NativizeProperty(PyObject* PyObj, const FProperty* Prop, vo
 #define UPYCONVERSION_PROPERTY_RETURN(RESULT) \
 	UPYCONVERSION_RETURN(RESULT, TEXT("NativizeProperty"), *FString::Printf(TEXT("Cannot nativize '%s' as '%s' (%s)"), *UPyUtil::GetFriendlyTypename(PyObj), *Prop->GetName(), *Prop->GetClass()->GetName()))
 
+	if (!PyObj)
+	{
+		UPYCONVERSION_PROPERTY_RETURN(FUPyConversionResult::Failure());
+	}
+
 	if (Prop->ArrayDim > 1)
 	{
 		FUPyWrapperFixedArrayPtr PyFixedArray = FUPyWrapperFixedArrayPtr::StealReference(FUPyWrapperFixedArray::CastPyObject(PyObj, &UPyWrapperFixedArrayType, Prop));
@@ -835,6 +900,11 @@ FUPyConversionResult NativizeProperty_Direct(PyObject* PyObj, const FProperty* P
 {
 #define UPYCONVERSION_PROPERTY_RETURN(RESULT) \
 	UPYCONVERSION_RETURN(RESULT, TEXT("NativizeProperty"), *FString::Printf(TEXT("Cannot nativize '%s' as '%s' (%s)"), *UPyUtil::GetFriendlyTypename(PyObj), *Prop->GetName(), *Prop->GetClass()->GetName()))
+
+	if (!PyObj)
+	{
+		UPYCONVERSION_PROPERTY_RETURN(FUPyConversionResult::Failure());
+	}
 
 #define NATIVIZE_SETTER_PROPERTY(PROPTYPE)											\
 	if (const PROPTYPE* CastProp = CastField<PROPTYPE>(Prop))								\
