@@ -1,5 +1,6 @@
 
 #include "UPyTest.h"
+#include "Utils/UPyUtil.h"
 #include "UPyCommon.h"
 #include "Helper/UPyBlueprintLibrary.h"
 
@@ -334,6 +335,20 @@ FUPyTestDelegate UUPyTestObject::ReturnDelegateCopy() const
 UClass* UUPyTestObject::TestGetAuthoritativeClass(UClass* InClass)
 {
 	return InClass ? InClass->GetAuthoritativeClass() : nullptr;
+}
+
+bool UUPyTestObject::TestPropertyDefEquality()
+{
+	TSharedPtr<UPyUtil::FPropertyDef> IntDef = MakeShared<UPyUtil::FPropertyDef>(FIntProperty::StaticClass());
+	TSharedPtr<UPyUtil::FPropertyDef> StrDef = MakeShared<UPyUtil::FPropertyDef>(FStrProperty::StaticClass());
+	UPyUtil::FPropertyDef ArrInt(FArrayProperty::StaticClass(), nullptr, nullptr, IntDef);
+	UPyUtil::FPropertyDef ArrInt2(FArrayProperty::StaticClass(), nullptr, nullptr, MakeShared<UPyUtil::FPropertyDef>(FIntProperty::StaticClass()));
+	UPyUtil::FPropertyDef ArrStr(FArrayProperty::StaticClass(), nullptr, nullptr, StrDef);
+	UPyUtil::FPropertyDef ArrNull(FArrayProperty::StaticClass(), nullptr, nullptr, nullptr);
+	UPyUtil::FPropertyDef MapIntStr(FMapProperty::StaticClass(), nullptr, IntDef, StrDef);
+	UPyUtil::FPropertyDef MapStrStr(FMapProperty::StaticClass(), nullptr, StrDef, StrDef);
+	UPyUtil::FPropertyDef MapNullKey(FMapProperty::StaticClass(), nullptr, nullptr, StrDef);
+	return (ArrInt == ArrInt2) && !(ArrInt == ArrStr) && !(ArrInt == ArrNull) && !(ArrNull == ArrInt) && !(MapIntStr == MapStrStr) && !(MapIntStr == MapNullKey);
 }
 
 void UUPyTestObject::EmitScriptError()

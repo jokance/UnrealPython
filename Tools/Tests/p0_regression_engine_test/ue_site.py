@@ -425,6 +425,11 @@ def test_bug26_generated_class_get_authoritative_class() -> None:
     assert auth == cls
 
 
+def test_bug27_property_def_equality() -> None:
+    """BUG-27: UPyUtil::FPropertyDef::operator== must compare nested KeyDef/ValueDef and never deref null."""
+    assert ue.UPyTestObject.TestPropertyDefEquality() is True
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -440,6 +445,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-16_rename_and_new_object_safety", test_bug16_rename_and_new_object_safety),
     ("BUG-17_standalone_struct_reinit_invalidates_children", test_bug17_standalone_struct_reinit_invalidates_children),
     ("BUG-26_generated_class_get_authoritative_class", test_bug26_generated_class_get_authoritative_class),
+    ("BUG-27_property_def_equality", test_bug27_property_def_equality),
 ]
 
 

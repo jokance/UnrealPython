@@ -417,6 +417,9 @@ public:
 	static UClass* TestGetAuthoritativeClass(UClass* InClass);
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
+	static bool TestPropertyDefEquality();
+
+	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
 	static void EmitScriptError();
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")

@@ -382,8 +382,10 @@ namespace UPyUtil
 		{
 			return PropertyClass == Other.PropertyClass
 				&& PropertySubType == Other.PropertySubType
-				&& (KeyDef.IsValid() == Other.KeyDef.IsValid() || *KeyDef == *Other.KeyDef)
-				&& (ValueDef.IsValid() == Other.ValueDef.IsValid() || *ValueDef == *Other.ValueDef);
+				&& KeyDef.IsValid() == Other.KeyDef.IsValid()
+				&& (!KeyDef.IsValid() || *KeyDef == *Other.KeyDef)
+				&& ValueDef.IsValid() == Other.ValueDef.IsValid()
+				&& (!ValueDef.IsValid() || *ValueDef == *Other.ValueDef);
 		}
 
 		FORCEINLINE bool operator!=(const FPropertyDef& Other) const
