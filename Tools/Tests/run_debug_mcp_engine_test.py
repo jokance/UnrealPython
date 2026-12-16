@@ -17,6 +17,8 @@ import subprocess
 import sys
 import threading
 import time
+import urllib.error
+import urllib.request
 from pathlib import Path
 from typing import Any
 
@@ -103,6 +105,7 @@ def main() -> int:
         "-nullrhi",
         "-DisablePython",
         "-UPyDebug",
+        "-UPyDebugToken=",
         "-unattended",
         "-nosplash",
         "-nosound",
@@ -115,6 +118,26 @@ def main() -> int:
     try:
         sid = _wait_for_session(manager, proc.pid, args.timeout)
         print(f"[PASS] Discovered live UE session: {sid} (pid={proc.pid})")
+
+        # BUG-52: empty -UPyDebugToken= must NOT disable auth; unauthenticated requests must get 401; token must not be logged
+        session_sec = next(s for s in manager.refresh_sessions() if s.session_id == sid)
+        _assert(len(session_sec.token) >= 32, f"Expected generated non-empty token despite empty -UPyDebugToken=, got {session_sec.token!r}")
+        for url, payload, headers in [
+            (f"http://{session_sec.host}:{session_sec.port}/health", None, {}),
+            (f"http://{session_sec.host}:{session_sec.port}/rpc", b'{"jsonrpc":"2.0","id":1,"method":"runtime.status","params":{}}', {"Content-Type": "application/json"}),
+            (f"http://{session_sec.host}:{session_sec.port}/health", None, {"Authorization": "Bearer wrong-token"}),
+        ]:
+            req = urllib.request.Request(url, data=payload, headers=headers)
+            got_401 = False
+            try:
+                urllib.request.urlopen(req, timeout=5.0)
+            except urllib.error.HTTPError as http_err:
+                got_401 = http_err.code == 401
+            _assert(got_401, f"Expected HTTP 401 for unauthenticated/invalid request to {url}")
+        if log_path.is_file():
+            log_text = log_path.read_text(encoding="utf-8", errors="ignore")
+            _assert(f"token={session_sec.token}" not in log_text, "Auth token leaked into engine log without -UPyDebugLogToken")
+        print("[PASS] BUG-52 auth token fail-closed, 401 enforcement, and no log token leak verified")
 
         # Phase 1: Status, Log, Eval, Exec, Exceptions, Hot Reload, Console
         status = manager.call_rpc("runtime.status", {}, session_id=sid)

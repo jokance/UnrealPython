@@ -211,7 +211,7 @@ public class UnrealPython : ModuleRules
 
 		HashSet<string> Entries = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
 		CopyFileToBootstrap(StagingDir, AndroidSupportModule, Path.Combine("android", Path.GetFileName(AndroidSupportModule)), Entries);
-		if (Target.Configuration != UnrealTargetConfiguration.Shipping)
+		if (Target.Configuration != UnrealTargetConfiguration.Shipping && Target.Configuration != UnrealTargetConfiguration.Test)
 		{
 			string DebugAgentScript = Path.Combine(PluginRoot, "Content", "Python", "ue_debug_agent.py");
 			if (File.Exists(DebugAgentScript))

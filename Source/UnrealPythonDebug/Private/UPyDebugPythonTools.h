@@ -1,6 +1,6 @@
 #pragma once
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 #include "CoreMinimal.h"
 #include "UPyDebugDispatcher.h"
@@ -16,4 +16,4 @@ public:
 	static FUPyDebugRpcResponse HandlePythonRpc(const FString& Method, const TSharedPtr<FJsonObject>& Params);
 };
 
-#endif // !UE_BUILD_SHIPPING
+#endif // !(UE_BUILD_SHIPPING || UE_BUILD_TEST)

@@ -1,6 +1,6 @@
 #include "UPyDebugDispatcher.h"
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 #include "UnrealPythonDebug.h"
 #include "UPyDebugEngineTools.h"
@@ -306,4 +306,4 @@ FUPyDebugRpcResponse FUPyDebugDispatcher::DispatchMethod(const FString& Method, 
 	return NotFound;
 }
 
-#endif // !UE_BUILD_SHIPPING
+#endif // !(UE_BUILD_SHIPPING || UE_BUILD_TEST)

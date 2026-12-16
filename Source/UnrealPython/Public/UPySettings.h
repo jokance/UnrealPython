@@ -60,8 +60,8 @@ public:
 #endif
 
 	/**
-	 * Enable the UnrealPython Runtime Debug Bridge server (disabled automatically in Shipping builds and commandlets).
-	 * Can be overridden with -NoUPyDebug, -UPyDebugHost=<ip>, -UPyDebugPort=<port>, -UPyDebugToken=<token>.
+	 * Enable the UnrealPython Runtime Debug Bridge server (compiled out in Shipping and Test builds; disabled automatically in commandlets).
+	 * Can be overridden with -UPyDebug, -NoUPyDebug, -UPyDebugHost=<ip>, -UPyDebugPort=<port>, -UPyDebugToken=<token>.
 	 */
 	UPROPERTY(config, EditAnywhere, Category="Python|Debug", meta=(ConfigRestartRequired=true))
 	bool bEnableDebugServer = true;

@@ -1,6 +1,6 @@
 #pragma once
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 #include "CoreMinimal.h"
 #include "Containers/Queue.h"
@@ -65,4 +65,4 @@ private:
 	bool bPythonHooksInstalled = false;
 };
 
-#endif // !UE_BUILD_SHIPPING
+#endif // !(UE_BUILD_SHIPPING || UE_BUILD_TEST)

@@ -1,6 +1,6 @@
 #include "UPyDebugPythonTools.h"
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 // Engine headers must precede UnrealPython headers that include Python.h.
 #include "UnrealPythonDebug.h"
@@ -565,4 +565,4 @@ FUPyDebugRpcResponse FUPyDebugPythonTools::HandlePythonRpc(const FString& Method
 	return UPyDebugPythonInternal::ParseAgentJsonEnvelope(ResultJson);
 }
 
-#endif // !UE_BUILD_SHIPPING
+#endif // !(UE_BUILD_SHIPPING || UE_BUILD_TEST)

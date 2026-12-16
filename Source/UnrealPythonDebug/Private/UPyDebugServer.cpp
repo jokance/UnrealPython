@@ -1,6 +1,6 @@
 #include "UPyDebugServer.h"
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 #include "UnrealPythonDebug.h"
 #include "UPyDebugDispatcher.h"
@@ -93,6 +93,12 @@ bool FUPyDebugServer::Start()
 	if (bRunning.Load())
 	{
 		return true;
+	}
+
+	if (AuthToken.IsEmpty())
+	{
+		UE_LOG(LogUnrealPythonDebug, Error, TEXT("Refusing to start UnrealPythonDebug server with an empty authentication token."));
+		return false;
 	}
 
 	ISocketSubsystem* SocketSubsystem = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
@@ -390,7 +396,7 @@ bool FUPyDebugServer::IsAuthorized(const TMap<FString, FString>& Headers) const
 {
 	if (AuthToken.IsEmpty())
 	{
-		return true;
+		return false;
 	}
 	const FString* AuthHeader = Headers.Find(TEXT("authorization"));
 	if (!AuthHeader)
@@ -516,4 +522,4 @@ FString FUPyDebugServer::HandleRpcBody(const FString& Body)
 	return UPyDebugServerInternal::SerializeJson(Envelope);
 }
 
-#endif // !UE_BUILD_SHIPPING
+#endif // !(UE_BUILD_SHIPPING || UE_BUILD_TEST)

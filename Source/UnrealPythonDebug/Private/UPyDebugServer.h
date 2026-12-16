@@ -1,6 +1,6 @@
 #pragma once
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 #include "CoreMinimal.h"
 #include "HAL/Runnable.h"
@@ -46,4 +46,4 @@ private:
 	TAtomic<bool> bStopRequested{ false };
 };
 
-#endif // !UE_BUILD_SHIPPING
+#endif // !(UE_BUILD_SHIPPING || UE_BUILD_TEST)

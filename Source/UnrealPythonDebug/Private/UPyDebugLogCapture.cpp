@@ -1,6 +1,6 @@
 #include "UPyDebugLogCapture.h"
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 #include "CoreGlobals.h"
 #include "HAL/PlatformTime.h"
@@ -167,4 +167,4 @@ ELogVerbosity::Type FUPyDebugLogCapture::StringToVerbosity(const FString& Verbos
 	return DefaultValue;
 }
 
-#endif // !UE_BUILD_SHIPPING
+#endif // !(UE_BUILD_SHIPPING || UE_BUILD_TEST)

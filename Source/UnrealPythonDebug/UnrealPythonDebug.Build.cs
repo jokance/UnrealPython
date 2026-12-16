@@ -13,7 +13,7 @@ public class UnrealPythonDebug : ModuleRules
 				"Core"
 			});
 
-		if (Target.Configuration != UnrealTargetConfiguration.Shipping)
+		if (Target.Configuration != UnrealTargetConfiguration.Shipping && Target.Configuration != UnrealTargetConfiguration.Test)
 		{
 			PrivateDependencyModuleNames.AddRange(
 				new[]

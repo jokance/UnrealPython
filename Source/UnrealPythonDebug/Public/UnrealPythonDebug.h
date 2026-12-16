@@ -14,7 +14,7 @@ public:
 	static FUnrealPythonDebugModule& Get();
 	static bool IsAvailable();
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 	int32 GetListenPort() const;
 	FString GetBindAddress() const;
 	FString GetSessionId() const;
@@ -23,7 +23,7 @@ public:
 #endif
 
 private:
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 	void StartDebugBridge();
 	void StopDebugBridge();
 	void WriteSessionDiscoveryFile();

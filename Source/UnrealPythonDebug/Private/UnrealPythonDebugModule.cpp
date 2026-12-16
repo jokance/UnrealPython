@@ -1,6 +1,6 @@
 #include "UnrealPythonDebug.h"
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 #include "UPyDebugDispatcher.h"
 #include "UPyDebugLogCapture.h"
 #include "UPyDebugServer.h"
@@ -24,7 +24,7 @@ DEFINE_LOG_CATEGORY(LogUnrealPythonDebug);
 
 void FUnrealPythonDebugModule::StartupModule()
 {
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 	if (IsRunningCommandlet())
 	{
 		UE_LOG(LogUnrealPythonDebug, Log, TEXT("Skipping UnrealPythonDebug server while running a commandlet."));
@@ -38,7 +38,7 @@ void FUnrealPythonDebugModule::StartupModule()
 
 void FUnrealPythonDebugModule::ShutdownModule()
 {
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 	FCoreDelegates::OnPreExit.RemoveAll(this);
 	StopDebugBridge();
 #endif
@@ -54,7 +54,7 @@ bool FUnrealPythonDebugModule::IsAvailable()
 	return FModuleManager::Get().IsModuleLoaded("UnrealPythonDebug");
 }
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 int32 FUnrealPythonDebugModule::GetListenPort() const
 {
@@ -90,17 +90,35 @@ void FUnrealPythonDebugModule::ResolveConfiguration(bool& OutEnabled, FString& O
 	OutToken = FGuid::NewGuid().ToString(EGuidFormats::DigitsLower) + FGuid::NewGuid().ToString(EGuidFormats::DigitsLower);
 
 	const TCHAR* CmdLine = FCommandLine::Get();
-	if (FParse::Param(CmdLine, TEXT("NoUPyDebug")))
-	{
-		OutEnabled = false;
-	}
 	if (FParse::Param(CmdLine, TEXT("UPyDebug")))
 	{
 		OutEnabled = true;
 	}
+	if (FParse::Param(CmdLine, TEXT("NoUPyDebug")))
+	{
+		OutEnabled = false;
+	}
 	FParse::Value(CmdLine, TEXT("UPyDebugHost="), OutBindAddress);
 	FParse::Value(CmdLine, TEXT("UPyDebugPort="), OutPort);
-	FParse::Value(CmdLine, TEXT("UPyDebugToken="), OutToken);
+
+	if (const TCHAR* TokenArg = FCString::Stristr(CmdLine, TEXT("UPyDebugToken=")))
+	{
+		const TCHAR* AfterEquals = TokenArg + FCString::Strlen(TEXT("UPyDebugToken="));
+		FString OverrideToken;
+		const bool bHasAdjacentValue = AfterEquals && *AfterEquals != TEXT('\0') && !FChar::IsWhitespace(*AfterEquals);
+		if (bHasAdjacentValue && FParse::Value(TokenArg, TEXT("UPyDebugToken="), OverrideToken))
+		{
+			OverrideToken = OverrideToken.TrimStartAndEnd();
+		}
+		if (!OverrideToken.IsEmpty())
+		{
+			OutToken = OverrideToken;
+		}
+		else
+		{
+			UE_LOG(LogUnrealPythonDebug, Warning, TEXT("Ignoring empty -UPyDebugToken= override; keeping generated authentication token."));
+		}
+	}
 }
 
 void FUnrealPythonDebugModule::StartDebugBridge()
@@ -229,6 +247,6 @@ void FUnrealPythonDebugModule::RemoveSessionDiscoveryFile()
 	SessionFilePath.Empty();
 }
 
-#endif // !UE_BUILD_SHIPPING
+#endif // !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 IMPLEMENT_MODULE(FUnrealPythonDebugModule, UnrealPythonDebug)

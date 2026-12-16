@@ -1,6 +1,6 @@
 #include "UPyDebugEngineTools.h"
 
-#if !UE_BUILD_SHIPPING
+#if !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
 
 // Engine headers must come before UnrealPython headers that include Python.h.
 #include "UnrealPythonDebug.h"
@@ -1881,4 +1881,4 @@ FUPyDebugRpcResponse FUPyDebugEngineTools::HandleNetInspectReplication(FUPyDebug
 	return UPyDebugEngineInternal::MakeSuccess(Out);
 }
 
-#endif // !UE_BUILD_SHIPPING
+#endif // !(UE_BUILD_SHIPPING || UE_BUILD_TEST)
