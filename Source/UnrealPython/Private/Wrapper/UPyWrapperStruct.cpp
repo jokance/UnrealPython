@@ -29,6 +29,11 @@ const IUPyWrapperStructAllocationPolicy* GetPyWrapperStructAllocationPolicy(cons
 		}
 	};
 
+	if (!InStruct)
+	{
+		return nullptr;
+	}
+
 	if (const IUPyWrapperInlineStructFactory* InlineStructFactory = FUPyWrapperTypeRegistry::Get().GetInlineStructFactory(InStruct->GetStructPathName()))
 	{
 		return InlineStructFactory->GetPythonObjectAllocationPolicy();
@@ -46,6 +51,7 @@ FUPyWrapperStruct* FUPyWrapperStruct::New(PyTypeObject* InType)
 		new(&Self->OwnerContext) FUPyWrapperOwnerContext();
 		Self->ScriptStruct = nullptr;
 		Self->StructInstance = nullptr;
+		Self->AllocPolicy = nullptr;
 	}
 	return Self;
 }
@@ -99,6 +105,7 @@ int FUPyWrapperStruct::Init(FUPyWrapperStruct* InSelf)
 
 	InSelf->ScriptStruct = (UScriptStruct*)Struct;
 	InSelf->StructInstance = StructInstance;
+	InSelf->AllocPolicy = AllocPolicy;
 	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Struct);
 
 	// todo(hzn): 是否要MapInstance
@@ -157,6 +164,7 @@ int FUPyWrapperStruct::Init(FUPyWrapperStruct* InSelf, const FUPyWrapperOwnerCon
 	InSelf->OwnerContext = InOwnerContext;
 	InSelf->ScriptStruct = InStruct;
 	InSelf->StructInstance = StructInstanceToUse;
+	InSelf->AllocPolicy = (InConversionMethod == EUPyConversionMethod::Reference) ? nullptr : AllocPolicy;
 	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Struct);
 
 	// todo(hzn): 是否有必要所有的结构体都加入map
@@ -193,7 +201,7 @@ void FUPyWrapperStruct::Deinit(FUPyWrapperStruct* InSelf)
 				InSelf->ScriptStruct->DestroyStruct(InSelf->StructInstance);
 			}
 
-			const IUPyWrapperStructAllocationPolicy* AllocPolicy = GetPyWrapperStructAllocationPolicy(InSelf->ScriptStruct);
+			const IUPyWrapperStructAllocationPolicy* AllocPolicy = InSelf->AllocPolicy ? InSelf->AllocPolicy : GetPyWrapperStructAllocationPolicy(InSelf->ScriptStruct);
 			if (AllocPolicy)
 			{
 				AllocPolicy->FreeStruct(InSelf, InSelf->StructInstance);
@@ -202,6 +210,7 @@ void FUPyWrapperStruct::Deinit(FUPyWrapperStruct* InSelf)
 	}
 	InSelf->ScriptStruct = nullptr;
 	InSelf->StructInstance = nullptr;
+	InSelf->AllocPolicy = nullptr;
 }
 
 bool FUPyWrapperStruct::ValidateInternalState(FUPyWrapperStruct* InSelf)

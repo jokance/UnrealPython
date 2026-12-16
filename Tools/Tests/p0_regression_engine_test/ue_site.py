@@ -143,10 +143,39 @@ def test_bug03_notify_uobject_deleted_invalidates_struct_ref() -> None:
         raise AssertionError("Borrowed struct wrapper should have been invalidated when owner was GC'd")
 
 
+def test_bug04_struct_deinit_after_struct_redefinition() -> None:
+    """BUG-04: Destroying struct wrapper instances after dynamic struct redefinition/GC must not crash."""
+    @ue.ustruct()
+    class Bug04DynamicStruct(ue.StructBase):
+        Value = ue.uproperty(int)
+
+    inst = Bug04DynamicStruct()
+    inst.Value = 42
+    assert inst.Value == 42
+
+    # Redefine the struct type with the same name so the previous UUPyGeneratedStruct is replaced & GC'd
+    @ue.ustruct()
+    class Bug04DynamicStruct(ue.StructBase):  # type: ignore[no-redef]
+        Value = ue.uproperty(int)
+        Extra = ue.uproperty(str)
+
+    ue.CollectGarbage()
+    # Explicitly destroy old instance and trigger GC to exercise FUPyWrapperStruct::Deinit + AllocPolicy
+    del inst
+    gc.collect()
+    ue.CollectGarbage()
+
+    new_inst = Bug04DynamicStruct()
+    new_inst.Value = 99
+    new_inst.Extra = "ok"
+    assert new_inst.Value == 99 and new_inst.Extra == "ok"
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
     ("BUG-03_notify_uobject_deleted_invalidates_struct_ref", test_bug03_notify_uobject_deleted_invalidates_struct_ref),
+    ("BUG-04_struct_deinit_after_struct_redefinition", test_bug04_struct_deinit_after_struct_redefinition),
 ]
 
 

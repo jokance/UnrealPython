@@ -13,6 +13,7 @@
 #include "DynamicTypes/UPyGeneratedWrappedType.h"
 
 class UObjectRedirector;
+class IUPyWrapperStructAllocationPolicy;
 
 /** Python type for FUPyWrapperStruct */
 extern PyTypeObject UPyWrapperStructType;
@@ -31,6 +32,9 @@ struct FUPyWrapperStruct : public FUPyWrapperBase
 
 	/** Wrapped struct instance */
 	void* StructInstance;
+
+	/** Allocation policy used when owning StructInstance (kept so Deinit stays safe if GC nulls ScriptStruct) */
+	const IUPyWrapperStructAllocationPolicy* AllocPolicy;
 
 	/** New this wrapper instance (called via tp_new for Python, or directly in C++) */
 	static FUPyWrapperStruct* New(PyTypeObject* InType);
