@@ -310,6 +310,22 @@ TFieldPath<FProperty> UUPyTestObject::ReturnFieldPath()
 	return TFieldPath<FProperty>(UUPyTestObject::StaticClass()->FindPropertyByName(TEXT("FieldPath")));
 }
 
+FInstancedStruct UUPyTestObject::MakeInstancedStructWithObject(UObject* InObject)
+{
+	FUPyTestObjectHolderStruct Holder;
+	Holder.HeldObject = InObject;
+	return FInstancedStruct::Make(Holder);
+}
+
+UObject* UUPyTestObject::GetObjectFromInstancedStruct(const FInstancedStruct& InStruct)
+{
+	if (const FUPyTestObjectHolderStruct* Holder = InStruct.GetPtr<FUPyTestObjectHolderStruct>())
+	{
+		return Holder->HeldObject.Get();
+	}
+	return nullptr;
+}
+
 void UUPyTestObject::EmitScriptError()
 {
 	FFrame::KismetExecutionMessage(TEXT("EmitScriptError was called"), ELogVerbosity::Error);

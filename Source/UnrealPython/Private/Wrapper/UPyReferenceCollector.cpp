@@ -138,9 +138,34 @@ void FUPyReferenceCollector::AddReferencedObjectsFromProperty(FReferenceCollecto
 
 void FUPyReferenceCollector::AddReferencedObjectsFromStructInternal(FReferenceCollector& InCollector, const UStruct* InStruct, void* InStructAddr, bool& OutValueChanged)
 {
+	if (!InStruct || !InStructAddr)
+	{
+		return;
+	}
+
 	for (TFieldIterator<const FProperty> PropIt(InStruct); PropIt; ++PropIt)
 	{
 		AddReferencedObjectsFromPropertyInternal(InCollector, *PropIt, InStructAddr, OutValueChanged);
+	}
+
+	// Native structs such as FInstancedStruct track UObject references through
+	// ICppStructOps::AddStructReferencedObjects rather than reflected FProperties.
+	for (const UStruct* StructWalk = InStruct; StructWalk; StructWalk = StructWalk->GetSuperStruct())
+	{
+		if (const UScriptStruct* ScriptStruct = Cast<UScriptStruct>(StructWalk))
+		{
+			if (UScriptStruct::ICppStructOps* CppStructOps = ScriptStruct->GetCppStructOps())
+			{
+				if (CppStructOps->HasAddStructReferencedObjects())
+				{
+					if (auto AddStructReferencedObjectsFn = CppStructOps->AddStructReferencedObjects())
+					{
+						AddStructReferencedObjectsFn(InStructAddr, InCollector);
+					}
+				}
+				break;
+			}
+		}
 	}
 }
 

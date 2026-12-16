@@ -3,6 +3,7 @@
 
 #include "Helper/UPyTestInterface.h"
 #include "Kismet/BlueprintFunctionLibrary.h"
+#include "StructUtils/InstancedStruct.h"
 #include "UPyTest.generated.h"
 
 /**
@@ -40,6 +41,15 @@ struct FUPyTestInnerStruct
 
 	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Python|Internal")
 	int32 IntValue = 0;
+};
+
+USTRUCT(BlueprintType)
+struct FUPyTestObjectHolderStruct
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Python|Internal")
+	TObjectPtr<UObject> HeldObject = nullptr;
 };
 
 /**
@@ -378,6 +388,12 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
 	static TFieldPath<FProperty> ReturnFieldPath();
+
+	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
+	static FInstancedStruct MakeInstancedStructWithObject(UObject* InObject);
+
+	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
+	static UObject* GetObjectFromInstancedStruct(const FInstancedStruct& InStruct);
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
 	static void EmitScriptError();

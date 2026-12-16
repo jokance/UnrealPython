@@ -171,11 +171,27 @@ def test_bug04_struct_deinit_after_struct_redefinition() -> None:
     assert new_inst.Value == 99 and new_inst.Extra == "ok"
 
 
+def test_bug05_instanced_struct_custom_aro() -> None:
+    """BUG-05: Standalone FInstancedStruct held in Python must keep referenced UObjects alive across GC."""
+    target: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    target.Int = 777
+    inst_struct = ue.UPyTestObject.MakeInstancedStructWithObject(target)
+    del target
+
+    ue.CollectGarbage()
+    ue.CollectGarbage()
+
+    recovered: ue.UPyTestObject = ue.UPyTestObject.GetObjectFromInstancedStruct(inst_struct)
+    assert recovered is not None, "FInstancedStruct inner UObject was prematurely garbage collected"
+    assert recovered.Int == 777
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
     ("BUG-03_notify_uobject_deleted_invalidates_struct_ref", test_bug03_notify_uobject_deleted_invalidates_struct_ref),
     ("BUG-04_struct_deinit_after_struct_redefinition", test_bug04_struct_deinit_after_struct_redefinition),
+    ("BUG-05_instanced_struct_custom_aro", test_bug05_instanced_struct_custom_aro),
 ]
 
 
