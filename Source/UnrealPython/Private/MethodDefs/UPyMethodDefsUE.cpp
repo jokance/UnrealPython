@@ -734,7 +734,7 @@ PyObject* CallGetTypeFromClass(PyObject* InSelf, PyObject* InArgs)
 	check(PyObj);
 
 	UClass* Class = nullptr;
-	if (!UPyConversion::NativizeClass(PyObj, Class, nullptr))
+	if (!UPyConversion::NativizeClass(PyObj, Class, nullptr) || !Class)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("GetTypeFromClass"), *FString::Printf(TEXT("Parameter must be a 'Class' not '%s'"), *UPyUtil::GetFriendlyTypename(PyObj)));
 		return nullptr;
@@ -760,7 +760,7 @@ PyObject* CallGetTypeFromStruct(PyObject* InSelf, PyObject* InArgs)
 	check(PyObj);
 
 	UScriptStruct* Struct = nullptr;
-	if (!UPyConversion::NativizeStruct(PyObj, Struct, nullptr))
+	if (!UPyConversion::NativizeStruct(PyObj, Struct, nullptr) || !Struct)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("GetTypeFromStruct"), *FString::Printf(TEXT("Parameter must be a 'Struct' not '%s'"), *UPyUtil::GetFriendlyTypename(PyObj)));
 		return nullptr;
@@ -942,7 +942,7 @@ PyObject* CallGetFunctionFlags(PyObject* InSelf, PyObject* InArgs)
 	}
 
 	UClass* Class = nullptr;
-	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr))
+	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr) || !Class)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("GetFunctionFlags"), *FString::Printf(TEXT("First parameter must be a 'Class' not '%s'"), *UPyUtil::GetFriendlyTypename(PyClassObj)));
 		return nullptr;
@@ -973,7 +973,7 @@ PyObject* CallGetClassFlags(PyObject* InSelf, PyObject* InArgs)
 	}
 
 	UClass* Class = nullptr;
-	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr))
+	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr) || !Class)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("GetClassFlags"), *FString::Printf(TEXT("Parameter must be a 'Class' not '%s'"), *UPyUtil::GetFriendlyTypename(PyClassObj)));
 		return nullptr;
@@ -997,7 +997,7 @@ PyObject* CallGetPropertyFlags(PyObject* InSelf, PyObject* InArgs)
 	}
 
 	UClass* Class = nullptr;
-	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr))
+	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr) || !Class)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("GetPropertyFlags"), *FString::Printf(TEXT("First parameter must be a 'Class' not '%s'"), *UPyUtil::GetFriendlyTypename(PyClassObj)));
 		return nullptr;
@@ -1029,7 +1029,7 @@ PyObject* CallGetPropertyRepNotifyName(PyObject* InSelf, PyObject* InArgs)
 	}
 
 	UClass* Class = nullptr;
-	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr))
+	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr) || !Class)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("GetPropertyRepNotifyName"), *FString::Printf(TEXT("First parameter must be a 'Class' not '%s'"), *UPyUtil::GetFriendlyTypename(PyClassObj)));
 		return nullptr;
@@ -1061,7 +1061,7 @@ PyObject* CallGetPropertyReplicationInfo(PyObject* InSelf, PyObject* InArgs)
 	}
 
 	UClass* Class = nullptr;
-	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr))
+	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr) || !Class)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("GetPropertyReplicationInfo"), *FString::Printf(TEXT("First parameter must be a 'Class' not '%s'"), *UPyUtil::GetFriendlyTypename(PyClassObj)));
 		return nullptr;
@@ -1109,7 +1109,7 @@ PyObject* CallGetPropertyLifetimeReplicationInfo(PyObject* InSelf, PyObject* InA
 	}
 
 	UClass* Class = nullptr;
-	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr))
+	if (!UPyConversion::NativizeClass(PyClassObj, Class, nullptr) || !Class)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, TEXT("GetPropertyLifetimeReplicationInfo"), *FString::Printf(TEXT("First parameter must be a 'Class' not '%s'"), *UPyUtil::GetFriendlyTypename(PyClassObj)));
 		return nullptr;

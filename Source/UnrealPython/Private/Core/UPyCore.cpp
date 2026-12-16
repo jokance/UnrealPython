@@ -280,7 +280,7 @@ bool FUPyClassIterator::PassesFilter(FUPyClassIterator* InSelf)
 UClass* FUPyClassIterator::ExtractFilter(FUPyClassIterator* InSelf, PyObject* InPyFilter)
 {
 	UClass* IterFilter = nullptr;
-	if (!UPyConversion::NativizeClass(InPyFilter, IterFilter, nullptr))
+	if (!UPyConversion::NativizeClass(InPyFilter, IterFilter, nullptr) || !IterFilter)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, InSelf, *FString::Printf(TEXT("Failed to convert 'type' (%s) to 'Class'"), *UPyUtil::GetFriendlyTypename(InPyFilter)));
 	}
@@ -296,7 +296,7 @@ bool FUPyStructIterator::PassesFilter(FUPyStructIterator* InSelf)
 UScriptStruct* FUPyStructIterator::ExtractFilter(FUPyStructIterator* InSelf, PyObject* InPyFilter)
 {
 	UScriptStruct* IterFilter = nullptr;
-	if (!UPyConversion::NativizeStruct(InPyFilter, IterFilter, nullptr))
+	if (!UPyConversion::NativizeStruct(InPyFilter, IterFilter, nullptr) || !IterFilter)
 	{
 		UPyUtil::SetPythonError(PyExc_TypeError, InSelf, *FString::Printf(TEXT("Failed to convert 'type' (%s) to 'Struct'"), *UPyUtil::GetFriendlyTypename(InPyFilter)));
 	}

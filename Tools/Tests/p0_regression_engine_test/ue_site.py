@@ -324,6 +324,29 @@ def test_bug14_delegates_copy_struct_sparse_and_equality() -> None:
     assert not actor2.OnActorBeginOverlap.IsBound()
 
 
+def test_bug15_none_class_reflection_and_iterators() -> None:
+    """BUG-15: Passing None to reflection query functions or ClassIterator/StructIterator must raise TypeError."""
+    calls: list[tuple[str, Callable[[], object]]] = [
+        ("GetFunctionFlags", lambda: ue.GetFunctionFlags(None, "Foo")),
+        ("GetClassFlags", lambda: ue.GetClassFlags(None)),
+        ("GetPropertyFlags", lambda: ue.GetPropertyFlags(None, "Foo")),
+        ("GetPropertyRepNotifyName", lambda: ue.GetPropertyRepNotifyName(None, "Foo")),
+        ("GetPropertyReplicationInfo", lambda: ue.GetPropertyReplicationInfo(None, "Foo")),
+        ("GetPropertyLifetimeReplicationInfo", lambda: ue.GetPropertyLifetimeReplicationInfo(None, "Foo")),
+        ("GetTypeFromClass", lambda: ue.GetTypeFromClass(None)),
+        ("GetTypeFromStruct", lambda: ue.GetTypeFromStruct(None)),
+        ("ClassIterator", lambda: ue.ClassIterator(None)),
+        ("StructIterator", lambda: ue.StructIterator(None)),
+    ]
+    for label, call in calls:
+        try:
+            call()
+        except TypeError:
+            pass
+        else:
+            raise AssertionError(f"ue.{label}(None) should have raised TypeError")
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -335,6 +358,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-12_fixed_array_empty_sequence", test_bug12_fixed_array_empty_sequence),
     ("BUG-13_unhashable_map_and_set_keys", test_bug13_unhashable_map_and_set_keys),
     ("BUG-14_delegates_copy_struct_sparse_and_equality", test_bug14_delegates_copy_struct_sparse_and_equality),
+    ("BUG-15_none_class_reflection_and_iterators", test_bug15_none_class_reflection_and_iterators),
 ]
 
 
