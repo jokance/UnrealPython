@@ -150,9 +150,18 @@ class UeDebugAgentUnitTests(unittest.TestCase):
         mod.player = _PlayerState()  # type: ignore[attr-defined]
         mod.GLOBAL_GOLD = 10  # type: ignore[attr-defined]
 
+        class _BattleSim:
+            def step(self, v: int) -> int:
+                return v * 2
+
+        _BattleSim.__module__ = "_upy_test_watch_mod"
+        mod.BattleSim = _BattleSim  # type: ignore[attr-defined]
+        sim = _BattleSim()
+
         def tick_logic(x: int) -> int:
             return x + 1
 
+        tick_logic.__module__ = "_upy_test_watch_mod"
         mod.tick_logic = tick_logic  # type: ignore[attr-defined]
         sys.modules["_upy_test_watch_mod"] = mod
 
@@ -180,14 +189,30 @@ class UeDebugAgentUnitTests(unittest.TestCase):
             self.assertEqual(evts["result"]["events"][1]["new_value"], "999")
             _call_agent("python.watch_attr", {"action": "clear"})
 
+            # Module-level batch trace (must attach both tick_logic and BattleSim.step)
             tr = _call_agent(
                 "python.trace_function",
-                {"action": "add", "target": "_upy_test_watch_mod.tick_logic", "emit_insights": True},
+                {"action": "add", "target": "_upy_test_watch_mod", "emit_insights": True},
             )
-            self.assertTrue(tr["ok"] and tr["result"]["trace"]["emit_insights"])
+            self.assertTrue(tr["ok"] and tr["result"]["count"] >= 2)
             self.assertEqual(tick_logic(41), 42)
-            self.assertEqual(insights_log, [("begin", "Py:_upy_test_watch_mod.tick_logic"), ("end", None)])
+            self.assertEqual(sim.step(10), 20)
+            self.assertIn(("begin", "Py:_upy_test_watch_mod.tick_logic"), insights_log)
+            self.assertIn(("begin", "Py:_upy_test_watch_mod.BattleSim.step"), insights_log)
             _call_agent("python.trace_function", {"action": "clear"})
+
+            # Global project-script Insights capture
+            insights_log.clear()
+            gi = _call_agent("python.insights_capture", {"action": "start", "duration_sec": 5.0})
+            self.assertTrue(gi["ok"] and gi["result"]["active"])
+            self.assertEqual(tick_logic(5), 6)
+            gi_stop = _call_agent("python.insights_capture", {"action": "stop"})
+            self.assertTrue(gi_stop["ok"] and not gi_stop["result"]["active"])
+            self.assertGreaterEqual(gi_stop["result"]["scopes_emitted"], 1)
+            self.assertEqual(
+                sum(1 for kind, _n in insights_log if kind == "begin"),
+                sum(1 for kind, _n in insights_log if kind == "end"),
+            )
         finally:
             ue_debug_agent._cpp_insights_begin = orig_begin
             ue_debug_agent._cpp_insights_end = orig_end
@@ -370,11 +395,12 @@ class ExternalMcpServerUnitTests(unittest.TestCase):
             "python_list_modules",
             "python_inspect_memory",
             "python_trace_function",
+            "python_insights_capture",
             "python_watch_attr",
             "python_soft_breakpoint",
             "python_profile_capture",
         }
-        self.assertEqual(len(expected), 28)
+        self.assertEqual(len(expected), 29)
         self.assertTrue(expected.issubset(names), f"Missing tools: {expected - names}")
 
         resources = asyncio.run(mcp.list_resources())

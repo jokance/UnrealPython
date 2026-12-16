@@ -139,10 +139,10 @@ async def _run_mcp_checks(saved_debug_dir: Path, helper_path: Path, target_pid: 
         async with ClientSession(read_stream, write_stream) as mcp_session:
             await mcp_session.initialize()
 
-            # 0. Verify all 28 tools, 4 resources, and 4 prompts exposed over real MCP stdio wire
+            # 0. Verify all 29 tools, 4 resources, and 4 prompts exposed over real MCP stdio wire
             tools_resp = await mcp_session.list_tools()
             tool_names = {t.name for t in tools_resp.tools}
-            _assert(len(tool_names) == 28, f"Expected 28 MCP tools, got {len(tool_names)}: {sorted(tool_names)}")
+            _assert(len(tool_names) == 29, f"Expected 29 MCP tools, got {len(tool_names)}: {sorted(tool_names)}")
             resources_resp = await mcp_session.list_resources()
             _assert(len(resources_resp.resources) >= 4, f"Expected >=4 MCP resources, got {len(resources_resp.resources)}")
             prompts_resp = await mcp_session.list_prompts()

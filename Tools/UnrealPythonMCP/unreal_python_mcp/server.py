@@ -509,7 +509,7 @@ def create_server(saved_dir: Path | None = None, permission_mode: str = "debug")
         world_id: str = "",
         session_id: str = "",
     ) -> str:
-        """Non-blocking Python 3.14 sys.monitoring function tracer (optionally emitting Unreal Insights CPU scopes). Actions: add, remove, list, get_events, clear."""
+        """Non-blocking Python 3.14 sys.monitoring tracer for a function, method, class, or entire module (with optional Unreal Insights CPU scopes). Actions: add, remove, list, get_events, clear."""
         params = {
             "action": action,
             "target": target,
@@ -520,6 +520,28 @@ def create_server(saved_dir: Path | None = None, permission_mode: str = "debug")
         }
         required_mode = "readonly" if action.lower() in ("list", "get_events") else "debug"
         return _run_rpc("python_trace_function", required_mode, "python.trace_function", params, session_id=session_id)
+
+    @mcp.tool()
+    def python_insights_capture(
+        action: str = "status",
+        duration_sec: float = 5.0,
+        include_prefixes: list[str] | None = None,
+        exclude_prefixes: list[str] | None = None,
+        include_stdlib: bool = False,
+        session_id: str = "",
+    ) -> str:
+        """Short-window global project-script Unreal Insights CPU call-tree capture (auto-filters stdlib via PEP 669 DISABLE). Actions: start, stop, status."""
+        params: dict[str, Any] = {
+            "action": action,
+            "duration_sec": duration_sec,
+            "include_stdlib": include_stdlib,
+        }
+        if include_prefixes:
+            params["include_prefixes"] = include_prefixes
+        if exclude_prefixes:
+            params["exclude_prefixes"] = exclude_prefixes
+        required_mode = "readonly" if action.lower() == "status" else "debug"
+        return _run_rpc("python_insights_capture", required_mode, "python.insights_capture", params, session_id=session_id)
 
     @mcp.tool()
     def python_watch_attr(

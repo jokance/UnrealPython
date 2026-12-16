@@ -30,19 +30,39 @@ PLUGIN_ROOT = Path(__file__).resolve().parents[2]
 MCP_DIR = PLUGIN_ROOT / "Tools" / "UnrealPythonMCP"
 
 _HELPER_CODE = """\
+class BattleSim:
+    def step(self, tick_idx: int) -> int:
+        acc = 0
+        for i in range(15000):
+            acc += (i ^ tick_idx) & 63
+        return acc
+
 def heavy_gameplay_tick(tick_idx: int) -> int:
     total = 0
-    for i in range(45000):
+    for i in range(30000):
         total += (i * tick_idx) & 255
     return total
+"""
+
+_AUTO_MOD_CODE = """\
+def nested_child(val: int) -> int:
+    total = 0
+    for i in range(12000):
+        total += (i + val) & 127
+    return total
+
+def outer_auto_step(tick_idx: int) -> int:
+    return nested_child(tick_idx)
 """
 
 _UE_SITE_CODE = """\
 import ue
 import insights_helper
+import insights_auto_mod
 
 TICK_IDX = 0
 LAST_VAL = 0
+SIM = insights_helper.BattleSim()
 
 def on_init():
     ue.Log("UPY_MCP_INSIGHTS_INIT")
@@ -50,7 +70,7 @@ def on_init():
 def on_tick():
     global TICK_IDX, LAST_VAL
     TICK_IDX += 1
-    LAST_VAL = insights_helper.heavy_gameplay_tick(TICK_IDX)
+    LAST_VAL = insights_helper.heavy_gameplay_tick(TICK_IDX) + SIM.step(TICK_IDX) + insights_auto_mod.outer_auto_step(TICK_IDX)
 
 def on_shutdown():
     ue.Log("UPY_MCP_INSIGHTS_SHUTDOWN")
@@ -99,30 +119,47 @@ async def _run_capture(saved_debug_dir: Path, target_pid: int, timeout_sec: floa
             sid = await _wait_for_session(mcp_session, target_pid, timeout_sec)
             print(f"[PASS] Discovered live UE session: {sid} (pid={target_pid})")
 
+            # Mode A: Module-level batch trace (attaches both heavy_gameplay_tick AND BattleSim.step)
             tr = await _call_tool(
                 mcp_session,
                 "python_trace_function",
                 {
                     "action": "add",
-                    "target": "insights_helper.heavy_gameplay_tick",
+                    "target": "insights_helper",
                     "emit_insights": True,
                     "session_id": sid,
                 },
             )
             _assert(
-                tr["ok"] and tr["trace"]["emit_insights"] is True and tr["trace"]["insights_available"] is True,
-                f"Failed to enable Unreal Insights trace: {tr}",
+                tr["ok"] and tr["count"] >= 2 and tr["trace"]["insights_available"] is True,
+                f"Failed to enable module batch Unreal Insights trace: {tr}",
             )
-            print(f"[PASS] Enabled python_trace_function(emit_insights=True) on insights_helper.heavy_gameplay_tick")
+            print(f"[PASS] Mode A module batch trace enabled on insights_helper ({tr['count']} functions/methods)")
 
-            # Let live heavy Python ticks emit CPU scopes into the .utrace stream
-            await asyncio.sleep(2.0)
-
+            await asyncio.sleep(1.0)
             ev = await _call_tool(mcp_session, "python_trace_function", {"action": "get_events", "limit": 50, "session_id": sid})
             _assert(ev["ok"] and ev["count"] >= 4, f"Expected live trace events: {ev}")
-            print(f"[PASS] Captured {ev['count']} live Python trace events while recording .utrace")
-
             await _call_tool(mcp_session, "python_trace_function", {"action": "clear", "session_id": sid})
+            print(f"[PASS] Mode A captured {ev['count']} live trace events")
+
+            # Mode B: Global project-script Insights capture (automatically captures unspecified insights_auto_mod.outer_auto_step & nested_child!)
+            gi_start = await _call_tool(
+                mcp_session,
+                "python_insights_capture",
+                {"action": "start", "duration_sec": 3.0, "session_id": sid},
+            )
+            _assert(gi_start["ok"] and gi_start["active"] is True, f"Global insights start failed: {gi_start}")
+            await asyncio.sleep(1.0)
+            gi_stop = await _call_tool(mcp_session, "python_insights_capture", {"action": "stop", "session_id": sid})
+            _assert(
+                gi_stop["ok"] and not gi_stop["active"] and gi_stop["scopes_emitted"] >= 10,
+                f"Global insights stop failed: {gi_stop}",
+            )
+            print(
+                f"[PASS] Mode B global project-script Insights capture: "
+                f"scopes_emitted={gi_stop['scopes_emitted']}, unique={gi_stop['unique_functions_count']}"
+            )
+
             await _call_tool(mcp_session, "console_exec", {"command": "Exit", "session_id": sid})
 
 
@@ -141,6 +178,7 @@ def main() -> int:
     script_dir.mkdir(parents=True, exist_ok=True)
 
     (script_dir / "insights_helper.py").write_text(_HELPER_CODE, encoding="utf-8")
+    (script_dir / "insights_auto_mod.py").write_text(_AUTO_MOD_CODE, encoding="utf-8")
     (script_dir / "ue_site.py").write_text(_UE_SITE_CODE, encoding="utf-8")
 
     utrace_path = work_dir / "upy_insights.utrace"
@@ -195,17 +233,23 @@ def main() -> int:
     _assert(timers_csv.is_file(), f"Timers CSV not created: {timers_csv}")
 
     matched_rows: list[dict[str, str]] = []
+    matched_names: set[str] = set()
     with timers_csv.open("r", encoding="utf-8", errors="replace", newline="") as f:
         reader = csv.DictReader(f)
         for row in reader:
             name = (row.get("Name") or row.get("Timer") or "").strip()
-            if "Py:insights_helper.heavy_gameplay_tick" in name or "UPyDebugPythonTools_" in name:
+            if name.startswith("Py:") or "UPyDebugPythonTools_" in name:
                 matched_rows.append(row)
+                matched_names.add(name)
 
-    _assert(
-        any("Py:insights_helper.heavy_gameplay_tick" in (r.get("Name") or r.get("Timer") or "") for r in matched_rows),
-        f"Py:insights_helper.heavy_gameplay_tick not found in Unreal Insights timers CSV ({timers_csv})!",
-    )
+    required_timers = [
+        "Py:insights_helper.heavy_gameplay_tick",
+        "Py:insights_helper.BattleSim.step",
+        "Py:insights_auto_mod.outer_auto_step",
+        "Py:insights_auto_mod.nested_child",
+    ]
+    for req in required_timers:
+        _assert(req in matched_names, f"Required timer '{req}' not found in Unreal Insights CSV! Found: {sorted(matched_names)}")
     print(f"[PASS] UnrealInsights CLI verified {len(matched_rows)} matching CPU trace timer(s):")
     for r in matched_rows:
         print("      ", dict(r))

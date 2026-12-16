@@ -77,12 +77,12 @@ pip install -e Plugins\UnrealPython\Tools\UnrealPythonMCP
 
 ---
 
-## 全部 28 个 MCP 工具、4 个 Resources 与 4 个 Prompts
+## 全部 29 个 MCP 工具、4 个 Resources 与 4 个 Prompts
 
 * **会话、控制与等待**：`runtime_list_sessions`、`runtime_connect_remote`、`runtime_get_status`、`runtime_control`、`runtime_wait_for`、`console_exec`
 * **日志、异常与热重载**：`log_query`、`python_get_exceptions`、`python_reload`、`python_eval`、`python_exec`
 * **场景、Actor、UI、视觉标注与输入**：`world_query_actors`、`actor_inspect`、`actor_set_property`、`actor_teleport`、`ui_inspect_widgets`、`ui_set_text`、`viewport_capture`（支持 `annotate_widgets` / `highlight_actors`）、`input_simulate`（支持 `type_text` / `click_widget` / `click_screen` / `key_*` / `axis`）
 * **多人网络复制诊断**：`net_inspect_replication`、`net_diff_actor`
-* **Python 3.14 观测、属性监视与 Insights 联动**：`python_inspect_object`、`python_list_modules`、`python_inspect_memory`、`python_trace_function`（支持 `emit_insights=True`）、`python_watch_attr`、`python_soft_breakpoint`、`python_profile_capture`
+* **Python 3.14 观测、属性监视与 Insights 联动**：`python_inspect_object`、`python_list_modules`、`python_inspect_memory`、`python_trace_function`（支持单函数/类/整模块批量挂载 + `emit_insights=True`）、`python_insights_capture`（短时全局项目脚本 Unreal Insights 调用树录制）、`python_watch_attr`、`python_soft_breakpoint`、`python_profile_capture`
 * **MCP Resources**：`ue://sessions`、`ue://status`、`ue://logs/recent`、`ue://exceptions/recent`
 * **MCP Prompts**：`diagnose_recent_errors`、`hot_reload_and_verify`、`profile_frame_spikes`、`debug_multiplayer_desync`

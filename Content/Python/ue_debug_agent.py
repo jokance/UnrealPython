@@ -21,6 +21,7 @@ import importlib
 import inspect
 import io
 import json
+import os
 import pstats
 import sys
 import time
@@ -30,6 +31,7 @@ import weakref
 from typing import Any, Callable
 
 _HAS_SYS_MONITORING: bool = sys.version_info >= (3, 12) and hasattr(sys, "monitoring")
+_TOOL_ID_INSIGHTS: int = 2
 _TOOL_ID_TRACE: int = 3
 _TOOL_ID_BREAKPOINT: int = 4
 _TOOL_ID_TIMEOUT: int = 5
@@ -247,6 +249,48 @@ def _resolve_code_object(obj: Any) -> types.CodeType | None:
     if isinstance(unwrapped, types.FunctionType):
         return unwrapped.__code__
     return None
+
+
+def _resolve_code_targets(target: str, obj: Any) -> list[tuple[str, types.CodeType]]:
+    """Resolve a function, method, class, or module into one or more `(name, CodeType)` pairs."""
+    single = _resolve_code_object(obj)
+    if single is not None:
+        return [(target, single)]
+
+    results: list[tuple[str, types.CodeType]] = []
+    seen_codes: set[types.CodeType] = set()
+
+    def _add_cls_methods(cls_prefix: str, cls_obj: type) -> None:
+        for attr_name, raw_member in cls_obj.__dict__.items():
+            if attr_name.startswith("__") and attr_name.endswith("__") and attr_name not in ("__init__", "__call__"):
+                continue
+            code = _resolve_code_object(raw_member)
+            if code is not None and code not in seen_codes:
+                seen_codes.add(code)
+                results.append((f"{cls_prefix}.{attr_name}", code))
+
+    if isinstance(obj, type):
+        _add_cls_methods(target, obj)
+        return results
+
+    if isinstance(obj, types.ModuleType):
+        mod_name = obj.__name__
+        for attr_name, member in obj.__dict__.items():
+            if attr_name.startswith("__") and attr_name.endswith("__"):
+                continue
+            if isinstance(member, type):
+                if getattr(member, "__module__", None) == mod_name:
+                    _add_cls_methods(f"{target}.{attr_name}", member)
+                continue
+            code = _resolve_code_object(member)
+            if code is not None and code not in seen_codes:
+                member_mod = getattr(member, "__module__", None)
+                if member_mod == mod_name:
+                    seen_codes.add(code)
+                    results.append((f"{target}.{attr_name}", code))
+        return results
+
+    return results
 
 
 class _EvalTimeoutGuard:
@@ -502,17 +546,21 @@ class _TraceManager:
             "backend": "sys.monitoring" if _HAS_SYS_MONITORING else "sys.settrace",
         }
 
-    def remove(self, target: str) -> bool:
-        entry = self._targets.pop(target, None)
-        if entry is None:
-            return False
-        code, _filename, _emit_insights = entry
-        self._code_to_target.pop(code, None)
-        self._call_starts.pop(id(code), None)
-        if _HAS_SYS_MONITORING and self._monitoring_active:
-            sys.monitoring.set_local_events(_TOOL_ID_TRACE, code, 0)
-        self._release_monitoring_if_empty()
-        return True
+    def remove(self, target: str) -> int:
+        prefix = target + "."
+        matched = [name for name in list(self._targets.keys()) if name == target or name.startswith(prefix)]
+        for name in matched:
+            entry = self._targets.pop(name, None)
+            if entry is None:
+                continue
+            code, _filename, _emit_insights = entry
+            self._code_to_target.pop(code, None)
+            self._call_starts.pop(id(code), None)
+            if _HAS_SYS_MONITORING and self._monitoring_active:
+                sys.monitoring.set_local_events(_TOOL_ID_TRACE, code, 0)
+        if matched:
+            self._release_monitoring_if_empty()
+        return len(matched)
 
     def clear_all(self) -> None:
         for target in list(self._targets.keys()):
@@ -1063,6 +1111,212 @@ class _AttrWatchManager:
         }
 
 
+class _GlobalInsightsManager:
+    """Short-window global project-script Unreal Insights CPU trace capture powered by sys.monitoring."""
+
+    def __init__(self) -> None:
+        self._active: bool = False
+        self._start_time: float = 0.0
+        self._end_time: float = 0.0
+        self._max_duration_sec: float = 5.0
+        self._include_stdlib: bool = False
+        self._include_prefixes: list[str] = []
+        self._exclude_prefixes: list[str] = []
+        self._code_label_cache: dict[types.CodeType, str | None] = {}
+        self._open_stack: list[int] = []
+        self._scopes_emitted: int = 0
+        self._unique_labels: set[str] = set()
+        self._agent_file_lower: str = str(__file__).lower()
+        self._fallback_prev_trace: Any = None
+
+    def is_active(self) -> bool:
+        return self._active
+
+    def _classify_code(self, code: types.CodeType) -> str | None:
+        if code in self._code_label_cache:
+            return self._code_label_cache[code]
+
+        filename = code.co_filename or ""
+        fname_lower = filename.lower()
+        if (
+            not filename
+            or filename.startswith("<")
+            or fname_lower == self._agent_file_lower
+            or fname_lower.endswith("ue_hotreload.py")
+        ):
+            self._code_label_cache[code] = None
+            return None
+
+        if not self._include_stdlib:
+            # Bundled python314.zip stdlib modules carry relative co_filename (e.g. "json\\encoder.py").
+            if not os.path.isabs(filename) or "python314.zip" in fname_lower or "\\lib\\" in fname_lower or "/lib/python" in fname_lower:
+                self._code_label_cache[code] = None
+                return None
+
+        # Derive clean dotted module/qualname label from file stem + co_qualname.
+        stem = filename.replace("\\", "/").rsplit("/", 1)[-1]
+        if stem.endswith(".py"):
+            stem = stem[:-3]
+        qual = code.co_qualname if hasattr(code, "co_qualname") else code.co_name
+        if qual == "<module>":
+            self._code_label_cache[code] = None
+            return None
+        short_name = f"{stem}.{qual}"
+
+        if self._include_prefixes:
+            if not any(short_name.startswith(p) or fname_lower.find(p.lower()) >= 0 for p in self._include_prefixes):
+                self._code_label_cache[code] = None
+                return None
+        if self._exclude_prefixes:
+            if any(short_name.startswith(p) or fname_lower.find(p.lower()) >= 0 for p in self._exclude_prefixes):
+                self._code_label_cache[code] = None
+                return None
+
+        label = f"Py:{short_name}"
+        self._code_label_cache[code] = label
+        return label
+
+    def _on_py_start(self, code: types.CodeType, _offset: int) -> Any:
+        if not self._active:
+            return None
+        label = self._classify_code(code)
+        if label is None:
+            return sys.monitoring.DISABLE if _HAS_SYS_MONITORING else None
+        if _cpp_insights_begin is not None:
+            _cpp_insights_begin(label, code.co_filename, code.co_firstlineno)
+        self._open_stack.append(id(code))
+        self._scopes_emitted += 1
+        self._unique_labels.add(label)
+        return None
+
+    def _on_py_return(self, code: types.CodeType, _offset: int, _retval: Any) -> Any:
+        if not self._active:
+            return None
+        label = self._classify_code(code)
+        if label is None:
+            return sys.monitoring.DISABLE if _HAS_SYS_MONITORING else None
+        code_id = id(code)
+        if self._open_stack and self._open_stack[-1] == code_id:
+            self._open_stack.pop()
+            if _cpp_insights_end is not None:
+                _cpp_insights_end()
+        return None
+
+    def _on_py_unwind(self, code: types.CodeType, _offset: int, _exc: BaseException) -> Any:
+        if not self._active:
+            return None
+        code_id = id(code)
+        if self._open_stack and self._open_stack[-1] == code_id:
+            self._open_stack.pop()
+            if _cpp_insights_end is not None:
+                _cpp_insights_end()
+        return None
+
+    def _fallback_trace(self, frame: types.FrameType, event: str, _arg: Any) -> Any:
+        if not self._active:
+            return None
+        code = frame.f_code
+        label = self._classify_code(code)
+        if label is None:
+            return None
+        if event == "call":
+            if _cpp_insights_begin is not None:
+                _cpp_insights_begin(label, code.co_filename, code.co_firstlineno)
+            self._open_stack.append(id(code))
+            self._scopes_emitted += 1
+            self._unique_labels.add(label)
+            return self._fallback_trace
+        if event == "return":
+            if self._open_stack and self._open_stack[-1] == id(code):
+                self._open_stack.pop()
+                if _cpp_insights_end is not None:
+                    _cpp_insights_end()
+            return self._fallback_trace
+        return self._fallback_trace
+
+    def start(
+        self,
+        duration_sec: float = 5.0,
+        include_prefixes: list[str] | None = None,
+        exclude_prefixes: list[str] | None = None,
+        include_stdlib: bool = False,
+    ) -> dict[str, Any]:
+        if self._active:
+            self.stop()
+
+        self._max_duration_sec = max(0.0, min(float(duration_sec), 30.0))
+        self._include_stdlib = bool(include_stdlib)
+        self._include_prefixes = [str(p) for p in (include_prefixes or []) if str(p).strip()]
+        self._exclude_prefixes = [str(p) for p in (exclude_prefixes or []) if str(p).strip()]
+        self._code_label_cache.clear()
+        self._open_stack.clear()
+        self._scopes_emitted = 0
+        self._unique_labels.clear()
+        self._start_time = time.perf_counter()
+        self._end_time = 0.0
+        self._active = True
+
+        if _HAS_SYS_MONITORING:
+            mon = sys.monitoring
+            if mon.get_tool(_TOOL_ID_INSIGHTS) is None:
+                mon.use_tool_id(_TOOL_ID_INSIGHTS, "ue_debug_insights")
+            mon.register_callback(_TOOL_ID_INSIGHTS, mon.events.PY_START, self._on_py_start)
+            mon.register_callback(_TOOL_ID_INSIGHTS, mon.events.PY_RETURN, self._on_py_return)
+            mon.register_callback(_TOOL_ID_INSIGHTS, mon.events.PY_UNWIND, self._on_py_unwind)
+            mon.set_events(_TOOL_ID_INSIGHTS, mon.events.PY_START | mon.events.PY_RETURN | mon.events.PY_UNWIND)
+        else:
+            self._fallback_prev_trace = sys.gettrace()
+            sys.settrace(self._fallback_trace)
+
+        return self.status()
+
+    def on_frame_tick(self) -> bool:
+        if not self._active:
+            return False
+        if self._max_duration_sec > 0.0 and (time.perf_counter() - self._start_time) >= self._max_duration_sec:
+            self.stop()
+            return False
+        return True
+
+    def stop(self) -> dict[str, Any]:
+        if self._active:
+            self._active = False
+            self._end_time = time.perf_counter()
+            if _HAS_SYS_MONITORING:
+                mon = sys.monitoring
+                mon.set_events(_TOOL_ID_INSIGHTS, 0)
+                mon.register_callback(_TOOL_ID_INSIGHTS, mon.events.PY_START, None)
+                mon.register_callback(_TOOL_ID_INSIGHTS, mon.events.PY_RETURN, None)
+                mon.register_callback(_TOOL_ID_INSIGHTS, mon.events.PY_UNWIND, None)
+                if mon.get_tool(_TOOL_ID_INSIGHTS) is not None:
+                    mon.free_tool_id(_TOOL_ID_INSIGHTS)
+            else:
+                if sys.gettrace() == self._fallback_trace:
+                    sys.settrace(self._fallback_prev_trace)
+
+            # Drain any scopes still open so Unreal Insights never sees unbalanced begin/end pairs.
+            while self._open_stack:
+                self._open_stack.pop()
+                if _cpp_insights_end is not None:
+                    _cpp_insights_end()
+        return self.status()
+
+    def status(self) -> dict[str, Any]:
+        elapsed = (time.perf_counter() - self._start_time) if self._active else (
+            (self._end_time - self._start_time) if self._end_time else 0.0
+        )
+        return {
+            "active": self._active,
+            "insights_available": _cpp_insights_begin is not None,
+            "backend": "sys.monitoring" if _HAS_SYS_MONITORING else "sys.settrace",
+            "elapsed_sec": round(max(0.0, elapsed), 4),
+            "max_duration_sec": self._max_duration_sec,
+            "scopes_emitted": self._scopes_emitted,
+            "unique_functions_count": len(self._unique_labels),
+            "unique_functions_sample": sorted(self._unique_labels)[:50],
+        }
+
+
 class _DebugAgentState:
     """Singleton state for the in-process Python 3.14 debug agent."""
 
@@ -1078,6 +1332,7 @@ class _DebugAgentState:
         self.breakpoints: _SoftBreakpointManager = _SoftBreakpointManager()
         self.profiler: _ProfilerManager = _ProfilerManager()
         self.watcher: _AttrWatchManager = _AttrWatchManager()
+        self.global_insights: _GlobalInsightsManager = _GlobalInsightsManager()
 
     def install_hooks(self) -> None:
         if self.hooks_installed:
@@ -1220,7 +1475,7 @@ class _DebugAgentState:
 
     def _meta(self) -> dict[str, bool]:
         return {
-            "needs_frame_tick": self.profiler.is_active(),
+            "needs_frame_tick": self.profiler.is_active() or self.global_insights.is_active(),
             "has_soft_breakpoints": self.breakpoints.has_active_breakpoints(),
         }
 
@@ -1474,6 +1729,7 @@ class _DebugAgentState:
                 "active_breakpoints": len(self.breakpoints.list_bps()),
                 "active_watches": len(self.watcher.list_watches()),
                 "profiler_active": self.profiler.is_active(),
+                "global_insights_active": self.global_insights.is_active(),
             }
         )
 
@@ -1484,16 +1740,16 @@ class _DebugAgentState:
             found, obj, err_msg = _resolve_target_object(target, context, self.handles)
             if not found:
                 return self._err(-32034, err_msg)
-            code = _resolve_code_object(obj)
-            if code is None:
-                return self._err(-32034, f"Target '{target}' is not a Python function/method with a code object.")
+            resolved = _resolve_code_targets(target, obj)
+            if not resolved:
+                return self._err(-32034, f"Target '{target}' has no traceable Python functions, methods, classes, or module definitions.")
             emit_insights = bool(params.get("emit_insights", False))
-            info = self.tracer.add(target, code, emit_insights=emit_insights)
-            return self._ok({"action": "add", "trace": info})
+            added = [self.tracer.add(name, code, emit_insights=emit_insights) for name, code in resolved]
+            return self._ok({"action": "add", "count": len(added), "trace": added[0], "traces": added})
         if action == "remove":
             target = str(params.get("target") or "")
-            removed = self.tracer.remove(target)
-            return self._ok({"action": "remove", "target": target, "removed": removed})
+            removed_count = self.tracer.remove(target)
+            return self._ok({"action": "remove", "target": target, "removed": removed_count > 0, "removed_count": removed_count})
         if action == "list":
             return self._ok({"action": "list", "targets": self.tracer.list_targets()})
         if action == "get_events":
@@ -1582,6 +1838,27 @@ class _DebugAgentState:
             return self._ok({"action": "clear", "cleared": True})
         return self._err(-32602, f"Unsupported watch_attr action '{action}'.", "Valid actions: add, remove, list, get_events, clear.")
 
+    def _handle_insights_capture(self, params: dict[str, Any]) -> str:
+        action = str(params.get("action") or "status").lower()
+        if action == "start":
+            duration_sec = float(params.get("duration_sec", 5.0))
+            include_prefixes = params.get("include_prefixes")
+            exclude_prefixes = params.get("exclude_prefixes")
+            include_stdlib = bool(params.get("include_stdlib", False))
+            return self._ok(
+                self.global_insights.start(
+                    duration_sec=duration_sec,
+                    include_prefixes=include_prefixes if isinstance(include_prefixes, list) else None,
+                    exclude_prefixes=exclude_prefixes if isinstance(exclude_prefixes, list) else None,
+                    include_stdlib=include_stdlib,
+                )
+            )
+        if action == "stop":
+            return self._ok(self.global_insights.stop())
+        if action == "status":
+            return self._ok(self.global_insights.status())
+        return self._err(-32602, f"Unsupported insights_capture action '{action}'.", "Valid actions: start, stop, status.")
+
     def handle_rpc(self, method: str, params_json: str, context: dict[str, Any]) -> str:
         if "frame" in context:
             frame_val = int(context["frame"])
@@ -1617,6 +1894,8 @@ class _DebugAgentState:
             return self._handle_profile_capture(params)
         if method == "python.watch_attr":
             return self._handle_watch_attr(params, context)
+        if method == "python.insights_capture":
+            return self._handle_insights_capture(params)
 
         return self._err(-32601, f"Unknown python RPC method: {method}")
 
@@ -1634,7 +1913,9 @@ def on_frame_tick(delta_sec: float, frame_counter: int) -> bool:
     _AGENT.tracer.set_frame_counter(frame_counter)
     _AGENT.breakpoints.set_frame_counter(frame_counter)
     _AGENT.watcher.set_frame_counter(frame_counter)
-    return _AGENT.profiler.on_frame_tick(delta_sec, frame_counter)
+    prof_active = _AGENT.profiler.on_frame_tick(delta_sec, frame_counter)
+    insights_active = _AGENT.global_insights.on_frame_tick()
+    return prof_active or insights_active
 
 
 def consume_pause_request() -> bool:
