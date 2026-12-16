@@ -26,7 +26,6 @@
 #include "Components/AudioComponent.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Engine/SceneCapture2D.h"
-#include "UObject/UnrealTypePrivate.h"
 #include "Engine/GameInstance.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/GameStateBase.h"
@@ -1097,7 +1096,7 @@ struct FMethods_GameplayStatics
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg5[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg5[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("GameplayStatics::Blueprint_PredictProjectilePath_ByObjectType"), TEXT("invalid argument"));

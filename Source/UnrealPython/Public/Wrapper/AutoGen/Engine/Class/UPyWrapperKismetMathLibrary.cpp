@@ -6,7 +6,6 @@
 #include "Wrapper/UPyWrapperTypeFactory.h"
 #include "Utils/UPyUtil.h"
 #include "UObject/NoExportTypes.h"
-#include "UObject/UnrealTypePrivate.h"
 #include "Engine/NetSerialization.h"
 #include "UObject/Class.h"
 #include "Kismet/KismetMathLibrary.h"

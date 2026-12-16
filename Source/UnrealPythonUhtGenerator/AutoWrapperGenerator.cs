@@ -83,7 +83,7 @@ internal static class AutoWrapperGenerator
 
 	private static void AddHeaderForType(HashSet<string> headers, string? typeName)
 	{
-		if (String.IsNullOrEmpty(typeName))
+		if (String.IsNullOrEmpty(typeName) || typeName.EndsWith("Property", StringComparison.Ordinal))
 		{
 			return;
 		}
@@ -122,6 +122,7 @@ internal static class AutoWrapperGenerator
 			string[] parts = property.TypeName.Split(new[] { "->" }, StringSplitOptions.None);
 			foreach (string part in parts)
 			{
+				AddHeaderForType(headers, part);
 				AddBytePropertyEnumHeader(headers, part);
 			}
 		}
@@ -141,6 +142,10 @@ internal static class AutoWrapperGenerator
 		}
 		else if (property.PropType.Equals("ArrayProperty", StringComparison.Ordinal) || property.PropType.Equals("SetProperty", StringComparison.Ordinal))
 		{
+			if (EnumLookupCache.ContainsKey(property.TypeName))
+			{
+				AddHeaderForType(headers, property.TypeName);
+			}
 			AddBytePropertyEnumHeader(headers, property.TypeName);
 		}
 		else if (property.PropType.Equals("MapProperty", StringComparison.Ordinal))
@@ -148,6 +153,10 @@ internal static class AutoWrapperGenerator
 			string[] parts = property.TypeName.Split(new[] { "->" }, StringSplitOptions.None);
 			foreach (string part in parts)
 			{
+				if (EnumLookupCache.ContainsKey(part))
+				{
+					AddHeaderForType(headers, part);
+				}
 				AddBytePropertyEnumHeader(headers, part);
 			}
 		}
@@ -827,8 +836,7 @@ internal static class AutoWrapperGenerator
 						return false;
 					}
 
-					bool bIsStruct = !String.IsNullOrEmpty(param.TypeName) && StructLookupCache.ContainsKey(param.TypeName);
-					string nativizeFunc = bIsStruct ? "UPyConversion::NativizeStructInstance" : "UPyConversion::Nativize";
+					string nativizeElemExpr = BuildContainerElementNativizeExpr(param.TypeName, "Item", $"{varName}[i]");
 
 					string loopCode =
 						$"if (!PySequence_Check({pyArgName}))\n" +
@@ -849,7 +857,7 @@ internal static class AutoWrapperGenerator
 						$"\t{{\n" +
 						$"\t\treturn -1;\n" +
 						$"\t}}\n" +
-						$"\tif (!{nativizeFunc}(Item, {varName}[i]))\n" +
+						$"\tif (!{nativizeElemExpr})\n" +
 						$"\t{{\n" +
 						$"\t\tPy_DECREF(Item);\n" +
 						$"\t\treturn -1;\n" +
@@ -873,8 +881,7 @@ internal static class AutoWrapperGenerator
 						return false;
 					}
 
-					bool bIsStruct = !String.IsNullOrEmpty(param.TypeName) && StructLookupCache.ContainsKey(param.TypeName);
-					string nativizeFunc = bIsStruct ? "UPyConversion::NativizeStructInstance" : "UPyConversion::Nativize";
+					string nativizeElemExpr = BuildContainerElementNativizeExpr(param.TypeName, $"Item_{varName}", "Val");
 
 					string loopCode =
 						$"PyObject* Iter_{varName} = PyObject_GetIter({pyArgName});\n" +
@@ -890,8 +897,8 @@ internal static class AutoWrapperGenerator
 						$"\t{{\n" +
 						$"\t\tbreak;\n" +
 						$"\t}}\n" +
-						$"\t{innerType} Val;\n" +
-						$"\tif (!{nativizeFunc}(Item_{varName}, Val))\n" +
+						$"\t{innerType} Val{{}};\n" +
+						$"\tif (!{nativizeElemExpr})\n" +
 						$"\t{{\n" +
 						$"\t\tPy_DECREF(Item_{varName});\n" +
 						$"\t\tPy_DECREF(Iter_{varName});\n" +
@@ -931,11 +938,8 @@ internal static class AutoWrapperGenerator
 						return false;
 					}
 
-					bool bKeyIsStruct = !String.IsNullOrEmpty(parts[0]) && StructLookupCache.ContainsKey(parts[0]);
-					bool bValueIsStruct = !String.IsNullOrEmpty(parts[1]) && StructLookupCache.ContainsKey(parts[1]);
-
-					string nativizeKeyFunc = bKeyIsStruct ? "UPyConversion::NativizeStructInstance" : "UPyConversion::Nativize";
-					string nativizeValueFunc = bValueIsStruct ? "UPyConversion::NativizeStructInstance" : "UPyConversion::Nativize";
+					string nativizeKeyExpr = BuildContainerElementNativizeExpr(parts[0], $"Key_{varName}", "K");
+					string nativizeValueExpr = BuildContainerElementNativizeExpr(parts[1], $"Value_{varName}", "V");
 
 					string loopCode =
 						$"if (!PyDict_Check({pyArgName}))\n" +
@@ -946,14 +950,14 @@ internal static class AutoWrapperGenerator
 						$"Py_ssize_t Pos_{varName} = 0;\n" +
 						$"while (PyDict_Next({pyArgName}, &Pos_{varName}, &Key_{varName}, &Value_{varName}))\n" +
 						$"{{\n" +
-						$"\t{keyType} K;\n" +
-						$"\t{valueType} V;\n" +
-						$"\tif (!{nativizeKeyFunc}(Key_{varName}, K))\n" +
-						$"{{\n" +
+						$"\t{keyType} K{{}};\n" +
+						$"\t{valueType} V{{}};\n" +
+						$"\tif (!{nativizeKeyExpr})\n" +
+						$"\t{{\n" +
 						$"\t\treturn -1;\n" +
 						$"\t}}\n" +
-						$"\tif (!{nativizeValueFunc}(Value_{varName}, V))\n" +
-						$"{{\n" +
+						$"\tif (!{nativizeValueExpr})\n" +
+						$"\t{{\n" +
 						$"\t\treturn -1;\n" +
 						$"\t}}\n" +
 						$"\t{varName}.Add(K, V);\n" +
@@ -1022,32 +1026,87 @@ internal static class AutoWrapperGenerator
 		return false;
 	}
 
+	private static bool TryGetContainerEnumStaticType(string? elementTypeName, out string enumStaticType, out bool isEnumAsByte)
+	{
+		enumStaticType = String.Empty;
+		isEnumAsByte = false;
+		if (String.IsNullOrEmpty(elementTypeName))
+		{
+			return false;
+		}
+		if (elementTypeName.StartsWith("ByteProperty<", StringComparison.Ordinal) && elementTypeName.EndsWith(">", StringComparison.Ordinal))
+		{
+			string enumName = elementTypeName.Substring(13, elementTypeName.Length - 14);
+			enumStaticType = GetEnumStaticType(enumName);
+			isEnumAsByte = true;
+			return true;
+		}
+		if (EnumLookupCache.ContainsKey(elementTypeName))
+		{
+			enumStaticType = GetEnumStaticType(elementTypeName);
+			return true;
+		}
+		return false;
+	}
+
+	private static string BuildContainerElementNativizeExpr(string? elementTypeName, string pyObjExpr, string targetExpr)
+	{
+		if (TryGetContainerEnumStaticType(elementTypeName, out string enumStaticType, out _))
+		{
+			return $"UPyConversion::NativizeEnumEntry({pyObjExpr}, StaticEnum<{enumStaticType}>(), {targetExpr})";
+		}
+		bool bIsStruct = !String.IsNullOrEmpty(elementTypeName) && StructLookupCache.ContainsKey(elementTypeName);
+		string nativizeFunc = bIsStruct ? "UPyConversion::NativizeStructInstance" : "UPyConversion::Nativize";
+		return $"{nativizeFunc}({pyObjExpr}, {targetExpr})";
+	}
+
+	private static string BuildContainerElementPythonizeExpr(string? elementTypeName, string valExpr)
+	{
+		if (TryGetContainerEnumStaticType(elementTypeName, out string enumStaticType, out bool isEnumAsByte))
+		{
+			string rawEnumExpr = isEnumAsByte ? $"{valExpr}.GetValue()" : valExpr;
+			return $"UPyConversion::PythonizeEnumEntry((int64){rawEnumExpr}, StaticEnum<{enumStaticType}>())";
+		}
+		bool bIsStruct = !String.IsNullOrEmpty(elementTypeName) && StructLookupCache.ContainsKey(elementTypeName);
+		string pythonizeFunc = bIsStruct ? "UPyConversion::PythonizeStructInstance" : "UPyConversion::Pythonize";
+		return $"{pythonizeFunc}({valExpr})";
+	}
+
+	private static bool IsEnumByteReturnParam(PropJsonInfo param)
+	{
+		return param.PropType.Equals("ByteProperty", StringComparison.Ordinal)
+			&& !String.IsNullOrEmpty(param.TypeName)
+			&& EnumLookupCache.ContainsKey(param.TypeName);
+	}
+
 	private static string BuildContainerReturnSnippet(string varName, PropJsonInfo param)
 	{
+		if (IsEnumByteReturnParam(param))
+		{
+			return $"return UPyConversion::PythonizeEnumEntry((int64){varName}, StaticEnum<{GetEnumStaticType(param.TypeName)}>());";
+		}
 		if (param.PropType.Equals("ArrayProperty", StringComparison.Ordinal))
 		{
-			bool bIsStruct = !String.IsNullOrEmpty(param.TypeName) && StructLookupCache.ContainsKey(param.TypeName);
-			string pythonizeFunc = bIsStruct ? "UPyConversion::PythonizeStructInstance" : "UPyConversion::Pythonize";
+			string pythonizeExpr = BuildContainerElementPythonizeExpr(param.TypeName, $"{varName}[i]");
 
 			return
 				$"PyObject* PyList = PyList_New({varName}.Num());\n" +
 				$"for (int32 i = 0; i < {varName}.Num(); ++i)\n" +
 				$"{{\n" +
-				$"\tPyObject* PyItem = {pythonizeFunc}({varName}[i]);\n" +
+				$"\tPyObject* PyItem = {pythonizeExpr};\n" +
 				$"\tPyList_SET_ITEM(PyList, i, PyItem);\n" +
 				$"}}\n" +
 				$"return PyList;";
 		}
 		if (param.PropType.Equals("SetProperty", StringComparison.Ordinal))
 		{
-			bool bIsStruct = !String.IsNullOrEmpty(param.TypeName) && StructLookupCache.ContainsKey(param.TypeName);
-			string pythonizeFunc = bIsStruct ? "UPyConversion::PythonizeStructInstance" : "UPyConversion::Pythonize";
+			string pythonizeExpr = BuildContainerElementPythonizeExpr(param.TypeName, "Elem");
 
 			return
 				$"PyObject* PySet = PySet_New(nullptr);\n" +
 				$"for (const auto& Elem : {varName})\n" +
 				$"{{\n" +
-				$"\tPyObject* PyItem = {pythonizeFunc}(Elem);\n" +
+				$"\tPyObject* PyItem = {pythonizeExpr};\n" +
 				$"\tPySet_Add(PySet, PyItem);\n" +
 				$"\tPy_DECREF(PyItem);\n" +
 				$"}}\n" +
@@ -1056,18 +1115,18 @@ internal static class AutoWrapperGenerator
 		if (param.PropType.Equals("MapProperty", StringComparison.Ordinal))
 		{
 			string[] parts = param.TypeName?.Split(new[] { "->" }, StringSplitOptions.None) ?? Array.Empty<string>();
-			bool bKeyIsStruct = parts.Length == 2 && !String.IsNullOrEmpty(parts[0]) && StructLookupCache.ContainsKey(parts[0]);
-			bool bValueIsStruct = parts.Length == 2 && !String.IsNullOrEmpty(parts[1]) && StructLookupCache.ContainsKey(parts[1]);
+			string keyTypeName = parts.Length == 2 ? parts[0] : String.Empty;
+			string valTypeName = parts.Length == 2 ? parts[1] : String.Empty;
 
-			string pythonizeKeyFunc = bKeyIsStruct ? "UPyConversion::PythonizeStructInstance" : "UPyConversion::Pythonize";
-			string pythonizeValueFunc = bValueIsStruct ? "UPyConversion::PythonizeStructInstance" : "UPyConversion::Pythonize";
+			string pythonizeKeyExpr = BuildContainerElementPythonizeExpr(keyTypeName, "Elem.Key");
+			string pythonizeValExpr = BuildContainerElementPythonizeExpr(valTypeName, "Elem.Value");
 
 			return
 				$"PyObject* PyDict = PyDict_New();\n" +
 				$"for (const auto& Elem : {varName})\n" +
 				$"{{\n" +
-				$"\tPyObject* PyKey = {pythonizeKeyFunc}(Elem.Key);\n" +
-				$"\tPyObject* PyValue = {pythonizeValueFunc}(Elem.Value);\n" +
+				$"\tPyObject* PyKey = {pythonizeKeyExpr};\n" +
+				$"\tPyObject* PyValue = {pythonizeValExpr};\n" +
 				$"\tPyDict_SetItem(PyDict, PyKey, PyValue);\n" +
 				$"\tPy_DECREF(PyKey);\n" +
 				$"\tPy_DECREF(PyValue);\n" +
@@ -1079,30 +1138,32 @@ internal static class AutoWrapperGenerator
 
 	private static string BuildContainerTupleItemSnippet(string varName, PropJsonInfo param, int tupleIndex)
 	{
+		if (IsEnumByteReturnParam(param))
+		{
+			return $"PyTuple_SET_ITEM(ReturnTuple, {tupleIndex}, UPyConversion::PythonizeEnumEntry((int64){varName}, StaticEnum<{GetEnumStaticType(param.TypeName)}>()));";
+		}
 		if (param.PropType.Equals("ArrayProperty", StringComparison.Ordinal))
 		{
-			bool bIsStruct = !String.IsNullOrEmpty(param.TypeName) && StructLookupCache.ContainsKey(param.TypeName);
-			string pythonizeFunc = bIsStruct ? "UPyConversion::PythonizeStructInstance" : "UPyConversion::Pythonize";
+			string pythonizeExpr = BuildContainerElementPythonizeExpr(param.TypeName, $"{varName}[i]");
 
 			return
 				$"PyObject* PyList_{tupleIndex} = PyList_New({varName}.Num());\n" +
 				$"for (int32 i = 0; i < {varName}.Num(); ++i)\n" +
 				$"{{\n" +
-				$"\tPyObject* PyItem = {pythonizeFunc}({varName}[i]);\n" +
+				$"\tPyObject* PyItem = {pythonizeExpr};\n" +
 				$"\tPyList_SET_ITEM(PyList_{tupleIndex}, i, PyItem);\n" +
 				$"}}\n" +
 				$"PyTuple_SET_ITEM(ReturnTuple, {tupleIndex}, PyList_{tupleIndex});";
 		}
 		if (param.PropType.Equals("SetProperty", StringComparison.Ordinal))
 		{
-			bool bIsStruct = !String.IsNullOrEmpty(param.TypeName) && StructLookupCache.ContainsKey(param.TypeName);
-			string pythonizeFunc = bIsStruct ? "UPyConversion::PythonizeStructInstance" : "UPyConversion::Pythonize";
+			string pythonizeExpr = BuildContainerElementPythonizeExpr(param.TypeName, "Elem");
 
 			return
 				$"PyObject* PySet_{tupleIndex} = PySet_New(nullptr);\n" +
 				$"for (const auto& Elem : {varName})\n" +
 				$"{{\n" +
-				$"\tPyObject* PyItem = {pythonizeFunc}(Elem);\n" +
+				$"\tPyObject* PyItem = {pythonizeExpr};\n" +
 				$"\tPySet_Add(PySet_{tupleIndex}, PyItem);\n" +
 				$"\tPy_DECREF(PyItem);\n" +
 				$"}}\n" +
@@ -1111,18 +1172,18 @@ internal static class AutoWrapperGenerator
 		if (param.PropType.Equals("MapProperty", StringComparison.Ordinal))
 		{
 			string[] parts = param.TypeName?.Split(new[] { "->" }, StringSplitOptions.None) ?? Array.Empty<string>();
-			bool bKeyIsStruct = parts.Length == 2 && !String.IsNullOrEmpty(parts[0]) && StructLookupCache.ContainsKey(parts[0]);
-			bool bValueIsStruct = parts.Length == 2 && !String.IsNullOrEmpty(parts[1]) && StructLookupCache.ContainsKey(parts[1]);
+			string keyTypeName = parts.Length == 2 ? parts[0] : String.Empty;
+			string valTypeName = parts.Length == 2 ? parts[1] : String.Empty;
 
-			string pythonizeKeyFunc = bKeyIsStruct ? "UPyConversion::PythonizeStructInstance" : "UPyConversion::Pythonize";
-			string pythonizeValueFunc = bValueIsStruct ? "UPyConversion::PythonizeStructInstance" : "UPyConversion::Pythonize";
+			string pythonizeKeyExpr = BuildContainerElementPythonizeExpr(keyTypeName, "Elem.Key");
+			string pythonizeValExpr = BuildContainerElementPythonizeExpr(valTypeName, "Elem.Value");
 
 			return
 				$"PyObject* PyDict_{tupleIndex} = PyDict_New();\n" +
 				$"for (const auto& Elem : {varName})\n" +
 				$"{{\n" +
-				$"\tPyObject* PyKey = {pythonizeKeyFunc}(Elem.Key);\n" +
-				$"\tPyObject* PyValue = {pythonizeValueFunc}(Elem.Value);\n" +
+				$"\tPyObject* PyKey = {pythonizeKeyExpr};\n" +
+				$"\tPyObject* PyValue = {pythonizeValExpr};\n" +
 				$"\tPyDict_SetItem(PyDict_{tupleIndex}, PyKey, PyValue);\n" +
 				$"\tPy_DECREF(PyKey);\n" +
 				$"\tPy_DECREF(PyValue);\n" +
@@ -1607,8 +1668,7 @@ internal static class AutoWrapperGenerator
 						return false;
 					}
 
-					bool bIsStruct = !String.IsNullOrEmpty(param.TypeName) && StructLookupCache.ContainsKey(param.TypeName);
-					string nativizeFunc = bIsStruct ? "UPyConversion::NativizeStructInstance" : "UPyConversion::Nativize";
+					string nativizeElemExpr = BuildContainerElementNativizeExpr(param.TypeName, "Item", $"{varName}[i]");
 
 					string loopFailureStatement = IndentCode(failureStatement, 1);
 					string loopCode =
@@ -1630,7 +1690,7 @@ internal static class AutoWrapperGenerator
 						$"{indent}\t{{\n" +
 						loopFailureStatement + "\n" +
 						$"{indent}\t}}\n" +
-						$"{indent}\tif (!{nativizeFunc}(Item, {varName}[i]))\n" +
+						$"{indent}\tif (!{nativizeElemExpr})\n" +
 						$"{indent}\t{{\n" +
 						$"{indent}\t\tPy_DECREF(Item);\n" +
 						loopFailureStatement + "\n" +
@@ -1655,8 +1715,7 @@ internal static class AutoWrapperGenerator
 						return false;
 					}
 
-					bool bIsStruct = !String.IsNullOrEmpty(param.TypeName) && StructLookupCache.ContainsKey(param.TypeName);
-					string nativizeFunc = bIsStruct ? "UPyConversion::NativizeStructInstance" : "UPyConversion::Nativize";
+					string nativizeElemExpr = BuildContainerElementNativizeExpr(param.TypeName, $"Item_{varName}", "Val");
 
 					string loopFailureStatement = IndentCode(failureStatement, 1);
 					string loopCode =
@@ -1673,8 +1732,8 @@ internal static class AutoWrapperGenerator
 						$"{indent}\t{{\n" +
 						$"{indent}\t\tbreak;\n" +
 						$"{indent}\t}}\n" +
-						$"{indent}\t{innerType} Val;\n" +
-						$"{indent}\tif (!{nativizeFunc}(Item_{varName}, Val))\n" +
+						$"{indent}\t{innerType} Val{{}};\n" +
+						$"{indent}\tif (!{nativizeElemExpr})\n" +
 						$"{indent}\t{{\n" +
 						$"{indent}\t\tPy_DECREF(Item_{varName});\n" +
 						$"{indent}\t\tPy_DECREF(Iter_{varName});\n" +
@@ -1716,11 +1775,8 @@ internal static class AutoWrapperGenerator
 						return false;
 					}
 
-					bool bKeyIsStruct = !String.IsNullOrEmpty(parts[0]) && StructLookupCache.ContainsKey(parts[0]);
-					bool bValueIsStruct = !String.IsNullOrEmpty(parts[1]) && StructLookupCache.ContainsKey(parts[1]);
-
-					string nativizeKeyFunc = bKeyIsStruct ? "UPyConversion::NativizeStructInstance" : "UPyConversion::Nativize";
-					string nativizeValueFunc = bValueIsStruct ? "UPyConversion::NativizeStructInstance" : "UPyConversion::Nativize";
+					string nativizeKeyExpr = BuildContainerElementNativizeExpr(parts[0], $"Key_{varName}", "K");
+					string nativizeValueExpr = BuildContainerElementNativizeExpr(parts[1], $"Value_{varName}", "V");
 
 					string loopFailureStatement = IndentCode(failureStatement, 1);
 					string loopCode =
@@ -1732,13 +1788,13 @@ internal static class AutoWrapperGenerator
 						$"{indent}Py_ssize_t Pos_{varName} = 0;\n" +
 						$"{indent}while (PyDict_Next({rhsExpression}, &Pos_{varName}, &Key_{varName}, &Value_{varName}))\n" +
 						$"{indent}{{\n" +
-						$"{indent}\t{keyType} K;\n" +
-						$"{indent}\t{valueType} V;\n" +
-						$"{indent}\tif (!{nativizeKeyFunc}(Key_{varName}, K))\n" +
+						$"{indent}\t{keyType} K{{}};\n" +
+						$"{indent}\t{valueType} V{{}};\n" +
+						$"{indent}\tif (!{nativizeKeyExpr})\n" +
 						$"{indent}\t{{\n" +
 						loopFailureStatement + "\n" +
 						$"{indent}\t}}\n" +
-						$"{indent}\tif (!{nativizeValueFunc}(Value_{varName}, V))\n" +
+						$"{indent}\tif (!{nativizeValueExpr})\n" +
 						$"{indent}\t{{\n" +
 						loopFailureStatement + "\n" +
 						$"{indent}\t}}\n" +

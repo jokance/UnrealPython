@@ -9,7 +9,6 @@
 #include "Animation/AnimInstance.h"
 #include "Animation/AnimSequenceBase.h"
 #include "Animation/AnimCurveTypes.h"
-#include "UObject/UnrealTypePrivate.h"
 #include "Animation/BlendProfile.h"
 #include "Animation/AnimMontage.h"
 #include "UObject/Class.h"

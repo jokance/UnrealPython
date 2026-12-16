@@ -680,6 +680,30 @@ def test_bug38_del_autogen_property() -> None:
     assert setter_calls == [42] and host._Value == 42, "del must not call setter UFunction with zeroed default arg"
 
 
+def test_bug39_autogen_enum_containers() -> None:
+    """BUG-39: AutoGen TMap/TArray/TSet with enum / TEnumAsByte elements must convert via NativizeEnumEntry/PythonizeEnumEntry."""
+    # 1) TMap<EPerQualityLevels, int32> round-trip on StaticMesh (AutoGen)
+    mesh: ue.StaticMesh = ue.NewObject(ue.StaticMesh)
+    mesh.SetMinLODForQualityLevels({ue.EPerQualityLevels.Low: 1, ue.EPerQualityLevels.High: 0}, 0)
+    quality_map, default_lod = mesh.GetMinLODForQualityLevels()
+    assert isinstance(quality_map, dict)
+    assert quality_map.get(ue.EPerQualityLevels.Low) == 1
+    assert quality_map.get(ue.EPerQualityLevels.High) == 0
+    assert default_lod == 0
+
+    # 2) TArray<TEnumAsByte<EObjectTypeQuery>> argument on KismetSystemLibrary.BoxOverlapActors (AutoGen)
+    overlapped, actors = ue.KismetSystemLibrary.BoxOverlapActors(
+        None,
+        ue.Vector(0.0, 0.0, 0.0),
+        ue.Vector(10.0, 10.0, 10.0),
+        [ue.EObjectTypeQuery.ObjectTypeQuery1],
+        None,
+        [],
+    )
+    assert isinstance(overlapped, bool)
+    assert isinstance(actors, list)
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -699,6 +723,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-28_generated_struct", test_bug28_generated_struct),
     ("BUG-29_descriptor_uaf_and_reparent", test_bug29_descriptor_uaf_and_reparent),
     ("BUG-38_del_autogen_property", test_bug38_del_autogen_property),
+    ("BUG-39_autogen_enum_containers", test_bug39_autogen_enum_containers),
 ]
 
 

@@ -17,7 +17,6 @@
 #include "Engine/SkeletalMesh.h"
 #include "Animation/AnimationAsset.h"
 #include "Engine/EngineTypes.h"
-#include "UObject/UnrealTypePrivate.h"
 #include "Animation/PoseSnapshot.h"
 
 

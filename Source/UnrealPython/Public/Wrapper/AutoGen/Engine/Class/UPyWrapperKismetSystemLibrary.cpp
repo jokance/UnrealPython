@@ -14,7 +14,6 @@
 #include "Kismet/KismetSystemLibrary.h"
 #include "Engine/HitResult.h"
 #include "AssetRegistry/ARFilter.h"
-#include "UObject/UnrealTypePrivate.h"
 #include "UObject/SoftObjectPath.h"
 #include "UObject/TopLevelAssetPath.h"
 #include "UObject/PrimaryAssetId.h"
@@ -177,7 +176,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg3[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg3[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxOverlapActors"), TEXT("invalid argument"));
@@ -340,7 +339,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg4[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg4[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxOverlapActorsWithOrientation"), TEXT("invalid argument"));
@@ -491,7 +490,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg3[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg3[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxOverlapComponents"), TEXT("invalid argument"));
@@ -654,7 +653,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg4[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg4[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxOverlapComponentsWithOrientation"), TEXT("invalid argument"));
@@ -1244,7 +1243,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg5[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg5[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceMultiForObjects"), TEXT("invalid argument"));
@@ -1879,7 +1878,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg5[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg5[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::BoxTraceSingleForObjects"), TEXT("invalid argument"));
@@ -2258,7 +2257,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg4[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg4[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleOverlapActors"), TEXT("invalid argument"));
@@ -2433,7 +2432,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg5[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg5[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleOverlapActorsWithOrientation"), TEXT("invalid argument"));
@@ -2596,7 +2595,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg4[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg4[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleOverlapComponents"), TEXT("invalid argument"));
@@ -2771,7 +2770,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg5[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg5[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleOverlapComponentsWithOrientation"), TEXT("invalid argument"));
@@ -3361,7 +3360,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg5[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg5[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceMultiForObjects"), TEXT("invalid argument"));
@@ -3996,7 +3995,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg5[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg5[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::CapsuleTraceSingleForObjects"), TEXT("invalid argument"));
@@ -4211,7 +4210,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg2[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg2[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::ComponentOverlapActors"), TEXT("invalid argument"));
@@ -4350,7 +4349,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg2[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg2[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::ComponentOverlapComponents"), TEXT("invalid argument"));
@@ -8923,7 +8922,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg3[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg3[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceMultiForObjects"), TEXT("invalid argument"));
@@ -9486,7 +9485,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg3[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg3[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::LineTraceSingleForObjects"), TEXT("invalid argument"));
@@ -9883,7 +9882,7 @@ struct FMethods_KismetSystemLibrary
 			{
 				break;
 			}
-			FTopLevelAssetPath Val;
+			FTopLevelAssetPath Val{};
 			if (!UPyConversion::NativizeStructInstance(Item_Arg4, Val))
 			{
 				Py_DECREF(Item_Arg4);
@@ -9960,7 +9959,7 @@ struct FMethods_KismetSystemLibrary
 			{
 				break;
 			}
-			FName Val;
+			FName Val{};
 			if (!UPyConversion::Nativize(Item_Arg6, Val))
 			{
 				Py_DECREF(Item_Arg6);
@@ -12053,7 +12052,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg3[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg3[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereOverlapActors"), TEXT("invalid argument"));
@@ -12204,7 +12203,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg3[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg3[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereOverlapComponents"), TEXT("invalid argument"));
@@ -12758,7 +12757,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg4[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg4[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceMultiForObjects"), TEXT("invalid argument"));
@@ -13357,7 +13356,7 @@ struct FMethods_KismetSystemLibrary
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg4[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg4[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("KismetSystemLibrary::SphereTraceSingleForObjects"), TEXT("invalid argument"));

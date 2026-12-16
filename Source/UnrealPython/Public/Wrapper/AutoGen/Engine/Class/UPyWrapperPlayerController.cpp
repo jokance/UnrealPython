@@ -3545,7 +3545,7 @@ struct FMethods_PlayerController
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg0[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg0[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::GetHitResultUnderCursorForObjects"), TEXT("invalid argument"));
@@ -3693,7 +3693,7 @@ struct FMethods_PlayerController
 				return nullptr;
 	
 			}
-			if (!UPyConversion::Nativize(Item, Arg1[i]))
+			if (!UPyConversion::NativizeEnumEntry(Item, StaticEnum<EObjectTypeQuery>(), Arg1[i]))
 			{
 				Py_DECREF(Item);
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("PlayerController::GetHitResultUnderFingerForObjects"), TEXT("invalid argument"));

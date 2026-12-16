@@ -11,6 +11,7 @@
 #include "StaticMeshDescription.h"
 #include "UObject/Object.h"
 #include "UObject/NoExportTypes.h"
+#include "PerQualityLevelProperties.h"
 
 
 PyTypeObject UPyWrapperStaticMeshType = {
@@ -1215,7 +1216,7 @@ struct FMethods_StaticMesh
 		PyObject* PyDict_0 = PyDict_New();
 		for (const auto& Elem : OutParam0)
 		{
-			PyObject* PyKey = UPyConversion::Pythonize(Elem.Key);
+			PyObject* PyKey = UPyConversion::PythonizeEnumEntry((int64)Elem.Key, StaticEnum<EPerQualityLevels>());
 			PyObject* PyValue = UPyConversion::Pythonize(Elem.Value);
 			PyDict_SetItem(PyDict_0, PyKey, PyValue);
 			Py_DECREF(PyKey);
@@ -1553,9 +1554,9 @@ struct FMethods_StaticMesh
 		Py_ssize_t Pos_Arg0 = 0;
 		while (PyDict_Next(PyArg0, &Pos_Arg0, &Key_Arg0, &Value_Arg0))
 		{
-			EPerQualityLevels K;
-			int32 V;
-			if (!UPyConversion::Nativize(Key_Arg0, K))
+			EPerQualityLevels K{};
+			int32 V{};
+			if (!UPyConversion::NativizeEnumEntry(Key_Arg0, StaticEnum<EPerQualityLevels>(), K))
 			{
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("StaticMesh::SetMinLODForQualityLevels"), TEXT("invalid argument"));
 				return nullptr;
@@ -1635,8 +1636,8 @@ struct FMethods_StaticMesh
 		Py_ssize_t Pos_Arg0 = 0;
 		while (PyDict_Next(InArg, &Pos_Arg0, &Key_Arg0, &Value_Arg0))
 		{
-			FName K;
-			int32 V;
+			FName K{};
+			int32 V{};
 			if (!UPyConversion::Nativize(Key_Arg0, K))
 			{
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("StaticMesh::SetMinimumLODForPlatforms"), TEXT("invalid argument"));

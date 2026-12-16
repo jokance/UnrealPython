@@ -7,7 +7,6 @@
 #include "Utils/UPyUtil.h"
 #include "Components/SceneComponent.h"
 #include "Engine/EngineTypes.h"
-#include "UObject/UnrealTypePrivate.h"
 #include "UObject/NoExportTypes.h"
 #include "GameFramework/PhysicsVolume.h"
 #include "Engine/HitResult.h"

@@ -19,7 +19,6 @@
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "PhysicsEngine/BodyInstance.h"
-#include "UObject/UnrealTypePrivate.h"
 #include "UObject/Class.h"
 #include "HLOD/HLODLevelExclusion.h"
 #include "Engine/HitResult.h"

@@ -13,6 +13,7 @@
 #include "Engine/SkeletalMeshLODSettings.h"
 #include "Engine/SkinnedAssetCommon.h"
 #include "ClothingAssetBase.h"
+#include "PerQualityLevelProperties.h"
 #include "Animation/MorphTarget.h"
 #include "Engine/Blueprint.h"
 #include "Animation/NodeMappingContainer.h"
@@ -20,7 +21,6 @@
 #include "PhysicsEngine/PhysicsAsset.h"
 #include "Animation/Skeleton.h"
 #include "Animation/MeshDeformerCollection.h"
-#include "UObject/UnrealTypePrivate.h"
 
 
 PyTypeObject UPyWrapperSkeletalMeshType = {
@@ -910,7 +910,7 @@ struct FMethods_SkeletalMesh
 			return nullptr;
 		}
 		const auto Result = InSelf->ValuePtr()->GetForwardAxis();
-		return UPyConversion::Pythonize(Result);
+		return UPyConversion::PythonizeEnumEntry((int64)Result, StaticEnum<EAxis::Type>());
 	}
 
 	static PyObject* CallGetHasVertexColors(FUPyWrapperSkeletalMesh* InSelf, PyObject* Py_UNUSED(InUnused))
@@ -997,7 +997,7 @@ struct FMethods_SkeletalMesh
 		PyObject* PyDict_0 = PyDict_New();
 		for (const auto& Elem : OutParam0)
 		{
-			PyObject* PyKey = UPyConversion::Pythonize(Elem.Key);
+			PyObject* PyKey = UPyConversion::PythonizeEnumEntry((int64)Elem.Key, StaticEnum<EPerQualityLevels>());
 			PyObject* PyValue = UPyConversion::Pythonize(Elem.Value);
 			PyDict_SetItem(PyDict_0, PyKey, PyValue);
 			Py_DECREF(PyKey);
@@ -1462,9 +1462,9 @@ struct FMethods_SkeletalMesh
 		Py_ssize_t Pos_Arg0 = 0;
 		while (PyDict_Next(PyArg0, &Pos_Arg0, &Key_Arg0, &Value_Arg0))
 		{
-			EPerQualityLevels K;
-			int32 V;
-			if (!UPyConversion::Nativize(Key_Arg0, K))
+			EPerQualityLevels K{};
+			int32 V{};
+			if (!UPyConversion::NativizeEnumEntry(Key_Arg0, StaticEnum<EPerQualityLevels>(), K))
 			{
 				UPyUtil::SetPythonError(PyExc_RuntimeError, TEXT("SkeletalMesh::SetMinLODForQualityLevels"), TEXT("invalid argument"));
 				return nullptr;
