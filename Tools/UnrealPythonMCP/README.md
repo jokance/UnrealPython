@@ -59,7 +59,11 @@ Enabled automatically in non-Shipping, non-commandlet builds (binding `127.0.0.1
 * `-UPyDebugHost=127.0.0.1`: bind IPv4 address.
 * `-UPyDebugToken=my_secret_token`: set an explicit Bearer token.
 
-### 4. Android Device Debugging (`adb forward`)
+### 4. Multiplayer PIE Debugging (Disable `Run Under One Process`)
+
+When testing multiplayer in PIE (Dedicated/Listen Server + Clients), disable **Editor Preferences -> Level Editor -> Play -> Multiplayer Options -> Run Under One Process**. Each PIE instance will launch as an independent OS process with its own isolated Python 3.14 VM, log buffer, and `Saved/UnrealPythonDebug/session_<PID>.json` file, allowing one MCP server to discover and route to every instance cleanly by `session_id`.
+
+### 5. Android Device Debugging (`adb forward`)
 
 1. Launch your Android Development build with `-UPyDebugPort=19876 -UPyDebugToken=devtoken`.
 2. On your host machine, run:

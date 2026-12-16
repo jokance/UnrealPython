@@ -516,7 +516,7 @@ UnrealPython 内置了一套面向 AI Agent（Claude Code、Cursor、Codex、Ant
 - **内嵌 Python 3.14 调试代理（`Content/Python/ue_debug_agent.py`）**：提供 `sys.excepthook` 结构化异常缓冲、带软超时熔断的 `eval`/`exec`、`ue_hotreload` 结构化报告、弱引用对象句柄表、基于 Python 3.14 `sys.monitoring` 的非阻塞函数追踪、条件软断点（抓栈并安全暂停世界，不死锁 GameThread）以及帧尖刺/热点函数剖析。
 - **宿主机常驻 MCP Server（`Tools/UnrealPythonMCP`）**：通过 `stdio` 或 `streamable-http` 提供 **21 个 MCP 工具**，覆盖多会话发现与远端连接（附带 Android `adb_forward.py`）、日志与异常查询（支持崩溃断线后缓存留存）、原地热重载、Actor 与 UMG 控件树检视、含 UMG/Slate UI 的视口 PNG 截图、输入模拟、PIE 启停与单步帧推进、`PythonOwnedObjects` 内存泄漏排查，支持 `--mode readonly | debug | full` 三级权限控制。
 
-可在 **Project Settings -> Plugins -> Unreal Python -> Debug** 配置监听地址与端口，或通过 `-NoUPyDebug`、`-UPyDebugHost=<ip>`、`-UPyDebugPort=<port>`、`-UPyDebugToken=<token>` 覆盖。完整 MCP 客户端配置与 21 个工具说明见 [Tools/UnrealPythonMCP/README.zh.md](Tools/UnrealPythonMCP/README.zh.md)。
+可在 **Project Settings -> Plugins -> Unreal Python -> Debug** 配置监听地址与端口，或通过 `-NoUPyDebug`、`-UPyDebugHost=<ip>`、`-UPyDebugPort=<port>`、`-UPyDebugToken=<token>` 覆盖。多人联机 PIE 调试时请关闭 **Editor Preferences -> Level Editor -> Play -> Multiplayer Options -> Run Under One Process**，使每个 Server/Client 运行在独立进程中，拥有完全隔离的 Python 3.14 VM 与独立的 MCP `session_id`。完整 MCP 客户端配置与 21 个工具说明见 [Tools/UnrealPythonMCP/README.zh.md](Tools/UnrealPythonMCP/README.zh.md)。
 
 ### 编辑器工具 (UnrealPythonEditor)
 

@@ -58,7 +58,11 @@ pip install -e Plugins\UnrealPython\Tools\UnrealPythonMCP
 * `-UPyDebugHost=127.0.0.1`：绑定地址。
 * `-UPyDebugToken=my_secret_token`：固定 Bearer Token。
 
-### 4. Android 真机调试（`adb forward`）
+### 4. 多人联机 PIE 调试（请关闭 `Run Under One Process`）
+
+多人联机 PIE（Dedicated/Listen Server + 多客户端）调试时，请在 **Editor Preferences -> Level Editor -> Play -> Multiplayer Options** 中取消勾选 **`Run Under One Process`**。每个实例将以独立进程运行，各自拥有完全隔离的 Python 3.14 VM、日志缓冲与 `Saved/UnrealPythonDebug/session_<PID>.json`，宿主机单个 MCP Server 会自动发现所有实例并按 `session_id` 精确路由。
+
+### 5. Android 真机调试（`adb forward`）
 
 1. 在 Android 开发包启动参数中指定 `-UPyDebugPort=19876 -UPyDebugToken=devtoken`。
 2. 在开发机运行：
