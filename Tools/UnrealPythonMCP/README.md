@@ -25,7 +25,15 @@ pip install -e Plugins\UnrealPython\Tools\UnrealPythonMCP
 
 Alternatively, point `PYTHONPATH` to `Plugins/UnrealPython/Tools/UnrealPythonMCP` and run `python -m unreal_python_mcp` (requires `mcp>=1.10.0`).
 
-### 2. MCP Client Configuration Example (Claude Code / Cursor / Codex / Antigravity)
+### 2. MCP Client Configuration (One-Command or Manual)
+
+Generate workspace `.mcp.json` and `.vscode/mcp.json` automatically for any UE project:
+
+```powershell
+python Plugins\UnrealPython\Tools\UnrealPythonMCP\install_mcp_config.py --project-dir . --mode debug
+```
+
+Or configure your MCP client manually (Claude Code / Cursor / Codex / Antigravity):
 
 ```json
 {

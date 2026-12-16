@@ -1,3 +1,4 @@
+using System.IO;
 using UnrealBuildTool;
 
 public class UnrealPythonDebug : ModuleRules
@@ -41,6 +42,13 @@ public class UnrealPythonDebug : ModuleRules
 						"UnrealEd",
 						"LevelEditor",
 					});
+			}
+
+			// Stage ue_debug_agent.py as NonUFS in non-Shipping packaged builds (Win64/Mac/iOS).
+			string DebugAgentScript = Path.GetFullPath(Path.Combine(ModuleDirectory, "..", "..", "Content", "Python", "ue_debug_agent.py"));
+			if (File.Exists(DebugAgentScript))
+			{
+				RuntimeDependencies.Add("$(PluginDir)/Content/Python/ue_debug_agent.py", StagedFileType.NonUFS);
 			}
 		}
 	}

@@ -29,7 +29,7 @@
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "Runtime/Launch/Resources/Version.h"
-#if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 9)
+#if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 7)
 #include "InputKeyEventArgs.h"
 #endif
 #include "HAL/FileManager.h"
@@ -1417,7 +1417,7 @@ FUPyDebugRpcResponse FUPyDebugEngineTools::HandleInputSimulate(FUPyDebugDispatch
 		}
 
 		bool bHandled = false;
-#if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 9)
+#if ENGINE_MAJOR_VERSION > 5 || (ENGINE_MAJOR_VERSION == 5 && ENGINE_MINOR_VERSION >= 7)
 		FViewport* TargetViewport = World->GetGameViewport() ? World->GetGameViewport()->Viewport : nullptr;
 		const uint64 NowCycles = FPlatformTime::Cycles64();
 		if (Action == TEXT("axis"))

@@ -8,6 +8,7 @@
 #include "Dom/JsonObject.h"
 #include "Dom/JsonValue.h"
 #include "Engine/World.h"
+#include "HAL/FileManager.h"
 #include "Interfaces/IPluginManager.h"
 #include "Misc/Paths.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
@@ -157,11 +158,9 @@ namespace UPyDebugPythonInternal
 		{
 			return;
 		}
-		const FString PluginPythonPath = FPaths::ConvertRelativePathToFull(FPaths::Combine(Plugin->GetContentDir(), TEXT("Python")));
-		if (!FPaths::DirectoryExists(PluginPythonPath))
-		{
-			return;
-		}
+		const FString RawPluginPythonPath = FPaths::Combine(Plugin->GetContentDir(), TEXT("Python"));
+		const FString FullPluginPythonPath = FPaths::ConvertRelativePathToFull(RawPluginPythonPath);
+		const FString ExternalPluginPythonPath = IFileManager::Get().ConvertToAbsolutePathForExternalAppForRead(*RawPluginPythonPath);
 
 		PyObject* SysPath = PySys_GetObject("path"); // Borrowed reference.
 		if (!SysPath || !PyList_Check(SysPath))
@@ -169,22 +168,34 @@ namespace UPyDebugPythonInternal
 			return;
 		}
 
-		PyObject* PyDir = nullptr;
-		if (!UPyConversion::Pythonize(PluginPythonPath, PyDir) || !PyDir)
+		auto AppendIfExists = [SysPath](const FString& CandidateDir)
 		{
-			PyErr_Clear();
-			return;
-		}
-		FUPyObjectPtr PyDirGuard = FUPyObjectPtr::StealReference(PyDir);
+			if (CandidateDir.IsEmpty() || !FPaths::DirectoryExists(CandidateDir))
+			{
+				return;
+			}
+			PyObject* PyDir = nullptr;
+			if (!UPyConversion::Pythonize(CandidateDir, PyDir) || !PyDir)
+			{
+				PyErr_Clear();
+				return;
+			}
+			FUPyObjectPtr PyDirGuard = FUPyObjectPtr::StealReference(PyDir);
+			const int Contains = PySequence_Contains(SysPath, PyDirGuard);
+			if (Contains == 0)
+			{
+				PyList_Append(SysPath, PyDirGuard);
+			}
+			else if (Contains < 0)
+			{
+				PyErr_Clear();
+			}
+		};
 
-		const int Contains = PySequence_Contains(SysPath, PyDirGuard);
-		if (Contains == 0)
+		AppendIfExists(FullPluginPythonPath);
+		if (!FPaths::IsSamePath(FullPluginPythonPath, ExternalPluginPythonPath))
 		{
-			PyList_Append(SysPath, PyDirGuard);
-		}
-		else if (Contains < 0)
-		{
-			PyErr_Clear();
+			AppendIfExists(ExternalPluginPythonPath);
 		}
 	}
 

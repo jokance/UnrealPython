@@ -24,7 +24,15 @@ pip install -e Plugins\UnrealPython\Tools\UnrealPythonMCP
 
 或直接设置 `PYTHONPATH=Plugins\UnrealPython\Tools\UnrealPythonMCP` 并运行 `python -m unreal_python_mcp`（需已安装 `mcp>=1.10.0`）。
 
-### 2. MCP 客户端配置示例（Claude Code / Cursor / Codex / Antigravity）
+### 2. MCP 客户端配置（一键生成或手动配置）
+
+在任意 UE 项目根目录运行以下命令，即可自动写入 `.mcp.json` 与 `.vscode/mcp.json`：
+
+```powershell
+python Plugins\UnrealPython\Tools\UnrealPythonMCP\install_mcp_config.py --project-dir . --mode debug
+```
+
+或手动添加到 MCP 客户端配置（Claude Code / Cursor / Codex / Antigravity）：
 
 ```json
 {
