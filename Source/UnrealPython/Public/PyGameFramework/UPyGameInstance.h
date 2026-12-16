@@ -16,6 +16,11 @@ public:
 	virtual void Shutdown() override;
 	virtual void OnStart() override;
 
+#if !UE_BUILD_SHIPPING
+	PyObject* GetGameInstancePythonObject() const { return GameInstanceObject.GetPtr(); }
+	const FString& GetGameInstanceModuleName() const { return GameInstanceModuleName; }
+#endif
+
 protected:
 	/** The name of the Python module that creates the Python GameInstance object */
 	UPROPERTY(EditDefaultsOnly, BlueprintReadOnly, Category = "Python")

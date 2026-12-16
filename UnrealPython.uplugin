@@ -34,6 +34,17 @@
 			]
 		},
 		{
+			"Name": "UnrealPythonDebug",
+			"Type": "Runtime",
+			"LoadingPhase": "PostEngineInit",
+			"PlatformAllowList": [
+				"Win64",
+				"Android",
+				"Mac",
+				"IOS"
+			]
+		},
+		{
 			"Name": "UnrealPythonEditor",
 			"Type": "Editor",
 			"LoadingPhase": "Default",

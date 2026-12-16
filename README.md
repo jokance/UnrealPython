@@ -39,6 +39,7 @@ To speed up game development, try these companion plugins:
   - [Packaged / Dedicated Server](#packaged--dedicated-server)
   - [Timer Manager](#timer-manager)
   - [Hot Reload](#hot-reload)
+  - [Runtime Debug MCP (UnrealPythonDebug)](#runtime-debug-mcp-unrealpythondebug)
   - [Editor Tools (UnrealPythonEditor)](#editor-tools-unrealpythoneditor)
 - [Notes](#notes)
 - [Related Documentation](#related-documentation)
@@ -503,6 +504,16 @@ In editor builds (Editor, PIE, and `-game` sessions started with editor binaries
 
 See [Docs/HotReload.md](Docs/HotReload.md) for the full behavior and limitations.
 
+### Runtime Debug MCP (UnrealPythonDebug)
+
+UnrealPython ships a companion runtime debugging MCP suite for AI agents (Claude Code, Cursor, Codex, Antigravity, etc.) across Editor PIE, Standalone (`-game`), Dedicated Server, and mobile Development builds:
+
+- **In-engine bridge (`UnrealPythonDebug` module, `!UE_BUILD_SHIPPING`)**: starts a local HTTP JSON-RPC server on a background I/O thread with Bearer token authentication, dispatches all engine and Python 3.14 requests safely onto the GameThread via `FTSTicker` and `FUPyScopedGIL`, and writes auto-discovery metadata to `Saved/UnrealPythonDebug/session_<PID>.json`. Stripped from Shipping builds and skipped in commandlets.
+- **In-process Python 3.14 agent (`Content/Python/ue_debug_agent.py`)**: captures structured `sys.excepthook` tracebacks, supports soft-timeout-guarded `eval`/`exec`, exposes structured `ue_hotreload` reports, weak object handles, non-blocking `sys.monitoring` function tracing, conditional soft breakpoints (snapshot + world pause without deadlocking GameThread), and frame/function hotspot profiling.
+- **External host MCP server (`Tools/UnrealPythonMCP`)**: exposes **21 MCP tools** over `stdio` or `streamable-http` covering session discovery/remote attach (`adb_forward.py`), log/exception queries (with post-crash caching), hot reload, Actor/UMG widget inspection, Slate/UMG viewport PNG capture, input simulation, PIE/frame-step control, `PythonOwnedObjects` memory inspection, and three permission tiers (`--mode readonly | debug | full`).
+
+Configure bind host/port under **Project Settings -> Plugins -> Unreal Python -> Debug** or override with `-NoUPyDebug`, `-UPyDebugHost=<ip>`, `-UPyDebugPort=<port>`, and `-UPyDebugToken=<token>`. See [Tools/UnrealPythonMCP/README.md](Tools/UnrealPythonMCP/README.md) for MCP client setup and full tool reference.
+
 ### Editor Tools (UnrealPythonEditor)
 
 The plugin provides helper tools in the Unreal Engine editor.
@@ -528,6 +539,7 @@ The plugin provides helper tools in the Unreal Engine editor.
 - [GenerationSettings.json Guide](Docs/GenerationSettings.md): documents static wrapper generation scope, member filtering, `ForceReflection*`, `IsInline`, project module output, and verification flow.
 - [Python 3.14 Runtime Build and Packaging Flow](Docs/PythonRuntimeBuild.md): records the source, platform directories, build process, and packaging verification for the bundled Python runtime.
 - [Python Hot Reload](Docs/HotReload.md): explains automatic and on-demand reloading, how previous objects are updated, keeping module state, and limitations.
+- [UnrealPython Runtime Debug MCP](Tools/UnrealPythonMCP/README.md): setup guide, permission tiers, Android `adb forward` workflow, and full 21-tool reference for runtime AI debugging.
 - [Differences Between UnrealPython and UE PythonScriptPlugin](Docs/PythonScriptPluginDifferences.md): compares this plugin with UE's built-in `PythonScriptPlugin` in positioning, module structure, and runtime behavior.
 
 ## Community

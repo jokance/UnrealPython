@@ -41,6 +41,7 @@ UnrealPython 是一个用于在 Unreal Engine 运行时嵌入 CPython 的插件�
     - [Packaged / Dedicated Server](#packaged--dedicated-server)
     - [Timer Manager](#timer-manager)
     - [热重载](#热重载)
+    - [运行时调试 MCP (UnrealPythonDebug)](#运行时调试-mcp-unrealpythondebug)
     - [编辑器工具 (UnrealPythonEditor)](#编辑器工具-unrealpythoneditor)
   - [注意事项](#注意事项)
 
@@ -507,6 +508,16 @@ UUPyTimerManager::ClearAllTimers();
 
 完整行为与限制见 [Docs/HotReload.zh.md](Docs/HotReload.zh.md)。
 
+### 运行时调试 MCP (UnrealPythonDebug)
+
+UnrealPython 内置了一套面向 AI Agent（Claude Code、Cursor、Codex、Antigravity 等）的运行时调试 MCP 套件，覆盖 Editor PIE、Standalone（`-game`）、Dedicated Server 以及移动端开发包：
+
+- **引擎侧桥接模块（`UnrealPythonDebug`，`!UE_BUILD_SHIPPING` 生效）**：在独立后台 I/O 线程监听本地 HTTP JSON-RPC（Bearer Token 鉴权），通过无锁 MPSC 队列派发到 GameThread `FTSTicker`（在 `FUPyScopedGIL` 下）安全执行，启动时自动写入 `Saved/UnrealPythonDebug/session_<PID>.json` 并在退出时清理；Shipping 构建自动剥离，Commandlet 自动跳过。
+- **内嵌 Python 3.14 调试代理（`Content/Python/ue_debug_agent.py`）**：提供 `sys.excepthook` 结构化异常缓冲、带软超时熔断的 `eval`/`exec`、`ue_hotreload` 结构化报告、弱引用对象句柄表、基于 Python 3.14 `sys.monitoring` 的非阻塞函数追踪、条件软断点（抓栈并安全暂停世界，不死锁 GameThread）以及帧尖刺/热点函数剖析。
+- **宿主机常驻 MCP Server（`Tools/UnrealPythonMCP`）**：通过 `stdio` 或 `streamable-http` 提供 **21 个 MCP 工具**，覆盖多会话发现与远端连接（附带 Android `adb_forward.py`）、日志与异常查询（支持崩溃断线后缓存留存）、原地热重载、Actor 与 UMG 控件树检视、含 UMG/Slate UI 的视口 PNG 截图、输入模拟、PIE 启停与单步帧推进、`PythonOwnedObjects` 内存泄漏排查，支持 `--mode readonly | debug | full` 三级权限控制。
+
+可在 **Project Settings -> Plugins -> Unreal Python -> Debug** 配置监听地址与端口，或通过 `-NoUPyDebug`、`-UPyDebugHost=<ip>`、`-UPyDebugPort=<port>`、`-UPyDebugToken=<token>` 覆盖。完整 MCP 客户端配置与 21 个工具说明见 [Tools/UnrealPythonMCP/README.zh.md](Tools/UnrealPythonMCP/README.zh.md)。
+
 ### 编辑器工具 (UnrealPythonEditor)
 
 插件在 Unreal Engine 编辑器中提供了一些辅助工具。
@@ -532,4 +543,5 @@ UUPyTimerManager::ClearAllTimers();
 - [GenerationSettings.json 配置说明](Docs/GenerationSettings.zh.md)：说明静态 wrapper 生成范围、成员过滤、`ForceReflection*`、`IsInline`、项目模块输出和验证流程。
 - [Python 3.14 Runtime 构建与打包流程](Docs/PythonRuntimeBuild.zh.md)：记录插件自带 Python 运行时的来源、平台目录、构建和打包验证方式。
 - [Python 热重载](Docs/HotReload.zh.md)：说明自动与按需重载、旧对象如何更新、模块状态保留以及限制。
+- [UnrealPython 运行时调试 MCP](Tools/UnrealPythonMCP/README.zh.md)：说明 MCP 客户端配置、权限分级、Android `adb forward` 调试流程与全部 21 个工具用法。
 - [UnrealPython 与 UE PythonScriptPlugin 源码差异](Docs/PythonScriptPluginDifferences.zh.md)：对比本插件和 UE 内置 `PythonScriptPlugin` 的定位、模块结构和运行时差异。

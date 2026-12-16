@@ -39,6 +39,20 @@ void FUPyPythonOwnedObjectReferencer::Reset()
 	Objects.Reset();
 }
 
+#if !UE_BUILD_SHIPPING
+void FUPyPythonOwnedObjectReferencer::GetSnapshot(TArray<UObject*>& OutObjects) const
+{
+	OutObjects.Reserve(OutObjects.Num() + Objects.Num());
+	for (const TObjectPtr<UObject>& Obj : Objects)
+	{
+		if (IsValid(Obj.Get()))
+		{
+			OutObjects.Add(Obj.Get());
+		}
+	}
+}
+#endif
+
 #if WITH_EDITOR
 void FUPyPythonOwnedObjectReferencer::OnObjectsReplaced(const TMap<UObject*, UObject*>& ReplacementMap)
 {
@@ -202,6 +216,18 @@ bool UUPyManager::IsPythonOwnedObject(FUPyWrapperObjectBase* InSelf) const
 {
 	return InSelf->ObjectInstance && PythonOwnedObjects.Contains(InSelf->ObjectInstance);
 }
+
+#if !UE_BUILD_SHIPPING
+int32 UUPyManager::GetPythonOwnedObjectCount() const
+{
+	return PythonOwnedObjects.Num();
+}
+
+void UUPyManager::GetPythonOwnedObjectsSnapshot(TArray<UObject*>& OutObjects) const
+{
+	PythonOwnedObjects.GetSnapshot(OutObjects);
+}
+#endif
 
 void UUPyManager::NotifyUObjectDeleted(const UObjectBase* ObjectBase, int32 Index)
 {

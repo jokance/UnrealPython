@@ -15,6 +15,10 @@ public:
 	void Remove(UObject* Object);
 	bool Contains(UObject* Object) const;
 	void Reset();
+#if !UE_BUILD_SHIPPING
+	int32 Num() const { return Objects.Num(); }
+	void GetSnapshot(TArray<UObject*>& OutObjects) const;
+#endif
 #if WITH_EDITOR
 	void OnObjectsReplaced(const TMap<UObject*, UObject*>& ReplacementMap);
 #endif
@@ -44,6 +48,10 @@ public:
 	bool AddPythonOwnedObject(FUPyWrapperObjectBase* InSelf);
 	void RemovePythonOwnedObject(FUPyWrapperObjectBase* InSelf);
 	bool IsPythonOwnedObject(FUPyWrapperObjectBase* InSelf) const;
+#if !UE_BUILD_SHIPPING
+	int32 GetPythonOwnedObjectCount() const;
+	void GetPythonOwnedObjectsSnapshot(TArray<UObject*>& OutObjects) const;
+#endif
 
 	// UObjectArray listener interface
 	virtual void NotifyUObjectDeleted(const class UObjectBase *Object, int32 Index) override;

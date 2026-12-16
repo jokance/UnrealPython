@@ -58,4 +58,19 @@ public:
 	UPROPERTY(config, EditAnywhere, Category=Python)
 	bool bAutoReloadScripts = true;
 #endif
+
+	/**
+	 * Enable the UnrealPython Runtime Debug Bridge server (disabled automatically in Shipping builds and commandlets).
+	 * Can be overridden with -NoUPyDebug, -UPyDebugHost=<ip>, -UPyDebugPort=<port>, -UPyDebugToken=<token>.
+	 */
+	UPROPERTY(config, EditAnywhere, Category="Python|Debug", meta=(ConfigRestartRequired=true))
+	bool bEnableDebugServer = true;
+
+	/** IPv4 bind address for the Runtime Debug Bridge server. Keep 127.0.0.1 for local debugging or use adb forward on Android. */
+	UPROPERTY(config, EditAnywhere, Category="Python|Debug", meta=(ConfigRestartRequired=true))
+	FString DebugServerBindAddress = TEXT("127.0.0.1");
+
+	/** TCP port for the Runtime Debug Bridge server. Use 0 to let the OS assign an available port automatically. */
+	UPROPERTY(config, EditAnywhere, Category="Python|Debug", meta=(ClampMin="0", ClampMax="65535", ConfigRestartRequired=true))
+	int32 DebugServerPort = 0;
 };
