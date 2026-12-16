@@ -290,11 +290,14 @@ void FUPyWrapperArray::Deinit(FUPyWrapperArray* InSelf)
 	}
 	else if (InSelf->ArrayInstance)
 	{
-		if (InSelf->ArrayProp)
+		if (!GExitPurge)
 		{
-			InSelf->ArrayProp->DestroyValue(InSelf->ArrayInstance);
+			if (InSelf->ArrayProp)
+			{
+				InSelf->ArrayProp->DestroyValue(InSelf->ArrayInstance);
+			}
+			FMemory::Free(InSelf->ArrayInstance);
 		}
-		FMemory::Free(InSelf->ArrayInstance);
 	}
 	InSelf->ArrayProp.Reset();
 	InSelf->ArrayInstance = nullptr;

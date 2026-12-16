@@ -21,8 +21,10 @@ public:
 
 	void* GetPyUEModule();
 
-#if WITH_EDITOR
 private:
+	void OnPreExit();
+
+#if WITH_EDITOR
 	void UnregisterCommandExecutor();
 	FDelegateHandle MenuStartupHandle;
 	class IConsoleCommandExecutor* CmdExec = nullptr;

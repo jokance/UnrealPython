@@ -13,6 +13,7 @@ from typing import Callable
 import ue
 
 _RAN = False
+_SHUTDOWN_CONTAINERS: list[object] = []
 
 
 def _work_dir() -> Path:
@@ -186,18 +187,31 @@ def test_bug05_instanced_struct_custom_aro() -> None:
     assert recovered.Int == 777
 
 
+def test_bug06_shutdown_containers_pre_exit() -> None:
+    """BUG-06: Keep standalone containers alive until Py_Finalize() and verify on_shutdown runs before GExitPurge."""
+    arr: ue.Array = ue.Array(ue.UPyTestStruct)
+    arr.Append(ue.UPyTestStruct())
+    s: ue.Set = ue.Set(ue.UPyTestStruct)
+    s.Add(ue.UPyTestStruct())
+    m: ue.Map = ue.Map(int, ue.UPyTestStruct)
+    m[1] = ue.UPyTestStruct()
+    _SHUTDOWN_CONTAINERS.extend([arr, s, m])
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
     ("BUG-03_notify_uobject_deleted_invalidates_struct_ref", test_bug03_notify_uobject_deleted_invalidates_struct_ref),
     ("BUG-04_struct_deinit_after_struct_redefinition", test_bug04_struct_deinit_after_struct_redefinition),
     ("BUG-05_instanced_struct_custom_aro", test_bug05_instanced_struct_custom_aro),
+    ("BUG-06_shutdown_containers_pre_exit", test_bug06_shutdown_containers_pre_exit),
 ]
 
 
 def on_init() -> None:
     global _RAN
     _RAN = False
+    _SHUTDOWN_CONTAINERS.clear()
 
 
 def on_tick() -> None:
@@ -231,4 +245,9 @@ def on_tick() -> None:
 
 
 def on_shutdown() -> None:
-    ue.Log("[P0Test] on_shutdown complete")
+    # Verify on_shutdown runs before GExitPurge (NewObject is valid during OnPreExit, fails during PurgeAllUObjectsOnExit).
+    probe: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    probe.Int = 606
+    assert probe.Int == 606
+    (_work_dir() / "shutdown_ok.txt").write_text("SHUTDOWN_OK\n", encoding="utf-8")
+    ue.Log("[P0Test] on_shutdown complete before exit purge")

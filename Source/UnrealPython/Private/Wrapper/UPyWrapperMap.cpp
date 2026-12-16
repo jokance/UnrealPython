@@ -600,11 +600,14 @@ void FUPyWrapperMap::Deinit(FUPyWrapperMap* InSelf)
 	}
 	else if (InSelf->MapInstance)
 	{
-		if (InSelf->MapProp)
+		if (!GExitPurge)
 		{
-			InSelf->MapProp->DestroyValue(InSelf->MapInstance);
+			if (InSelf->MapProp)
+			{
+				InSelf->MapProp->DestroyValue(InSelf->MapInstance);
+			}
+			FMemory::Free(InSelf->MapInstance);
 		}
-		FMemory::Free(InSelf->MapInstance);
 	}
 	InSelf->MapProp.Reset();
 	InSelf->MapInstance = nullptr;

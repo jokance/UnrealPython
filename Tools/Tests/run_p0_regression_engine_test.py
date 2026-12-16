@@ -30,6 +30,8 @@ def main() -> int:
 
     result_path = work_dir / "result.txt"
     result_path.unlink(missing_ok=True)
+    shutdown_path = work_dir / "shutdown_ok.txt"
+    shutdown_path.unlink(missing_ok=True)
     log_path = work_dir / "engine.log"
 
     src_dir = Path(__file__).resolve().parent / "p0_regression_engine_test"
@@ -66,7 +68,13 @@ def main() -> int:
         print(f"FAIL: Engine exited with code {process.returncode}. See {log_path}")
         return 1
     lines = [line.strip() for line in result.splitlines() if line.strip()]
-    return 0 if lines and lines[-1] == "DONE failures=0" else 1
+    if not (lines and lines[-1] == "DONE failures=0"):
+        return 1
+    if not shutdown_path.is_file() or shutdown_path.read_text(encoding="utf-8").strip() != "SHUTDOWN_OK":
+        print(f"FAIL: on_shutdown did not complete cleanly before GExitPurge. See {log_path}")
+        return 1
+    print("PASS BUG-06_on_shutdown_before_exit_purge")
+    return 0
 
 
 if __name__ == "__main__":

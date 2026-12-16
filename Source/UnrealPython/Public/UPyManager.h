@@ -39,6 +39,7 @@ class UNREALPYTHON_API UUPyManager : public UObject, public FUObjectArray::FUObj
 public:
 
 	static UUPyManager* Get();
+	static UUPyManager* TryGet();
 
 	void Initialize();
 	void Shutdown();

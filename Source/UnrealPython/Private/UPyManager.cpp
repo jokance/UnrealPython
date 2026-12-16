@@ -9,6 +9,7 @@
 #include "Wrapper/UPyReferenceCollector.h"
 #include "Wrapper/UPyWrapperTypeFactory.h"
 #include "PyGameFramework/UPyTimerManager.h"
+#include "Utils/UPyUtil.h"
 #if WITH_EDITOR
 #include "Core/UPyHotReload.h"
 #endif
@@ -87,6 +88,11 @@ UUPyManager* UUPyManager::Get()
 	return PyManagerInst;
 }
 
+UUPyManager* UUPyManager::TryGet()
+{
+	return PyManagerInst;
+}
+
 void UUPyManager::Initialize()
 {
 	if (this != PyManagerInst || TickerHandle.IsValid())
@@ -147,11 +153,22 @@ void UUPyManager::Shutdown()
 
 	PyRun_SimpleString("import ue_site; ue_site.on_shutdown()");
 	UUPyTimerManager::Shutdown();
+	PythonOwnedObjects.Reset();
 
 	FUPyModuleInitializer::Get().CleanupModules();
 	FUPyReferenceCollector::Get().Shutdown();
 
 	FUPyVirtualMachine::Get().ShutdownPython();
+	UPyUtil::GetPythonTypeContainerSingleton().Reset();
+
+	if (PyManagerInst == this)
+	{
+		if (IsRooted())
+		{
+			RemoveFromRoot();
+		}
+		PyManagerInst = nullptr;
+	}
 }
 
 void UUPyManager::BeginDestroy()
@@ -288,6 +305,11 @@ void UUPyManager::UnregisterTicker()
 
 bool UUPyManager::Tick(float DeltaTime)
 {
+	if (!Py_IsInitialized())
+	{
+		return false;
+	}
+
 #if WITH_EDITOR
 	FUPyHotReload::Get().Tick(DeltaTime);
 #endif

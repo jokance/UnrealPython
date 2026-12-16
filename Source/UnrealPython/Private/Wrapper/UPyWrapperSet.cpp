@@ -332,11 +332,14 @@ void FUPyWrapperSet::Deinit(FUPyWrapperSet* InSelf)
 	}
 	else if (InSelf->SetInstance)
 	{
-		if (InSelf->SetProp)
+		if (!GExitPurge)
 		{
-			InSelf->SetProp->DestroyValue(InSelf->SetInstance);
+			if (InSelf->SetProp)
+			{
+				InSelf->SetProp->DestroyValue(InSelf->SetInstance);
+			}
+			FMemory::Free(InSelf->SetInstance);
 		}
-		FMemory::Free(InSelf->SetInstance);
 	}
 	InSelf->SetProp.Reset();
 	InSelf->SetInstance = nullptr;

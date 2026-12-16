@@ -4,12 +4,12 @@
 #include "UPyManager.h"
 #include "Core/UPyModuleInitializer.h"
 #include "Core/UPyVirtualMachine.h"
+#include "Misc/CoreDelegates.h"
 #if WITH_EDITOR
 #include "ToolMenus.h"
 #include "Core/UPyGIL.h"
 #include "Core/UPyCommandExecutor.h"
 #include "Features/IModularFeatures.h"
-#include "Misc/CoreDelegates.h"
 #endif
 
 #define LOCTEXT_NAMESPACE "FUnrealPythonModule"
@@ -27,13 +27,13 @@ void FUnrealPythonModule::StartupModule()
 	UUPyManager* PyManager = UUPyManager::Get();
 	PyManager->Initialize();
 
+	FCoreDelegates::OnPreExit.AddRaw(this, &FUnrealPythonModule::OnPreExit);
+
 #if WITH_EDITOR
 	if (FUPyVirtualMachine::Get().IsInitialized())
 	{
 		CmdExec = new FUnrealPythonCommandExecutor();
 		IModularFeatures::Get().RegisterModularFeature(IConsoleCommandExecutor::ModularFeatureName(), CmdExec);
-		// OutputLog observes this feature and must still be loaded when it is removed.
-		FCoreDelegates::OnPreExit.AddRaw(this, &FUnrealPythonModule::UnregisterCommandExecutor);
 
 		MenuStartupHandle = UToolMenus::RegisterStartupCallback(FSimpleMulticastDelegate::FDelegate::CreateLambda([]()
 		{
@@ -51,6 +51,19 @@ void FUnrealPythonModule::StartupModule()
 		}));
 	}
 #endif
+}
+
+void FUnrealPythonModule::OnPreExit()
+{
+#if WITH_EDITOR
+	// OutputLog observes this feature and must still be loaded when it is removed.
+	UnregisterCommandExecutor();
+#endif
+
+	if (UUPyManager* PyManager = UUPyManager::TryGet())
+	{
+		PyManager->Shutdown();
+	}
 }
 
 #if WITH_EDITOR
@@ -72,8 +85,9 @@ void FUnrealPythonModule::ShutdownModule()
 		return;
 	}
 
-#if WITH_EDITOR
 	FCoreDelegates::OnPreExit.RemoveAll(this);
+
+#if WITH_EDITOR
 	UnregisterCommandExecutor();
 
 	UToolMenus::UnRegisterStartupCallback(MenuStartupHandle);
@@ -84,9 +98,9 @@ void FUnrealPythonModule::ShutdownModule()
 	}
 #endif
 
-	if (FUPyVirtualMachine::Get().IsInitialized())
+	if (UUPyManager* PyManager = UUPyManager::TryGet())
 	{
-		UUPyManager::Get()->Shutdown();
+		PyManager->Shutdown();
 	}
 }
 
