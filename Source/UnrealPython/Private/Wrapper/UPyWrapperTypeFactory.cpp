@@ -75,11 +75,7 @@ void InvalidateOwnedPyProp(FUPyWrapperBase* PyProp)
 	}
 	else if (PyObject_TypeCheck(PyObj, &UPyWrapperStructType))
 	{
-		FUPyWrapperStruct* PyStruct = reinterpret_cast<FUPyWrapperStruct*>(PyProp);
-		if (!FUPyWrapperStruct::DetachFromOwner(PyStruct))
-		{
-			FUPyWrapperStruct::Deinit(PyStruct);
-		}
+		FUPyWrapperStruct::Deinit(reinterpret_cast<FUPyWrapperStruct*>(PyProp));
 	}
 	else if (PyObject_TypeCheck(PyObj, &UPyWrapperDelegateType))
 	{

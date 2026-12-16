@@ -110,9 +110,43 @@ def test_bug01_parallel_gc_no_gil_deadlock() -> None:
     assert len(structs) == 16
 
 
+def test_bug03_notify_uobject_deleted_invalidates_struct_ref() -> None:
+    """BUG-03: Deleting a UObject must invalidate borrowed struct wrappers instead of copying destructed memory."""
+    @ue.ustruct()
+    class Bug03PayloadStruct(ue.StructBase):
+        Label = ue.uproperty(str)
+        Target = ue.uproperty(ue.Object)
+
+    @ue.uclass()
+    class Bug03OwnerObject(ue.Object):
+        Payload = ue.uproperty(Bug03PayloadStruct)
+
+    owner = ue.NewObject(Bug03OwnerObject)
+    target: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    owner.Payload.Label = "heap_string_" * 64
+    owner.Payload.Target = target
+
+    # Keep borrowed reference wrapper while dropping owner and target so both become unreachable in same GC
+    borrowed = owner.Payload
+    assert borrowed.Label.startswith("heap_string_")
+    del owner, target
+
+    # First GC destroys non-native Payload and frees target; second GC verifies no dangling UObject* was resurrected
+    ue.CollectGarbage()
+    ue.CollectGarbage()
+
+    try:
+        _ = borrowed.Label
+    except Exception:
+        pass
+    else:
+        raise AssertionError("Borrowed struct wrapper should have been invalidated when owner was GC'd")
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
+    ("BUG-03_notify_uobject_deleted_invalidates_struct_ref", test_bug03_notify_uobject_deleted_invalidates_struct_ref),
 ]
 
 
