@@ -307,21 +307,21 @@ def test_bug14_delegates_copy_struct_sparse_and_equality() -> None:
     assert not owner2.MulticastDelegate.Contains(owner2.CheckBoolParam)
 
     # 4. Sparse multicast delegate: cached wrapper (no leak), safe assignment (unbound & bound), clean Remove
-    actor1: ue.Actor = ue.NewObject(ue.Actor)
-    actor2: ue.Actor = ue.NewObject(ue.Actor)
-    assert actor1.OnActorBeginOverlap is actor1.OnActorBeginOverlap
+    comp1: ue.BoxComponent = ue.NewObject(ue.BoxComponent)
+    comp2: ue.BoxComponent = ue.NewObject(ue.BoxComponent)
+    assert comp1.OnComponentBeginOverlap is comp1.OnComponentBeginOverlap
     # Assign unbound sparse delegate (DelegateInstance is nullptr) must not crash
-    actor2.OnActorBeginOverlap = actor1.OnActorBeginOverlap
-    assert not actor2.OnActorBeginOverlap.IsBound()
-    sparse_cb = lambda a, b: None
-    actor1.OnActorBeginOverlap.Add(sparse_cb)
-    assert actor1.OnActorBeginOverlap.IsBound()
-    actor2.OnActorBeginOverlap = actor1.OnActorBeginOverlap
-    assert actor2.OnActorBeginOverlap.IsBound()
-    actor1.OnActorBeginOverlap.Remove(sparse_cb)
-    assert not actor1.OnActorBeginOverlap.IsBound()
-    actor2.OnActorBeginOverlap.Clear()
-    assert not actor2.OnActorBeginOverlap.IsBound()
+    comp2.OnComponentBeginOverlap = comp1.OnComponentBeginOverlap
+    assert not comp2.OnComponentBeginOverlap.IsBound()
+    sparse_cb = lambda *args: None
+    comp1.OnComponentBeginOverlap.Add(sparse_cb)
+    assert comp1.OnComponentBeginOverlap.IsBound()
+    comp2.OnComponentBeginOverlap = comp1.OnComponentBeginOverlap
+    assert comp2.OnComponentBeginOverlap.IsBound()
+    comp1.OnComponentBeginOverlap.Remove(sparse_cb)
+    assert not comp1.OnComponentBeginOverlap.IsBound()
+    comp2.OnComponentBeginOverlap.Clear()
+    assert not comp2.OnComponentBeginOverlap.IsBound()
 
 
 def test_bug15_none_class_reflection_and_iterators() -> None:
@@ -347,6 +347,42 @@ def test_bug15_none_class_reflection_and_iterators() -> None:
             raise AssertionError(f"ue.{label}(None) should have raised TypeError")
 
 
+def test_bug16_rename_and_new_object_safety() -> None:
+    """BUG-16: Rename collision, NewObject class collision, top-level Package Outer=None, and Actor guard."""
+    obj1: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject, Name="Bug16ObjA")
+    obj2: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject, Name="Bug16ObjB")
+    # 1. Renaming onto an existing name in the same outer must raise RuntimeError instead of UE Fatal
+    try:
+        obj2.Rename("Bug16ObjA")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("Rename onto colliding object name should have raised RuntimeError")
+
+    # 2. Creating a different-class object with the same name must raise RuntimeError instead of UE Fatal
+    try:
+        _ = ue.NewObject(ue.BoxComponent, Name="Bug16ObjA")
+    except RuntimeError:
+        pass
+    else:
+        raise AssertionError("NewObject same-name different-class should have raised RuntimeError")
+
+    # 3. Creating a top-level UPackage with Outer=None must succeed with null outer
+    pkg: ue.Package = ue.NewObject(ue.Package, None, "/Temp/Bug16TopLevelPkg")
+    assert pkg is not None
+    assert pkg.GetOuter() is None
+
+    # 4. Creating an AActor subclass via NewObject must raise TypeError
+    try:
+        _ = ue.NewObject(ue.Actor)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("NewObject(ue.Actor) should have raised TypeError")
+
+    assert obj1.GetName() == "Bug16ObjA"
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -359,6 +395,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-13_unhashable_map_and_set_keys", test_bug13_unhashable_map_and_set_keys),
     ("BUG-14_delegates_copy_struct_sparse_and_equality", test_bug14_delegates_copy_struct_sparse_and_equality),
     ("BUG-15_none_class_reflection_and_iterators", test_bug15_none_class_reflection_and_iterators),
+    ("BUG-16_rename_and_new_object_safety", test_bug16_rename_and_new_object_safety),
 ]
 
 

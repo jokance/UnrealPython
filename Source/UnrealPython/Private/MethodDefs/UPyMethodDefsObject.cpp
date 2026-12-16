@@ -280,7 +280,15 @@ struct FMethods_WrapperObjectBase
 			return nullptr;
 		}
 
-		const bool bResult = InSelf->ObjectInstance->Rename(NewName.IsNone() ? nullptr : *NewName.ToString(), NewOuter);
+		const FString TargetNameStr = NewName.IsNone() ? FString() : NewName.ToString();
+		const TCHAR* TargetName = NewName.IsNone() ? nullptr : *TargetNameStr;
+		if (!InSelf->ObjectInstance->Rename(TargetName, NewOuter, REN_Test))
+		{
+			UPyUtil::SetPythonError(PyExc_RuntimeError, InSelf, *FString::Printf(TEXT("Cannot rename '%s' to '%s' in outer '%s'"), *InSelf->ObjectInstance->GetFullName(), TargetName ? TargetName : TEXT("<auto>"), NewOuter ? *NewOuter->GetFullName() : TEXT("<unchanged>")));
+			return nullptr;
+		}
+
+		const bool bResult = InSelf->ObjectInstance->Rename(TargetName, NewOuter);
 
 		return UPyConversion::Pythonize(bResult);
 	}

@@ -27,6 +27,7 @@
 #include "Templates/Casts.h"
 #include "UObject/EnumProperty.h"
 #include "UObject/Package.h"
+#include "GameFramework/Actor.h"
 #include "UObject/PropertyPortFlags.h"
 #include "UObject/StructOnScope.h"
 #include "UObject/TextProperty.h"
@@ -913,6 +914,24 @@ UObject* NewObject(UClass* InObjClass, UObject* InObjectOuter, const FName InObj
 		{
 			SetPythonError(PyExc_Exception, InErrorCtxt, *FString::Printf(TEXT("Class '%s' is abstract"), *InObjClass->GetName()));
 			return nullptr;
+		}
+
+		if (InObjClass->IsChildOf(AActor::StaticClass()))
+		{
+			SetPythonError(PyExc_TypeError, InErrorCtxt, *FString::Printf(TEXT("Cannot create Actor subclass '%s' with NewObject; spawn it in a World instead"), *InObjClass->GetName()));
+			return nullptr;
+		}
+
+		if (!InObjectName.IsNone())
+		{
+			if (UObject* ExistingObj = StaticFindObjectFast(UObject::StaticClass(), InObjectOuter, InObjectName))
+			{
+				if (!ExistingObj->GetClass()->IsChildOf(InObjClass))
+				{
+					SetPythonError(PyExc_RuntimeError, InErrorCtxt, *FString::Printf(TEXT("Cannot replace existing object '%s' of class '%s' with class '%s'"), *ExistingObj->GetFullName(), *ExistingObj->GetClass()->GetName(), *InObjClass->GetName()));
+					return nullptr;
+				}
+			}
 		}
 
 		UObject* ObjectInstance = nullptr;

@@ -258,8 +258,11 @@ PyObject* CallNewObject(PyObject* InSelf, PyObject* InArgs, PyObject* InKwds)
 			return nullptr;
 		}
 
-		// If PyOuterObj is None, Nativize() will convert 'PyOuterObj=None' into 'nullptr'. That will overwrite the desired default value 'transient package'.
-		if (PyOuterObj && PyOuterObj != Py_None && !UPyConversion::Nativize(PyOuterObj, ObjectOuter))
+		if (ObjectType == UPackage::StaticClass() && (!PyOuterObj || PyOuterObj == Py_None))
+		{
+			ObjectOuter = nullptr;
+		}
+		else if (PyOuterObj && PyOuterObj != Py_None && !UPyConversion::Nativize(PyOuterObj, ObjectOuter))
 		{
 			UPyUtil::SetPythonError(PyExc_TypeError, TEXT("NewObject"), *FString::Printf(TEXT("Failed to convert 'Outer' (%s) to 'Object'"), *UPyUtil::GetFriendlyTypename(PyOuterObj)));
 			return nullptr;
