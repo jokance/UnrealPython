@@ -209,17 +209,17 @@ int FUPyWrapperSet::Init(FUPyWrapperSet* InSelf, const UPyUtil::FPropertyDef& In
 		SetProp->LinkWithoutChangingOffset(Ar);
 	}
 
+	if (!SetProp->ElementProp->HasAnyPropertyFlags(CPF_HasGetValueTypeHash))
+	{
+		UPyUtil::SetPythonError(PyExc_TypeError, Py_TYPE(InSelf), *FString::Printf(TEXT("Set element type must be hashable: %s (%s)"), *SetProp->ElementProp->GetName(), *SetProp->ElementProp->GetClass()->GetName()));
+		return -1;
+	}
+
 	void* SetValue = FMemory::Malloc(SetProp->GetSize(), SetProp->GetMinAlignment());
 	SetProp->InitializeValue(SetValue);
 
 	InSelf->SetProp = MoveTemp(SetProp);
 	InSelf->SetInstance = SetValue;
-
-	if (!InSelf->SetProp->ElementProp->HasAnyPropertyFlags(CPF_HasGetValueTypeHash))
-	{
-		UPyUtil::SetPythonError(PyExc_Exception, Py_TYPE(InSelf), *FString::Printf(TEXT("Set element type must be hashable: %s (%s)"), *InSelf->SetProp->ElementProp->GetName(), *InSelf->SetProp->ElementProp->GetClass()->GetName()));
-		return -1;
-	}
 
 	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Set);
 
@@ -240,6 +240,12 @@ int FUPyWrapperSet::Init(FUPyWrapperSet* InSelf, const FUPyWrapperOwnerContext& 
 	}
 
 	check(InProp && InValue);
+
+	if (!InProp->ElementProp || !InProp->ElementProp->HasAnyPropertyFlags(CPF_HasGetValueTypeHash))
+	{
+		UPyUtil::SetPythonError(PyExc_TypeError, Py_TYPE(InSelf), *FString::Printf(TEXT("Set element type must be hashable: %s (%s)"), InProp->ElementProp ? *InProp->ElementProp->GetName() : TEXT("null"), InProp->ElementProp ? *InProp->ElementProp->GetClass()->GetName() : TEXT("null")));
+		return -1;
+	}
 
 	UPyUtil::FConstSetPropOnScope PropToUse;
 	void* SetInstanceToUse = nullptr;
@@ -262,6 +268,12 @@ int FUPyWrapperSet::Init(FUPyWrapperSet* InSelf, const FUPyWrapperOwnerContext& 
 			{
 				FArchive Ar;
 				SetProp->LinkWithoutChangingOffset(Ar);
+			}
+
+			if (!SetProp->ElementProp->HasAnyPropertyFlags(CPF_HasGetValueTypeHash))
+			{
+				UPyUtil::SetPythonError(PyExc_TypeError, Py_TYPE(InSelf), *FString::Printf(TEXT("Set element type must be hashable: %s (%s)"), *SetProp->ElementProp->GetName(), *SetProp->ElementProp->GetClass()->GetName()));
+				return -1;
 			}
 
 			PropToUse = MoveTemp(SetProp);
@@ -299,12 +311,6 @@ int FUPyWrapperSet::Init(FUPyWrapperSet* InSelf, const FUPyWrapperOwnerContext& 
 	InSelf->OwnerContext = InOwnerContext;
 	InSelf->SetProp = MoveTemp(PropToUse);
 	InSelf->SetInstance = SetInstanceToUse;
-
-	if (!InSelf->SetProp->ElementProp->HasAnyPropertyFlags(CPF_HasGetValueTypeHash))
-	{
-		UPyUtil::SetPythonError(PyExc_Exception, Py_TYPE(InSelf), *FString::Printf(TEXT("Set element type must be hashable: %s (%s)"), *InSelf->SetProp->ElementProp->GetName(), *InSelf->SetProp->ElementProp->GetClass()->GetName()));
-		return -1;
-	}
 
 	FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, EUPyWrappedInstanceKind::Set);
 

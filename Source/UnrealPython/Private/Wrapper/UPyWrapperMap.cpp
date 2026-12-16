@@ -484,6 +484,12 @@ int FUPyWrapperMap::Init(FUPyWrapperMap* InSelf, const UPyUtil::FPropertyDef& In
 		MapProp->LinkWithoutChangingOffset(Ar);
 	}
 
+	if (!MapProp->KeyProp->HasAnyPropertyFlags(CPF_HasGetValueTypeHash))
+	{
+		UPyUtil::SetPythonError(PyExc_TypeError, Py_TYPE(InSelf), *FString::Printf(TEXT("Map key type must be hashable: %s (%s)"), *MapProp->KeyProp->GetName(), *MapProp->KeyProp->GetClass()->GetName()));
+		return -1;
+	}
+
 	void* MapValue = FMemory::Malloc(MapProp->GetSize(), MapProp->GetMinAlignment());
 	MapProp->InitializeValue(MapValue);
 
@@ -508,6 +514,12 @@ int FUPyWrapperMap::Init(FUPyWrapperMap* InSelf, const FUPyWrapperOwnerContext& 
 	}
 
 	check(InProp && InValue);
+
+	if (!InProp->KeyProp || !InProp->KeyProp->HasAnyPropertyFlags(CPF_HasGetValueTypeHash))
+	{
+		UPyUtil::SetPythonError(PyExc_TypeError, Py_TYPE(InSelf), *FString::Printf(TEXT("Map key type must be hashable: %s (%s)"), InProp->KeyProp ? *InProp->KeyProp->GetName() : TEXT("null"), InProp->KeyProp ? *InProp->KeyProp->GetClass()->GetName() : TEXT("null")));
+		return -1;
+	}
 
 	UPyUtil::FConstMapPropOnScope PropToUse;
 	void* MapInstanceToUse = nullptr;
@@ -538,6 +550,12 @@ int FUPyWrapperMap::Init(FUPyWrapperMap* InSelf, const FUPyWrapperOwnerContext& 
 			{
 				FArchive Ar;
 				MapProp->LinkWithoutChangingOffset(Ar);
+			}
+
+			if (!MapProp->KeyProp->HasAnyPropertyFlags(CPF_HasGetValueTypeHash))
+			{
+				UPyUtil::SetPythonError(PyExc_TypeError, Py_TYPE(InSelf), *FString::Printf(TEXT("Map key type must be hashable: %s (%s)"), *MapProp->KeyProp->GetName(), *MapProp->KeyProp->GetClass()->GetName()));
+				return -1;
 			}
 
 			PropToUse = MoveTemp(MapProp);

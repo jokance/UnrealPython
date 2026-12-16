@@ -231,6 +231,46 @@ def test_bug12_fixed_array_empty_sequence() -> None:
         raise AssertionError("Concatenating [] with FixedArray should have raised an error")
 
 
+def test_bug13_unhashable_map_and_set_keys() -> None:
+    """BUG-13: Unhashable Map keys and Set elements must raise TypeError cleanly before allocating/mutating state."""
+    for bad_type in (ue.HitResult, ue.Rotator):
+        try:
+            _ = ue.Map(bad_type, int)
+        except TypeError:
+            pass
+        else:
+            raise AssertionError(f"ue.Map({bad_type}, int) should have raised TypeError")
+
+        try:
+            _ = ue.Set(bad_type)
+        except TypeError:
+            pass
+        else:
+            raise AssertionError(f"ue.Set({bad_type}) should have raised TypeError")
+
+    try:
+        _ = ue.Map.FromKeys([ue.HitResult()], 1)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("ue.Map.FromKeys([HitResult()], 1) should have raised TypeError")
+
+    # Failed Set.__init__ must not leave SetProp/SetInstance initialized
+    raw_set = ue.Set.__new__(ue.Set)
+    try:
+        raw_set.__init__(ue.HitResult)
+    except TypeError:
+        pass
+    else:
+        raise AssertionError("Set.__init__(HitResult) should have raised TypeError")
+    try:
+        raw_set.Add(ue.HitResult())
+    except Exception:
+        pass
+    else:
+        raise AssertionError("Failed Set.__init__ left wrapper usable instead of uninitialized")
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -240,6 +280,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-06_shutdown_containers_pre_exit", test_bug06_shutdown_containers_pre_exit),
     ("BUG-11_fixed_array_in_container", test_bug11_fixed_array_in_container),
     ("BUG-12_fixed_array_empty_sequence", test_bug12_fixed_array_empty_sequence),
+    ("BUG-13_unhashable_map_and_set_keys", test_bug13_unhashable_map_and_set_keys),
 ]
 
 
