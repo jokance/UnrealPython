@@ -1,5 +1,6 @@
 
 #include "Wrapper/UPyWrapperTypeFactory.h"
+#include "Wrapper/UPyReferenceCollector.h"
 #include "Core/UPyGIL.h"
 #include "Wrapper/UPyWrapperObjectBase.h"
 #include "Wrapper/UPyWrapperTypeRegistry.h"
@@ -19,10 +20,11 @@ namespace
 
 void InvalidateOwnedDelegate(FUPyWrapperDelegate* InSelf)
 {
-	FUPyWrapperDelegate::ReleaseTrackedCallableProxies(InSelf);
-	if (InSelf->DelegateInstance)
+	FUPyReferenceCollector::Get().RemoveWrappedInstance(InSelf);
+	InSelf->CallableProxies.Reset();
+	if (FScriptDelegate* CacheKey = (InSelf->DelegateInstance && InSelf->DelegateInstance != &InSelf->InternalDelegateInstance) ? InSelf->DelegateInstance : reinterpret_cast<FScriptDelegate*>(InSelf->PropAddr))
 	{
-		FUPyWrapperDelegateFactory::Get().UnmapInstance(InSelf->DelegateInstance);
+		FUPyWrapperDelegateFactory::Get().UnmapInstance(CacheKey);
 	}
 	if (InSelf->OwnerContext.HasOwner())
 	{
@@ -35,10 +37,11 @@ void InvalidateOwnedDelegate(FUPyWrapperDelegate* InSelf)
 
 void InvalidateOwnedMulticastDelegate(FUPyWrapperMulticastDelegate* InSelf)
 {
-	FUPyWrapperMulticastDelegate::ReleaseTrackedCallableProxies(InSelf);
-	if (InSelf->DelegateInstance)
+	FUPyReferenceCollector::Get().RemoveWrappedInstance(InSelf);
+	InSelf->CallableProxies.Reset();
+	if (FMulticastScriptDelegate* CacheKey = (InSelf->DelegateInstance && InSelf->DelegateInstance != &InSelf->InternalDelegateInstance) ? InSelf->DelegateInstance : reinterpret_cast<FMulticastScriptDelegate*>(InSelf->PropAddr))
 	{
-		FUPyWrapperMulticastDelegateFactory::Get().UnmapInstance(InSelf->DelegateInstance);
+		FUPyWrapperMulticastDelegateFactory::Get().UnmapInstance(CacheKey);
 	}
 	if (InSelf->OwnerContext.HasOwner())
 	{
@@ -374,7 +377,8 @@ FUPyWrapperMulticastDelegate* FUPyWrapperMulticastDelegateFactory::CreateInstanc
 	}
 
 	const PyTypeObject* PyType = FUPyWrapperTypeRegistry::Get().GetWrappedDelegateType(InDelegateSignature);
-	FUPyWrapperMulticastDelegate* Result = CreateInstanceInternal(InUnrealInstance, PyType, [InUnrealInstance, InPropAddr, &InOwnerContext, InConversionMethod, InProp](FUPyWrapperMulticastDelegate* InSelf)
+	FMulticastScriptDelegate* CacheKey = InUnrealInstance ? InUnrealInstance : reinterpret_cast<FMulticastScriptDelegate*>(InPropAddr);
+	FUPyWrapperMulticastDelegate* Result = CreateInstanceInternal(CacheKey, PyType, [InUnrealInstance, InPropAddr, &InOwnerContext, InConversionMethod, InProp](FUPyWrapperMulticastDelegate* InSelf)
 	{
 		return FUPyWrapperMulticastDelegate::Init(InSelf, InOwnerContext, InUnrealInstance, InPropAddr, InProp, InConversionMethod);
 	}, InConversionMethod == EUPyConversionMethod::Copy || InConversionMethod == EUPyConversionMethod::Steal);

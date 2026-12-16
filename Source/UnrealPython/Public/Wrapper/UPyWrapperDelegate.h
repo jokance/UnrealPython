@@ -49,7 +49,8 @@ private:
 	/** The callable Python callable object this object wraps (if any) */
 	FUPyObjectPtr PyCallable;
 	
-	const UFunction* DelegateSignature;
+	UPROPERTY()
+	TObjectPtr<UFunction> DelegateSignature = nullptr;
 };
 
 /** Python type for FUPyWrapperDelegate */
@@ -74,7 +75,7 @@ struct TUPyWrapperDelegate : public FUPyWrapperBase
 	void* PropAddr;
 
 	/** Internal delegate instance (DelegateInstance is set to this when we own the instance) */
-	// DelegateType InternalDelegateInstance;
+	DelegateType InternalDelegateInstance;
 
 	const PropType* DelegateProp;
 

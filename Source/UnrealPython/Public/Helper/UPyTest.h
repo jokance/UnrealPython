@@ -52,6 +52,18 @@ struct FUPyTestObjectHolderStruct
 	TObjectPtr<UObject> HeldObject = nullptr;
 };
 
+USTRUCT(BlueprintType)
+struct FUPyTestDelegateStruct
+{
+	GENERATED_BODY()
+
+	UPROPERTY(EditAnywhere, BlueprintReadWrite, Category = "Python|Internal")
+	FUPyTestDelegate Delegate;
+
+	UPROPERTY(EditAnywhere, BlueprintAssignable, Category = "Python|Internal")
+	FUPyTestMulticastDelegate MulticastDelegate;
+};
+
 /**
  * Struct to allow testing of the various UStruct features that are exposed to Python wrapped types.
  */
@@ -397,6 +409,9 @@ public:
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
 	static UObject* GetObjectFromInstancedStruct(const FInstancedStruct& InStruct);
+
+	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
+	FUPyTestDelegate ReturnDelegateCopy() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
 	static void EmitScriptError();

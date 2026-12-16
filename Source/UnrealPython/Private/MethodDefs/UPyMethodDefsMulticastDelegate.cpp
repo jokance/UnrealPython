@@ -147,14 +147,8 @@ struct FMethods_WrapperMulticastDelegate
 
 		if (const FMulticastDelegateProperty* MulticastProp = CastField<FMulticastDelegateProperty>(InSelf->DelegateProp))
 		{
-			// Try to use script delegate API if possible to add unique
-			// For property API, AddDelegate just adds.
-			FMulticastScriptDelegate* ScriptDelegate = const_cast<FMulticastScriptDelegate*>(MulticastProp->GetMulticastDelegate(InSelf->PropAddr));
-			if (ScriptDelegate)
-			{
-				ScriptDelegate->AddUnique(Delegate);
-			}
-			else
+			const FMulticastScriptDelegate* ScriptDelegate = MulticastProp->GetMulticastDelegate(InSelf->PropAddr);
+			if (!ScriptDelegate || !ScriptDelegate->Contains(Delegate))
 			{
 				MulticastProp->AddDelegate(MoveTemp(Delegate), nullptr, InSelf->PropAddr);
 			}
@@ -314,10 +308,9 @@ struct FMethods_WrapperMulticastDelegate
 				}
 				else if (const FMulticastDelegateProperty* MulticastProp = CastField<FMulticastDelegateProperty>(InSelf->DelegateProp))
 				{
-					if (FMulticastScriptDelegate* MutableDelegate = const_cast<FMulticastScriptDelegate*>(MulticastProp->GetMulticastDelegate(InSelf->PropAddr)))
-					{
-						MutableDelegate->RemoveAll(PythonCallableForDelegateToRemove);
-					}
+					FScriptDelegate DelegateToRemove;
+					DelegateToRemove.BindUFunction(PythonCallableForDelegateToRemove, UUPyCallableForDelegate::GeneratedFuncName);
+					MulticastProp->RemoveDelegate(DelegateToRemove, nullptr, InSelf->PropAddr);
 				}
 				PythonCallableForDelegateToRemove->Deinit();
 			}
@@ -348,14 +341,24 @@ struct FMethods_WrapperMulticastDelegate
 		if (InSelf->DelegateInstance)
 		{
 			InSelf->DelegateInstance->RemoveAll(Obj);
+			if (UUPyCallableForDelegate* PyCallableObj = ::Cast<UUPyCallableForDelegate>(Obj))
+			{
+				PyCallableObj->Deinit();
+			}
 			Py_RETURN_NONE;
 		}
 
 		if (const FMulticastDelegateProperty* MulticastProp = CastField<FMulticastDelegateProperty>(InSelf->DelegateProp))
 		{
-			if (FMulticastScriptDelegate* ScriptDelegate = const_cast<FMulticastScriptDelegate*>(MulticastProp->GetMulticastDelegate(InSelf->PropAddr)))
+			if (const FMulticastScriptDelegate* CurrentDelegate = MulticastProp->GetMulticastDelegate(InSelf->PropAddr))
 			{
-				ScriptDelegate->RemoveAll(Obj);
+				FMulticastScriptDelegate UpdatedDelegate = *CurrentDelegate;
+				UpdatedDelegate.RemoveAll(Obj);
+				MulticastProp->SetMulticastDelegate(InSelf->PropAddr, MoveTemp(UpdatedDelegate));
+			}
+			if (UUPyCallableForDelegate* PyCallableObj = ::Cast<UUPyCallableForDelegate>(Obj))
+			{
+				PyCallableObj->Deinit();
 			}
 			Py_RETURN_NONE;
 		}
@@ -448,33 +451,41 @@ struct FMethods_WrapperMulticastDelegate
 
 		if (InSelf->DelegateInstance)
 		{
+			TArray<UUPyCallableForDelegate*> ProxiesToDeinit;
 			for (UObject* DelegateObj : InSelf->DelegateInstance->GetAllObjects())
 			{
 				if (UUPyCallableForDelegate* PythonCallableForDelegate = ::Cast<UUPyCallableForDelegate>(DelegateObj))
 				{
-					PythonCallableForDelegate->Deinit();
+					ProxiesToDeinit.Add(PythonCallableForDelegate);
 				}
 			}
 
 			InSelf->DelegateInstance->Clear();
+			for (UUPyCallableForDelegate* Proxy : ProxiesToDeinit)
+			{
+				Proxy->Deinit();
+			}
 			Py_RETURN_NONE;
 		}
 
 		if (const FMulticastDelegateProperty* MulticastProp = CastField<FMulticastDelegateProperty>(InSelf->DelegateProp))
 		{
-			// We still need to iterate and deinit python callables if possible?
-			// Accessing the delegate list before clearing
+			TArray<UUPyCallableForDelegate*> ProxiesToDeinit;
 			if (const FMulticastScriptDelegate* ScriptDelegate = MulticastProp->GetMulticastDelegate(InSelf->PropAddr))
 			{
 				for (UObject* DelegateObj : ScriptDelegate->GetAllObjects())
 				{
 					if (UUPyCallableForDelegate* PythonCallableForDelegate = ::Cast<UUPyCallableForDelegate>(DelegateObj))
 					{
-						PythonCallableForDelegate->Deinit();
+						ProxiesToDeinit.Add(PythonCallableForDelegate);
 					}
 				}
 			}
 			MulticastProp->ClearDelegate(nullptr, InSelf->PropAddr);
+			for (UUPyCallableForDelegate* Proxy : ProxiesToDeinit)
+			{
+				Proxy->Deinit();
+			}
 			Py_RETURN_NONE;
 		}
 

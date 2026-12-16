@@ -1,5 +1,6 @@
 
 #include "Wrapper/UPyWrapperDelegate.h"
+#include "Wrapper/UPyReferenceCollector.h"
 #include "Wrapper/UPyWrapperObjectBase.h"
 #include "Wrapper/UPyWrapperTypeRegistry.h"
 #include "Wrapper/UPyWrapperTypeFactory.h"
@@ -90,9 +91,7 @@ void UUPyCallableForDelegate::SetCallable(PyObject* InCallable, const UFunction*
 {
 	FUPyScopedGIL GIL;
 	PyCallable = FUPyObjectPtr::NewReference(InCallable);
-	DelegateSignature = InDelegateSignature;
-
-	AddToRoot();
+	DelegateSignature = const_cast<UFunction*>(InDelegateSignature);
 }
 
 void UUPyCallableForDelegate::Deinit()
@@ -128,9 +127,13 @@ void UUPyCallableForDelegate::ProcessEvent(UFunction* InFunc, void* InBuffer)
 		return;
 	}
 
-	const TStrongObjectPtr<UFunction> Signature(const_cast<UFunction*>(DelegateSignature ? DelegateSignature : InFunc));
+	const TStrongObjectPtr<UFunction> Signature(DelegateSignature ? DelegateSignature.Get() : InFunc);
 	const UFunction* FuncToUse = Signature.Get();
 	if (!FuncToUse)
+	{
+		return;
+	}
+	if (!InBuffer && FuncToUse->ParmsSize > 0)
 	{
 		return;
 	}
@@ -258,6 +261,13 @@ struct TPyDelegateInvocation<FScriptDelegate>
 	{
 		return Prop->GetPropertyValuePtr(PropAddr);
 	}
+
+	static void Clear(FScriptDelegate& Delegate)
+	{
+		Delegate.Unbind();
+	}
+
+	static constexpr EUPyWrappedInstanceKind WrappedKind = EUPyWrappedInstanceKind::Delegate;
 };
 
 template <>
@@ -285,6 +295,13 @@ struct TPyDelegateInvocation<FMulticastScriptDelegate>
 	{
 		return Prop->GetMulticastDelegate(PropAddr);
 	}
+
+	static void Clear(FMulticastScriptDelegate& Delegate)
+	{
+		Delegate.Clear();
+	}
+
+	static constexpr EUPyWrappedInstanceKind WrappedKind = EUPyWrappedInstanceKind::MulticastDelegate;
 };
 
 template <typename WrapperType, /*typename MetaDataType, */typename DelegateType, typename FactoryType, typename PropType>
@@ -300,7 +317,7 @@ struct TUPyWrapperDelegateImpl
 			Self->DelegateInstance = nullptr;
 			Self->PropAddr = nullptr;
 			Self->DelegateProp = nullptr;
-			// new(&Self->InternalDelegateInstance) DelegateType();
+			new(&Self->InternalDelegateInstance) DelegateType();
 		}
 		return Self;
 	}
@@ -311,12 +328,14 @@ struct TUPyWrapperDelegateImpl
 
 		InSelf->OwnerContext.~FUPyWrapperOwnerContext();
 		InSelf->CallableProxies.~TArray<TWeakObjectPtr<UUPyCallableForDelegate>>();
-		// InSelf->InternalDelegateInstance.~DelegateType();
+		InSelf->InternalDelegateInstance.~DelegateType();
 		FUPyWrapperBase::Free(InSelf);
 	}
 
 	static int Init(WrapperType* InSelf)
 	{
+		typedef TPyDelegateInvocation<DelegateType> FDelegateInvocation;
+
 		Deinit(InSelf);
 
 		const int BaseInit = FUPyWrapperBase::Init(InSelf);
@@ -325,14 +344,16 @@ struct TUPyWrapperDelegateImpl
 			return BaseInit;
 		}
 
-		// InSelf->DelegateInstance = &InSelf->InternalDelegateInstance;
-
-		// FactoryType::Get().MapInstance(InSelf->DelegateInstance, InSelf);
+		FDelegateInvocation::Clear(InSelf->InternalDelegateInstance);
+		InSelf->DelegateInstance = &InSelf->InternalDelegateInstance;
+		FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, FDelegateInvocation::WrappedKind);
 		return 0;
 	}
 
 	static int Init(WrapperType* InSelf, const FUPyWrapperOwnerContext& InOwnerContext, DelegateType* InValue, void* InPropAddr, const PropType* InProp, const EUPyConversionMethod InConversionMethod)
 	{
+		typedef TPyDelegateInvocation<DelegateType> FDelegateInvocation;
+
 		InOwnerContext.AssertValidConversionMethod(InConversionMethod);
 
 		Deinit(InSelf);
@@ -343,22 +364,40 @@ struct TUPyWrapperDelegateImpl
 			return BaseInit;
 		}
 
-		// check(InValue);
-
-		DelegateType* DelegateInstanceToUse = nullptr; // &InSelf->InternalDelegateInstance;
+		DelegateType* DelegateInstanceToUse = nullptr;
+		void* PropAddrToUse = nullptr;
 		switch (InConversionMethod)
 		{
 		case EUPyConversionMethod::Copy:
 		case EUPyConversionMethod::Steal:
-			checkf(0, TEXT("Can't copy Delegate"));
-			// InSelf->InternalDelegateInstance = *InValue;
+			if (InValue)
+			{
+				InSelf->InternalDelegateInstance = *InValue;
+			}
+			else if (InProp && InPropAddr)
+			{
+				if (const DelegateType* Resolved = FDelegateInvocation::Resolve(InProp, InPropAddr))
+				{
+					InSelf->InternalDelegateInstance = *Resolved;
+				}
+				else
+				{
+					FDelegateInvocation::Clear(InSelf->InternalDelegateInstance);
+				}
+			}
+			else
+			{
+				FDelegateInvocation::Clear(InSelf->InternalDelegateInstance);
+			}
+			DelegateInstanceToUse = &InSelf->InternalDelegateInstance;
 			break;
 
 		case EUPyConversionMethod::Reference:
 			// Sparse multicast delegate storage may be removed whenever the last binding is
 			// removed. Never cache that storage pointer; resolve it from the property each use.
 			DelegateInstanceToUse = CastField<FMulticastSparseDelegateProperty>(InProp) ? nullptr : InValue;
-			if (DelegateInstanceToUse || (InProp && InPropAddr))
+			PropAddrToUse = InPropAddr;
+			if (DelegateInstanceToUse || (InProp && PropAddrToUse))
 			{
 				InOwnerContext.AddOwnedPyProp(InSelf);
 			}
@@ -369,31 +408,40 @@ struct TUPyWrapperDelegateImpl
 			break;
 		}
 
-		// check(DelegateInstanceToUse);
-
 		InSelf->OwnerContext = InOwnerContext;
 		InSelf->DelegateInstance = DelegateInstanceToUse;
-		InSelf->PropAddr = InPropAddr;
+		InSelf->PropAddr = PropAddrToUse;
 		InSelf->DelegateProp = InProp;
+		FUPyReferenceCollector::Get().AddWrappedInstance(InSelf, FDelegateInvocation::WrappedKind);
 
-		if (InSelf->DelegateInstance && InOwnerContext.HasOwner())
+		if (InOwnerContext.HasOwner())
 		{
-			FactoryType::Get().MapInstance(InSelf->DelegateInstance, InSelf);
+			if (DelegateType* CacheKey = InSelf->DelegateInstance ? InSelf->DelegateInstance : reinterpret_cast<DelegateType*>(InSelf->PropAddr))
+			{
+				FactoryType::Get().MapInstance(CacheKey, InSelf);
+			}
 		}
 		return 0;
 	}
 
 	static void Deinit(WrapperType* InSelf)
 	{
-		if (InSelf->DelegateInstance || InSelf->DelegateProp)
-		{
-			WrapperType::Unbind(InSelf);
-		}
-		ReleaseTrackedCallableProxies(InSelf);
+		typedef TPyDelegateInvocation<DelegateType> FDelegateInvocation;
 
-		if (InSelf->DelegateInstance)
+		FUPyReferenceCollector::Get().RemoveWrappedInstance(InSelf);
+
+		// Never unbind or destroy callbacks on the underlying C++ delegate when a Python wrapper
+		// handle is garbage-collected: temporary reference wrappers on standalone structs die at
+		// statement end while the struct delegate must retain its bindings.
+		if (InSelf->DelegateInstance == &InSelf->InternalDelegateInstance)
 		{
-			FactoryType::Get().UnmapInstance(InSelf->DelegateInstance);
+			FDelegateInvocation::Clear(InSelf->InternalDelegateInstance);
+		}
+		InSelf->CallableProxies.Reset();
+
+		if (DelegateType* CacheKey = (InSelf->DelegateInstance && InSelf->DelegateInstance != &InSelf->InternalDelegateInstance) ? InSelf->DelegateInstance : reinterpret_cast<DelegateType*>(InSelf->PropAddr))
+		{
+			FactoryType::Get().UnmapInstance(CacheKey);
 		}
 
 		if (InSelf->OwnerContext.HasOwner())
@@ -405,8 +453,6 @@ struct TUPyWrapperDelegateImpl
 		InSelf->DelegateInstance = nullptr;
 		InSelf->PropAddr = nullptr;
 		InSelf->DelegateProp = nullptr;
-
-		// InSelf->InternalDelegateInstance.Clear();
 	}
 
 	static void TrackCallableProxy(WrapperType* InSelf, UUPyCallableForDelegate* InProxy)
@@ -484,10 +530,13 @@ struct TUPyWrapperDelegateImpl
 		if (DelegateSignature.Func->ChildProperties == nullptr)
 		{
 			// Simple case, no parameters or return value
-			const DelegateType DelegateCopy = *DelegateToCall;
-			Py_BEGIN_ALLOW_THREADS
-			FDelegateInvocation::Call(&DelegateCopy, nullptr);
-			Py_END_ALLOW_THREADS
+			if (DelegateToCall)
+			{
+				const DelegateType DelegateCopy = *DelegateToCall;
+				Py_BEGIN_ALLOW_THREADS
+				FDelegateInvocation::Call(&DelegateCopy, nullptr);
+				Py_END_ALLOW_THREADS
+			}
 			Py_RETURN_NONE;
 		}
 
@@ -514,10 +563,13 @@ struct TUPyWrapperDelegateImpl
 				}
 			}
 		}
-		const DelegateType DelegateCopy = *DelegateToCall;
-		Py_BEGIN_ALLOW_THREADS
-		FDelegateInvocation::Call(&DelegateCopy, DelegateParams.GetMemory());
-		Py_END_ALLOW_THREADS
+		if (DelegateToCall)
+		{
+			const DelegateType DelegateCopy = *DelegateToCall;
+			Py_BEGIN_ALLOW_THREADS
+			FDelegateInvocation::Call(&DelegateCopy, DelegateParams.GetMemory());
+			Py_END_ALLOW_THREADS
+		}
 		return UPyGenUtil::PackReturnValues(DelegateParams.GetMemory(), DelegateSignature.OutputParams, *UPyUtil::GetErrorContext(InSelf), TEXT("delegate"));
 	}
 };
@@ -614,12 +666,12 @@ bool FUPyWrapperDelegate::Unbind(FUPyWrapperDelegate* InSelf)
 		return false;
 	}
 
-	if (UUPyCallableForDelegate* PyCallableObj = Cast<UUPyCallableForDelegate>(InSelf->DelegateInstance->GetUObject()))
+	UUPyCallableForDelegate* PyCallableObj = Cast<UUPyCallableForDelegate>(InSelf->DelegateInstance->GetUObject());
+	InSelf->DelegateInstance->Unbind();
+	if (PyCallableObj)
 	{
 		PyCallableObj->Deinit();
 	}
-
-	InSelf->DelegateInstance->Unbind();
 	return true;
 }
 

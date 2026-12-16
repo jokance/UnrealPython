@@ -326,6 +326,11 @@ UObject* UUPyTestObject::GetObjectFromInstancedStruct(const FInstancedStruct& In
 	return nullptr;
 }
 
+FUPyTestDelegate UUPyTestObject::ReturnDelegateCopy() const
+{
+	return Delegate;
+}
+
 void UUPyTestObject::EmitScriptError()
 {
 	FFrame::KismetExecutionMessage(TEXT("EmitScriptError was called"), ELogVerbosity::Error);

@@ -271,6 +271,59 @@ def test_bug13_unhashable_map_and_set_keys() -> None:
         raise AssertionError("Failed Set.__init__ left wrapper usable instead of uninitialized")
 
 
+def test_bug14_delegates_copy_struct_sparse_and_equality() -> None:
+    """BUG-14: Delegate Copy/Steal, standalone struct persistence, sparse delegate assignment/cache/remove, closure equality."""
+    # 1. Delegate returned by value (Copy/Steal) must not hit checkf(0)
+    owner: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    owner.Delegate.Bind(lambda v: v * 3)
+    copied_del = owner.ReturnDelegateCopy()
+    assert copied_del.IsBound()
+    assert copied_del.Execute(7) == 21
+    ue.CollectGarbage()
+    assert copied_del.Execute(8) == 24
+
+    # 2. Standalone struct delegate must NOT unbind when temporary wrapper dies at statement end
+    holder = ue.UPyTestDelegateStruct()
+    called_msgs: list[str] = []
+    holder.Delegate.Bind(lambda v: v + 100)
+    holder.MulticastDelegate.Add(lambda s: called_msgs.append(s))
+    gc.collect()
+    ue.CollectGarbage()
+    assert holder.Delegate.IsBound(), "Standalone struct delegate unbound on wrapper dealloc!"
+    assert holder.Delegate.Execute(5) == 105
+    assert holder.MulticastDelegate.IsBound(), "Standalone struct multicast delegate lost binding!"
+    holder.MulticastDelegate.Broadcast("hello_struct")
+    assert called_msgs == ["hello_struct"]
+
+    # 3. Distinct dynamic methods (UPyCFunctionWithClosureObject) on the same object must not compare equal
+    owner2: ue.UPyTestObject = ue.NewObject(ue.UPyTestObject)
+    owner2.MulticastDelegate.Clear()
+    owner2.MulticastDelegate.AddUnique(owner2.MulticastDelegatePropertyCallback)
+    owner2.MulticastDelegate.AddUnique(owner2.CheckBoolParam)
+    assert owner2.MulticastDelegate.Contains(owner2.MulticastDelegatePropertyCallback)
+    assert owner2.MulticastDelegate.Contains(owner2.CheckBoolParam)
+    owner2.MulticastDelegate.Remove(owner2.CheckBoolParam)
+    assert owner2.MulticastDelegate.Contains(owner2.MulticastDelegatePropertyCallback)
+    assert not owner2.MulticastDelegate.Contains(owner2.CheckBoolParam)
+
+    # 4. Sparse multicast delegate: cached wrapper (no leak), safe assignment (unbound & bound), clean Remove
+    actor1: ue.Actor = ue.NewObject(ue.Actor)
+    actor2: ue.Actor = ue.NewObject(ue.Actor)
+    assert actor1.OnActorBeginOverlap is actor1.OnActorBeginOverlap
+    # Assign unbound sparse delegate (DelegateInstance is nullptr) must not crash
+    actor2.OnActorBeginOverlap = actor1.OnActorBeginOverlap
+    assert not actor2.OnActorBeginOverlap.IsBound()
+    sparse_cb = lambda a, b: None
+    actor1.OnActorBeginOverlap.Add(sparse_cb)
+    assert actor1.OnActorBeginOverlap.IsBound()
+    actor2.OnActorBeginOverlap = actor1.OnActorBeginOverlap
+    assert actor2.OnActorBeginOverlap.IsBound()
+    actor1.OnActorBeginOverlap.Remove(sparse_cb)
+    assert not actor1.OnActorBeginOverlap.IsBound()
+    actor2.OnActorBeginOverlap.Clear()
+    assert not actor2.OnActorBeginOverlap.IsBound()
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -281,6 +334,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-11_fixed_array_in_container", test_bug11_fixed_array_in_container),
     ("BUG-12_fixed_array_empty_sequence", test_bug12_fixed_array_empty_sequence),
     ("BUG-13_unhashable_map_and_set_keys", test_bug13_unhashable_map_and_set_keys),
+    ("BUG-14_delegates_copy_struct_sparse_and_equality", test_bug14_delegates_copy_struct_sparse_and_equality),
 ]
 
 

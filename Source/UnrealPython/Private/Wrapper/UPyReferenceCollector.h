@@ -14,6 +14,8 @@ enum class EUPyWrappedInstanceKind : uint8
 	FixedArray,
 	Set,
 	Map,
+	Delegate,
+	MulticastDelegate,
 };
 
 /** Keeps Unreal references owned by live Python wrapper instances visible to UE GC. */

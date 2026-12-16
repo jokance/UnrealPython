@@ -1076,7 +1076,7 @@ FUPyConversionResult NativizeProperty_Direct(PyObject* PyObj, const FProperty* P
 		FUPyConversionResult Result = FUPyConversionResult::Failure();
 		const PyTypeObject* PyDelegateType = FUPyWrapperTypeRegistry::Get().GetWrappedDelegateType(CastProp->SignatureFunction);
 		FUPyWrapperDelegatePtr PyDelegate = FUPyWrapperDelegatePtr::StealReference(FUPyWrapperDelegate::CastPyObject(PyObj, PyDelegateType, &Result));
-		if (PyDelegate)
+		if (PyDelegate && PyDelegate->DelegateInstance)
 		{
 			EmitPropertyChangeNotifications(InChangeNotify, CastProp->Identical(ValueAddr, PyDelegate->DelegateInstance, PPF_None), [&]()
 			{
@@ -1097,13 +1097,22 @@ FUPyConversionResult NativizeProperty_Direct(PyObject* PyObj, const FProperty* P
 		FUPyWrapperMulticastDelegatePtr PyDelegate = FUPyWrapperMulticastDelegatePtr::StealReference(FUPyWrapperMulticastDelegate::CastPyObject(PyObj, PyDelegateType, &Result));
 		if (PyDelegate)
 		{
-			EmitPropertyChangeNotifications(InChangeNotify, CastProp->Identical(ValueAddr, PyDelegate->DelegateInstance, PPF_None), [&]()
+			const FMulticastScriptDelegate* SourceDelegate = PyDelegate->DelegateInstance;
+			if (!SourceDelegate && PyDelegate->DelegateProp && PyDelegate->PropAddr)
+			{
+				SourceDelegate = PyDelegate->DelegateProp->GetMulticastDelegate(PyDelegate->PropAddr);
+			}
+			const FMulticastScriptDelegate EmptyDelegate;
+			const FMulticastScriptDelegate& EffectiveSource = SourceDelegate ? *SourceDelegate : EmptyDelegate;
+			const FMulticastScriptDelegate* CurrentTarget = CastProp->GetMulticastDelegate(ValueAddr);
+			const bool bIdentical = (!CurrentTarget || !CurrentTarget->IsBound()) && !EffectiveSource.IsBound();
+			EmitPropertyChangeNotifications(InChangeNotify, bIdentical, [&]()
 			{
 				for (void* ArchInstValueAddr : InArchetypeInstValueAddrs)
 				{
-					CastProp->SetMulticastDelegate(ArchInstValueAddr, *PyDelegate->DelegateInstance);
+					CastProp->SetMulticastDelegate(ArchInstValueAddr, EffectiveSource);
 				}
-				CastProp->SetMulticastDelegate(ValueAddr, *PyDelegate->DelegateInstance);
+				CastProp->SetMulticastDelegate(ValueAddr, EffectiveSource);
 			});
 		}
 		UPYCONVERSION_PROPERTY_RETURN(Result);

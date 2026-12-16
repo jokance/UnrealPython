@@ -115,6 +115,42 @@ void FUPyReferenceCollector::AddReferencedObjects(FReferenceCollector& InCollect
 				}
 			}
 			break;
+
+		case EUPyWrappedInstanceKind::Delegate:
+			{
+				FUPyWrapperDelegate* Self = reinterpret_cast<FUPyWrapperDelegate*>(WrappedInstance);
+				if (Self->DelegateInstance)
+				{
+					if (UUPyCallableForDelegate* Callable = Cast<UUPyCallableForDelegate>(Self->DelegateInstance->GetUObjectEvenIfUnreachable()))
+					{
+						TObjectPtr<UUPyCallableForDelegate> CallablePtr = Callable;
+						InCollector.AddReferencedObject(CallablePtr);
+					}
+				}
+			}
+			break;
+
+		case EUPyWrappedInstanceKind::MulticastDelegate:
+			{
+				FUPyWrapperMulticastDelegate* Self = reinterpret_cast<FUPyWrapperMulticastDelegate*>(WrappedInstance);
+				const FMulticastScriptDelegate* ScriptDelegate = Self->DelegateInstance;
+				if (!ScriptDelegate && Self->DelegateProp && Self->PropAddr)
+				{
+					ScriptDelegate = Self->DelegateProp->GetMulticastDelegate(Self->PropAddr);
+				}
+				if (ScriptDelegate)
+				{
+					for (UObject* DelegateObject : ScriptDelegate->GetAllObjectsEvenIfUnreachable())
+					{
+						if (UUPyCallableForDelegate* Callable = Cast<UUPyCallableForDelegate>(DelegateObject))
+						{
+							TObjectPtr<UUPyCallableForDelegate> CallablePtr = Callable;
+							InCollector.AddReferencedObject(CallablePtr);
+						}
+					}
+				}
+			}
+			break;
 		}
 	}
 }
@@ -225,7 +261,7 @@ void FUPyReferenceCollector::AddReferencedObjectsFromPropertyInternal(FReference
 		for (int32 ArrayIndex = 0; ArrayIndex < InProp->ArrayDim; ++ArrayIndex)
 		{
 			FScriptDelegate* Value = DelegateProp->GetPropertyValuePtr(DelegateProp->ContainerPtrToValuePtr<void>(InBaseAddr, ArrayIndex));
-			if (UUPyCallableForDelegate* Callable = Cast<UUPyCallableForDelegate>(Value->GetUObject()))
+			if (UUPyCallableForDelegate* Callable = Cast<UUPyCallableForDelegate>(Value->GetUObjectEvenIfUnreachable()))
 			{
 				TObjectPtr<UUPyCallableForDelegate> CallablePtr = Callable;
 				InCollector.AddReferencedObject(CallablePtr);

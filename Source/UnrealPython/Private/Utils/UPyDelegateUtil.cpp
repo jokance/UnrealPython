@@ -3,6 +3,7 @@
 #include "Utils/UPyUtil.h"
 #include "Core/UPyConversion.h"
 #include "Wrapper/UPyWrapperDelegate.h"
+#include "DynamicTypes/UPyMethodWithClosure.h"
 
 namespace UPyDelegateUtil
 {
@@ -15,7 +16,10 @@ namespace UPyDelegateUtil
  */
 bool AreCallablesEqual(PyObject* Lhs, PyObject* Rhs)
 {
-	check(PyCallable_Check(Lhs) && PyCallable_Check(Rhs));
+	if (!Lhs || !Rhs || !PyCallable_Check(Lhs) || !PyCallable_Check(Rhs))
+	{
+		return false;
+	}
 
 	if (Lhs == Rhs)
 	{
@@ -25,6 +29,19 @@ bool AreCallablesEqual(PyObject* Lhs, PyObject* Rhs)
 	if (PyMethod_Check(Lhs) && PyMethod_Check(Rhs))
 	{
 		return PyMethod_GET_FUNCTION(Lhs) == PyMethod_GET_FUNCTION(Rhs) && PyMethod_GET_SELF(Lhs) == PyMethod_GET_SELF(Rhs);
+	}
+
+	const bool bLhsClosure = PyObject_TypeCheck(Lhs, &UPyCFunctionWithClosureType) != 0;
+	const bool bRhsClosure = PyObject_TypeCheck(Rhs, &UPyCFunctionWithClosureType) != 0;
+	if (bLhsClosure || bRhsClosure)
+	{
+		if (!bLhsClosure || !bRhsClosure)
+		{
+			return false;
+		}
+		const FUPyCFunctionWithClosureObject* LhsClosure = reinterpret_cast<const FUPyCFunctionWithClosureObject*>(Lhs);
+		const FUPyCFunctionWithClosureObject* RhsClosure = reinterpret_cast<const FUPyCFunctionWithClosureObject*>(Rhs);
+		return LhsClosure->MethodDef == RhsClosure->MethodDef && LhsClosure->SelfArg == RhsClosure->SelfArg;
 	}
 
 	if (PyCFunction_Check(Lhs) && PyCFunction_Check(Rhs))
