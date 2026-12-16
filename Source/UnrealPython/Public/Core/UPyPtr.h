@@ -10,6 +10,9 @@ template <typename TPythonType>
 class  TUPyPtr
 {
 public:
+	template <typename>
+	friend class TUPyPtr;
+
 	/** Create a null pointer */
 	TUPyPtr()
 		: Ptr(nullptr)
@@ -49,7 +52,7 @@ public:
 	/** Release our reference to this object */
 	~TUPyPtr()
 	{
-		Py_XDECREF(Ptr);
+		Reset();
 	}
 
 	/** Create a pointer from the given object, incrementing its reference count */
@@ -69,9 +72,11 @@ public:
 	{
 		if (this != &InOther)
 		{
-			Py_XDECREF(Ptr);
-			Ptr = InOther.Ptr;
-			Py_XINCREF(Ptr);
+			TPythonType* NewPtr = InOther.Ptr;
+			Py_XINCREF(NewPtr);
+			TPythonType* OldPtr = Ptr;
+			Ptr = NewPtr;
+			Py_XDECREF(OldPtr);
 		}
 		return *this;
 	}
@@ -80,11 +85,13 @@ public:
 	template <typename TOtherPythonType>
 	TUPyPtr& operator=(const TUPyPtr<TOtherPythonType>& InOther)
 	{
-		if (this != &InOther)
+		if (static_cast<const void*>(this) != static_cast<const void*>(&InOther))
 		{
-			Py_XDECREF(Ptr);
-			Ptr = InOther.Ptr;
-			Py_XINCREF(Ptr);
+			TPythonType* NewPtr = InOther.Ptr;
+			Py_XINCREF(NewPtr);
+			TPythonType* OldPtr = Ptr;
+			Ptr = NewPtr;
+			Py_XDECREF(OldPtr);
 		}
 		return *this;
 	}
@@ -94,9 +101,10 @@ public:
 	{
 		if (this != &InOther)
 		{
-			Py_XDECREF(Ptr);
+			TPythonType* OldPtr = Ptr;
 			Ptr = InOther.Ptr;
 			InOther.Ptr = nullptr;
+			Py_XDECREF(OldPtr);
 		}
 		return *this;
 	}
@@ -105,11 +113,12 @@ public:
 	template <typename TOtherPythonType>
 	TUPyPtr& operator=(TUPyPtr<TOtherPythonType>&& InOther)
 	{
-		if (this != &InOther)
+		if (static_cast<const void*>(this) != static_cast<const void*>(&InOther))
 		{
-			Py_XDECREF(Ptr);
+			TPythonType* OldPtr = Ptr;
 			Ptr = InOther.Ptr;
 			InOther.Ptr = nullptr;
+			Py_XDECREF(OldPtr);
 		}
 		return *this;
 	}
@@ -172,8 +181,9 @@ public:
 
 	void Reset()
 	{
-		Py_XDECREF(Ptr);
+		TPythonType* OldPtr = Ptr;
 		Ptr = nullptr;
+		Py_XDECREF(OldPtr);
 	}
 
 private:
