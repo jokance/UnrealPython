@@ -49,6 +49,10 @@ public:
 
 	//~ UClass interface
 	virtual void PostInitInstance(UObject* InObj, FObjectInstancingGraph* InstanceGraph) override;
+	virtual UClass* GetAuthoritativeClass() override
+	{
+		return this;
+	}
 
 	//~ UBlueprintGeneratedClass interface
 	virtual void GetLifetimeBlueprintReplicationList(TArray<FLifetimeProperty>& OutLifetimeProps) const override;

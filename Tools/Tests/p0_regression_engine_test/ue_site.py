@@ -414,6 +414,17 @@ def test_bug17_standalone_struct_reinit_invalidates_children() -> None:
             raise AssertionError(f"Child wrapper {label} survived parent UPyTestStruct.__init__()")
 
 
+def test_bug26_generated_class_get_authoritative_class() -> None:
+    """BUG-26: UUPyGeneratedClass::GetAuthoritativeClass must return itself instead of UE Fatal in WITH_EDITOR."""
+    @ue.uclass(Blueprintable=True)
+    class Bug26AuthoritativeClass(ue.Object):
+        Value = ue.uproperty(int)
+
+    cls: ue.Class = Bug26AuthoritativeClass.StaticClass()
+    auth: ue.Class = ue.UPyTestObject.TestGetAuthoritativeClass(cls)
+    assert auth == cls
+
+
 TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-01_parallel_gc_no_gil_deadlock", test_bug01_parallel_gc_no_gil_deadlock),
     ("BUG-02_tupyptr_reentrant_dealloc", test_bug02_tupyptr_reentrant_dealloc),
@@ -428,6 +439,7 @@ TESTS: list[tuple[str, Callable[[], None]]] = [
     ("BUG-15_none_class_reflection_and_iterators", test_bug15_none_class_reflection_and_iterators),
     ("BUG-16_rename_and_new_object_safety", test_bug16_rename_and_new_object_safety),
     ("BUG-17_standalone_struct_reinit_invalidates_children", test_bug17_standalone_struct_reinit_invalidates_children),
+    ("BUG-26_generated_class_get_authoritative_class", test_bug26_generated_class_get_authoritative_class),
 ]
 
 

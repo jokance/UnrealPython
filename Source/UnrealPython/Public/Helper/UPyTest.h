@@ -414,6 +414,9 @@ public:
 	FUPyTestDelegate ReturnDelegateCopy() const;
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
+	static UClass* TestGetAuthoritativeClass(UClass* InClass);
+
+	UFUNCTION(BlueprintCallable, Category = "Python|Internal")
 	static void EmitScriptError();
 
 	UFUNCTION(BlueprintCallable, Category = "Python|Internal")

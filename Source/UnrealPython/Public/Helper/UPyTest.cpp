@@ -331,6 +331,11 @@ FUPyTestDelegate UUPyTestObject::ReturnDelegateCopy() const
 	return Delegate;
 }
 
+UClass* UUPyTestObject::TestGetAuthoritativeClass(UClass* InClass)
+{
+	return InClass ? InClass->GetAuthoritativeClass() : nullptr;
+}
+
 void UUPyTestObject::EmitScriptError()
 {
 	FFrame::KismetExecutionMessage(TEXT("EmitScriptError was called"), ELogVerbosity::Error);
