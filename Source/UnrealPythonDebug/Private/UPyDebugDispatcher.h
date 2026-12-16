@@ -6,6 +6,7 @@
 #include "Containers/Queue.h"
 #include "Containers/Ticker.h"
 #include "Dom/JsonObject.h"
+#include "HAL/CriticalSection.h"
 #include "HAL/Event.h"
 #include "Templates/Atomic.h"
 
@@ -54,6 +55,7 @@ private:
 	void CheckPythonSoftBreakpointPause();
 
 	FUPyDebugLogCapture* LogCapture = nullptr;
+	FCriticalSection QueueMutex;
 	TQueue<TSharedPtr<FUPyDebugPendingRequest>, EQueueMode::Mpsc> RequestQueue;
 	FTSTicker::FDelegateHandle TickerHandle;
 	TAtomic<bool> bRunning{ false };

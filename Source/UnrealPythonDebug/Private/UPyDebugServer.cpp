@@ -31,15 +31,29 @@ namespace UPyDebugServerInternal
 		return Output;
 	}
 
-	bool SendAll(FSocket* Socket, const uint8* Data, int32 TotalSize)
+	bool SendAll(FSocket* Socket, const uint8* Data, int32 TotalSize, const TAtomic<bool>& bStopRequested)
 	{
 		int32 SentTotal = 0;
 		const double Deadline = FPlatformTime::Seconds() + 5.0;
+		ISocketSubsystem* SocketSubsystem = ISocketSubsystem::Get(PLATFORM_SOCKETSUBSYSTEM);
 		while (SentTotal < TotalSize)
 		{
+			if (bStopRequested.Load() || FPlatformTime::Seconds() > Deadline)
+			{
+				return false;
+			}
+			if (!Socket->Wait(ESocketWaitConditions::WaitForWrite, FTimespan::FromMilliseconds(20)))
+			{
+				continue;
+			}
 			int32 BytesSent = 0;
 			if (!Socket->Send(Data + SentTotal, TotalSize - SentTotal, BytesSent))
 			{
+				const ESocketErrors LastError = SocketSubsystem ? SocketSubsystem->GetLastErrorCode() : SE_NO_ERROR;
+				if (LastError == SE_EWOULDBLOCK || LastError == SE_TRY_AGAIN || LastError == SE_EINTR)
+				{
+					continue;
+				}
 				return false;
 			}
 			if (BytesSent > 0)
@@ -48,10 +62,6 @@ namespace UPyDebugServerInternal
 			}
 			else
 			{
-				if (FPlatformTime::Seconds() > Deadline)
-				{
-					return false;
-				}
 				FPlatformProcess::Sleep(0.001f);
 			}
 		}
@@ -187,7 +197,7 @@ uint32 FUPyDebugServer::Run()
 			FSocket* ClientSocket = ListenSocket->Accept(TEXT("UPyDebugClientSocket"));
 			if (ClientSocket)
 			{
-				ClientSocket->SetNonBlocking(false);
+				ClientSocket->SetNonBlocking(true);
 				ClientSocket->SetNoDelay(true);
 				HandleClientConnection(ClientSocket);
 				ClientSocket->Close();
@@ -237,22 +247,20 @@ bool FUPyDebugServer::ReadHttpRequest(
 		{
 			return false;
 		}
-		uint32 PendingData = 0;
-		if (!ClientSocket->HasPendingData(PendingData) || PendingData == 0)
+		if (!ClientSocket->Wait(ESocketWaitConditions::WaitForRead, FTimespan::FromMilliseconds(20)))
 		{
-			if (ClientSocket->GetConnectionState() != SCS_Connected)
-			{
-				return false;
-			}
-			FPlatformProcess::Sleep(0.001f);
 			continue;
 		}
 
 		int32 BytesRead = 0;
-		const int32 ToRead = FMath::Min<int32>(static_cast<int32>(PendingData), sizeof(Chunk));
-		if (!ClientSocket->Recv(Chunk, ToRead, BytesRead) || BytesRead <= 0)
+		if (!ClientSocket->Recv(Chunk, sizeof(Chunk), BytesRead))
 		{
 			return false;
+		}
+		if (BytesRead <= 0)
+		{
+			FPlatformProcess::Sleep(0.001f);
+			continue;
 		}
 		RawBuffer.Append(Chunk, BytesRead);
 		if (RawBuffer.Num() > UPyDebugServerInternal::MaxHeaderBytes + UPyDebugServerInternal::MaxBodyBytes)
@@ -315,23 +323,22 @@ bool FUPyDebugServer::ReadHttpRequest(
 		{
 			return false;
 		}
-		uint32 PendingData = 0;
-		if (!ClientSocket->HasPendingData(PendingData) || PendingData == 0)
+		if (!ClientSocket->Wait(ESocketWaitConditions::WaitForRead, FTimespan::FromMilliseconds(20)))
 		{
-			if (ClientSocket->GetConnectionState() != SCS_Connected)
-			{
-				return false;
-			}
-			FPlatformProcess::Sleep(0.001f);
 			continue;
 		}
 
 		int32 BytesRead = 0;
 		const int32 Remaining = TotalExpected - RawBuffer.Num();
 		const int32 ToRead = FMath::Min<int32>(Remaining, sizeof(Chunk));
-		if (!ClientSocket->Recv(Chunk, ToRead, BytesRead) || BytesRead <= 0)
+		if (!ClientSocket->Recv(Chunk, ToRead, BytesRead))
 		{
 			return false;
+		}
+		if (BytesRead <= 0)
+		{
+			FPlatformProcess::Sleep(0.001f);
+			continue;
 		}
 		RawBuffer.Append(Chunk, BytesRead);
 	}
@@ -363,11 +370,19 @@ void FUPyDebugServer::SendHttpResponse(FSocket* ClientSocket, int32 StatusCode, 
 		*StatusText,
 		BodyLength);
 
+	if (bStopRequested.Load())
+	{
+		return;
+	}
+
 	FTCHARToUTF8 HeaderUtf8(*Header);
-	UPyDebugServerInternal::SendAll(ClientSocket, reinterpret_cast<const uint8*>(HeaderUtf8.Get()), HeaderUtf8.Length());
+	if (!UPyDebugServerInternal::SendAll(ClientSocket, reinterpret_cast<const uint8*>(HeaderUtf8.Get()), HeaderUtf8.Length(), bStopRequested))
+	{
+		return;
+	}
 	if (BodyLength > 0)
 	{
-		UPyDebugServerInternal::SendAll(ClientSocket, reinterpret_cast<const uint8*>(BodyUtf8.Get()), BodyLength);
+		UPyDebugServerInternal::SendAll(ClientSocket, reinterpret_cast<const uint8*>(BodyUtf8.Get()), BodyLength, bStopRequested);
 	}
 }
 
@@ -395,7 +410,10 @@ void FUPyDebugServer::HandleClientConnection(FSocket* ClientSocket)
 
 	if (!ReadHttpRequest(ClientSocket, Method, Path, Headers, Body))
 	{
-		SendHttpResponse(ClientSocket, 400, TEXT("Bad Request"), TEXT("{\"error\":\"Malformed HTTP request\"}"));
+		if (!bStopRequested.Load())
+		{
+			SendHttpResponse(ClientSocket, 400, TEXT("Bad Request"), TEXT("{\"error\":\"Malformed HTTP request\"}"));
+		}
 		return;
 	}
 

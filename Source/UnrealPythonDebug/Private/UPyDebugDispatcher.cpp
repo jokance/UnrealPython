@@ -8,6 +8,7 @@
 #include "Engine/World.h"
 #include "HAL/PlatformProcess.h"
 #include "HAL/PlatformTime.h"
+#include "Misc/ScopeLock.h"
 #include "Kismet/GameplayStatics.h"
 #include "ProfilingDebugging/CpuProfilerTrace.h"
 
@@ -23,11 +24,14 @@ FUPyDebugDispatcher::~FUPyDebugDispatcher()
 
 void FUPyDebugDispatcher::Start()
 {
-	if (bRunning.Load())
 	{
-		return;
+		FScopeLock Lock(&QueueMutex);
+		if (bRunning.Load())
+		{
+			return;
+		}
+		bRunning.Store(true);
 	}
-	bRunning.Store(true);
 	TickerHandle = FTSTicker::GetCoreTicker().AddTicker(
 		FTickerDelegate::CreateRaw(this, &FUPyDebugDispatcher::Tick),
 		0.0f);
@@ -35,11 +39,24 @@ void FUPyDebugDispatcher::Start()
 
 void FUPyDebugDispatcher::Stop()
 {
-	if (!bRunning.Load())
+	TArray<TSharedPtr<FUPyDebugPendingRequest>> ToCancel;
 	{
-		return;
+		FScopeLock Lock(&QueueMutex);
+		if (!bRunning.Load())
+		{
+			return;
+		}
+		bRunning.Store(false);
+
+		TSharedPtr<FUPyDebugPendingRequest> Pending;
+		while (RequestQueue.Dequeue(Pending))
+		{
+			if (Pending.IsValid())
+			{
+				ToCancel.Add(MoveTemp(Pending));
+			}
+		}
 	}
-	bRunning.Store(false);
 
 	if (TickerHandle.IsValid())
 	{
@@ -47,10 +64,9 @@ void FUPyDebugDispatcher::Stop()
 		TickerHandle.Reset();
 	}
 
-	TSharedPtr<FUPyDebugPendingRequest> Pending;
-	while (RequestQueue.Dequeue(Pending))
+	for (const TSharedPtr<FUPyDebugPendingRequest>& Pending : ToCancel)
 	{
-		if (Pending.IsValid() && !Pending->bTimedOut.Load())
+		if (!Pending->bTimedOut.Load())
 		{
 			Pending->Response.bSuccess = false;
 			Pending->Response.ErrorCode = -32000;
@@ -94,7 +110,16 @@ FUPyDebugRpcResponse FUPyDebugDispatcher::ExecuteOnGameThread(
 			}
 		});
 
-	RequestQueue.Enqueue(Req);
+	{
+		FScopeLock Lock(&QueueMutex);
+		if (!bRunning.Load())
+		{
+			Result.ErrorCode = -32000;
+			Result.ErrorMessage = TEXT("Debug dispatcher is not running.");
+			return Result;
+		}
+		RequestQueue.Enqueue(Req);
+	}
 
 	const uint32 WaitMs = static_cast<uint32>(FMath::Clamp(TimeoutSeconds, 0.5, 120.0) * 1000.0);
 	const bool bSignaled = Req->CompletionEvent->Wait(WaitMs);
@@ -143,9 +168,16 @@ bool FUPyDebugDispatcher::Tick(float DeltaTime)
 	constexpr double BudgetSeconds = 0.008; // 8ms soft budget per frame; always process at least 1 request.
 	int32 Processed = 0;
 
-	TSharedPtr<FUPyDebugPendingRequest> Req;
-	while (RequestQueue.Dequeue(Req))
+	while (true)
 	{
+		TSharedPtr<FUPyDebugPendingRequest> Req;
+		{
+			FScopeLock Lock(&QueueMutex);
+			if (!bRunning.Load() || !RequestQueue.Dequeue(Req))
+			{
+				break;
+			}
+		}
 		if (!Req.IsValid())
 		{
 			continue;

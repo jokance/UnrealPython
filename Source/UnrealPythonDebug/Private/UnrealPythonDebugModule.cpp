@@ -162,12 +162,19 @@ void FUnrealPythonDebugModule::StopDebugBridge()
 
 	if (Server.IsValid())
 	{
+		Server->Stop();
+	}
+	if (Dispatcher.IsValid())
+	{
+		Dispatcher->Stop();
+	}
+	if (Server.IsValid())
+	{
 		Server->StopServer();
 		Server.Reset();
 	}
 	if (Dispatcher.IsValid())
 	{
-		Dispatcher->Stop();
 		Dispatcher.Reset();
 	}
 	if (LogCapture.IsValid())

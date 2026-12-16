@@ -12,8 +12,10 @@ from __future__ import annotations
 
 import argparse
 import json
+import socket
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -216,8 +218,57 @@ def main() -> int:
         _assert(prof_report["frames_captured"] >= 1 and len(prof_report["hotspots"]) >= 1, f"Profiler report empty: {prof_report}")
         print(f"[PASS] Phase 3 python.profile_capture: frames={prof_report['frames_captured']}, hotspots={len(prof_report['hotspots'])}")
 
-        # Request clean shutdown
+        # BUG-50a: stalled partial-body client must time out non-blockingly and NOT hang the server thread
+        session_info = next(s for s in manager.refresh_sessions() if s.session_id == sid)
+        stalled_sock = socket.create_connection((session_info.host, session_info.port), timeout=5.0)
+        try:
+            stalled_sock.sendall(
+                (
+                    f"POST /rpc HTTP/1.1\r\n"
+                    f"Host: {session_info.host}:{session_info.port}\r\n"
+                    f"Authorization: Bearer {session_info.token}\r\n"
+                    f"Content-Length: 1024\r\n"
+                    f"\r\n"
+                    f"incomplete"
+                ).encode("utf-8")
+            )
+            # Deliberately hold stalled_sock open without sending remaining body;
+            # server must time out non-blockingly (~5s), close/reply 400, and immediately serve the next RPC.
+            t0 = time.monotonic()
+            stalled_sock.settimeout(8.0)
+            stalled_resp = stalled_sock.recv(1024)
+            elapsed = time.monotonic() - t0
+            _assert(b"400" in stalled_resp or stalled_resp == b"", f"Unexpected stalled response: {stalled_resp!r}")
+            manager.refresh_sessions()
+            recovered = manager.call_rpc("runtime.status", {}, session_id=sid, timeout_sec=15.0)
+            _assert(recovered["python_initialized"] is True, f"Server failed to recover after stalled client: {recovered}")
+            _assert(elapsed < 8.0, f"Server took too long to recover from stalled client: {elapsed:.2f}s")
+            print(f"[PASS] BUG-50a stalled client timed out cleanly without hanging server (recovered in {elapsed:.2f}s)")
+        finally:
+            stalled_sock.close()
+
+        # BUG-50b: in-flight RPCs during engine Exit must NOT deadlock GameThread/WorkerThread
+        stop_flood = threading.Event()
+        def _rpc_flood() -> None:
+            while not stop_flood.is_set():
+                try:
+                    manager.call_rpc("runtime.status", {}, session_id=sid, timeout_sec=30.0)
+                except Exception:
+                    break
+        flood_thread = threading.Thread(target=_rpc_flood, daemon=True)
+        flood_thread.start()
+        time.sleep(0.05)
+
+        # Request clean shutdown while flood_thread has an in-flight RPC
+        t_exit = time.monotonic()
         manager.call_rpc("console.exec", {"command": "Exit"}, session_id=sid)
+        rc = proc.wait(timeout=15.0)
+        exit_elapsed = time.monotonic() - t_exit
+        stop_flood.set()
+        flood_thread.join(timeout=2.0)
+        _assert(rc == 0, f"Engine exited with non-zero code {rc} during shutdown with in-flight RPC")
+        print(f"[PASS] BUG-50b clean shutdown with in-flight RPC in {exit_elapsed:.2f}s (rc={rc})")
+
         print("UPY_MCP_E2E_PASS")
         return 0
     finally:
